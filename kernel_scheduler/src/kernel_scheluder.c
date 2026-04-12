@@ -1,68 +1,93 @@
-#include <utils/conexiones.h>
-
+#include "kernel_scheduler.h"
 
 int main(int argc, char* argv[]) {
-    saludar("kernel_scheduler");
-    int conexion;
-	char* ip; 
-	char* puerto;
-	char* valor;
+    //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
+	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
+    char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
+	//INICIO EL KERNEL SCHEDULER COMO SERVIDOR
+	logger = log_create("kernel.log", "KERNEL", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
+	
+	
+	int server = iniciarServidor(ip_escucha, puerto_escucha);   
 
-	t_log* loggerC; 
-	t_config* config;
+	log_info(logger, "Kernel Scheduler listo para recibir conexiones");
 
+	while(1){
+		int cliente = esperarCliente(server);
+	
+        if(cliente == -1){
+            log_error(logger, "Error al aceptar cliente");
+            continue;
+        }
 
-	loggerC = iniciar_logger();
-	config = iniciar_config();
+		log_info(logger, "Se conectó un cliente");
 
-	ip = config_get_string_value(config, "IP");
-	puerto = config_get_string_value(config, "PUERTO");
-	valor = config_get_string_value(config, "CLAVE");
+        int* socket_cliente = malloc(sizeof(int));
+        *socket_cliente = cliente;
 
-	log_info(loggerC, "VALOR leido de la config: %s", valor);
-
-	leer_consola(loggerS);
-
-	//LO CONECTO CON EL K MEMORI COMO SU SERVIDOR
-	conexion = crear_conexion(ip, puerto);
-
-	enviar_mensaje(valor,conexion);
-	paquete(conexion);
-	terminar_programa(conexion, logger, config);
-
-    
-    //INICIO EL KERNEL SCHEDULER COMO SERVIDOR
-	logger = log_create("log.log", "KernelScheduler", 1, LOG_LEVEL_DEBUG);
-
-	int server_fd = iniciar_servidor();
-	log_info(logger, "KerelScheduler listo para recibir al cliente");
-	int cliente_fd = esperar_cliente(server_fd);
-
-
-    // LO PREPARO PARA RECIBIR MENSAJES
-	t_list* lista;
-	while (1) {
-		int cod_op = recibir_operacion(cliente_fd);
-		switch (cod_op) {
-		case MENSAJE:
-			recibir_mensaje(cliente_fd);
-			break;
-		case PAQUETE:
-			lista = recibir_paquete(cliente_fd);
-			log_info(logger, "Me llegaron los siguientes valores:\n");
-			list_iterate(lista, (void*) iterator);
-			break;
-		case -1:
-			log_error(logger, "el cliente se desconecto. Terminando servidor");
-			return EXIT_FAILURE;
-		default:
-			log_warning(logger,"Operacion desconocida. No quieras meter la pata");
-			break;
-		}
+        pthread_t hilo;
+        pthread_create(&hilo, NULL, atender_cliente, socket_cliente);
+        pthread_detach(hilo);
 	}
-	return EXIT_SUCCESS;
-}
+	return 0;
+
+	
 
 void iterator(char* value) {
 	log_info(logger,"%s", value);
 }
+
+void* atender_cliente(void* arg)
+{
+    int socket = *(int*) arg;
+    free(arg);
+
+	//Recibir handshake
+    int modulo;
+    if (recv(socket, &modulo, sizeof(int), MSG_WAITALL)<=0){
+		log_error(logger, "Error al recibir handshake. Cortando conexión.");
+        close(socket);
+        return NULL;
+	}
+
+	//Loggear
+    switch(modulo){
+        case MOD_CPU:
+            log_info(logger, "CPU Conectada");
+            break;
+
+        case MOD_IO:
+            log_info(logger, "Se conectó IO");
+            break;
+
+        default:
+            log_warning(logger, "Se conectó módulo desconocido");
+            break;
+    }
+
+	//ATIENDO PETICIONES
+	while (1) {
+        int cod_op = recibir_operacion(socket);
+        
+        if (cod_op == -1) {
+            log_warning(logger, "El cliente %d se desconectó.", modulo);
+            break; // Salimos del while para terminar el hilo
+        }
+		switch (cod_op) {
+            case MENSAJE:
+                recibir_mensaje(socket);
+                break;
+            case PAQUETE:
+                t_list* lista = recibir_paquete(socket);
+                log_info(logger, "Me llegaron valores en paquete.");
+                // ... procesar la lista ...
+                break;
+            default:
+                log_warning(logger, "Operacion desconocida.");
+                break;
+        }
+    }
+	close(socket);
+    return NULL;
+}
+

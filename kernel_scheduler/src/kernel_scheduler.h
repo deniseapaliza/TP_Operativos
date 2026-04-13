@@ -4,9 +4,10 @@
 #include <pthread.h>
 #include <commons/log.h>
 
-#include "conexiones.h"
-#include "protocolo.h"
+#include "utils/conexiones/conexiones.h"
+#include "utils/protocolos/protocolo.h"
 
 extern t_log* logger;
 
 #endif
+

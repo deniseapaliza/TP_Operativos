@@ -1,42 +1,5 @@
 #include "kernel_scheduler.h"
 
-int main(int argc, char* argv[]) {
-    //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
-	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
-    char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
-	//INICIO EL KERNEL SCHEDULER COMO SERVIDOR
-	logger = log_create("kernel.log", "KERNEL", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
-	
-	
-	int server = iniciarServidor(ip_escucha, puerto_escucha);   
-
-	log_info(logger, "Kernel Scheduler listo para recibir conexiones");
-
-	while(1){
-		int cliente = esperarCliente(server);
-	
-        if(cliente == -1){
-            log_error(logger, "Error al aceptar cliente");
-            continue;
-        }
-
-		log_info(logger, "Se conectó un cliente");
-
-        int* socket_cliente = malloc(sizeof(int));
-        *socket_cliente = cliente;
-
-        pthread_t hilo;
-        pthread_create(&hilo, NULL, atender_cliente, socket_cliente);
-        pthread_detach(hilo);
-	}
-	return 0;
-
-	
-
-void iterator(char* value) {
-	log_info(logger,"%s", value);
-}
-
 void* atender_cliente(void* arg)
 {
     int socket = *(int*) arg;
@@ -53,18 +16,18 @@ void* atender_cliente(void* arg)
 	//Loggear
     switch(modulo){
         case MOD_CPU:
-            log_info(logger, "CPU Conectada");
+            log_info(logger, "## CPU Conectada");
             break;
 
         case MOD_IO:
-            log_info(logger, "Se conectó IO");
+            log_info(logger, "## IO Conectado");
             break;
 
         default:
             log_warning(logger, "Se conectó módulo desconocido");
             break;
     }
-
+    /*
 	//ATIENDO PETICIONES
 	while (1) {
         int cod_op = recibir_operacion(socket);
@@ -86,8 +49,49 @@ void* atender_cliente(void* arg)
                 log_warning(logger, "Operacion desconocida.");
                 break;
         }
-    }
-	close(socket);
+    }*/
+	close(socket); 
     return NULL;
 }
+
+int main(int argc, char* argv[]) {
+    //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
+    t_config* config = config_create("kernel.config"); //Creacion del config
+	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
+    char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
+	
+	//INICIO EL KERNEL SCHEDULER COMO SERVIDOR
+	logger = log_create("kernel.log", "KERNEL", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
+	
+	
+	int server = iniciar_servidor(ip_escucha, puerto_escucha);   
+
+	log_info(logger, "Kernel Scheduler listo para recibir conexiones");
+
+	while(1){
+		int cliente = esperar_cliente(server);
+	
+        if(cliente == -1){
+            log_error(logger, "Error al aceptar cliente");
+            continue;
+        }
+
+		log_info(logger, "Se conectó un cliente");
+
+        int* socket_cliente = malloc(sizeof(int));
+        *socket_cliente = cliente;
+
+        pthread_t hilo;
+        pthread_create(&hilo, NULL, atender_cliente, socket_cliente);
+        pthread_detach(hilo);
+	}
+	return 0;
+}
+
+/*void iterator(char* value) {
+	log_info(logger,"%s", value);
+}*/
+
+
+
 

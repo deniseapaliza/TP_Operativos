@@ -3,10 +3,24 @@
 
 //FUNCIONES CLIENTE
 
+int esperar_cliente(int socket_servidor)
+{
+    int socket_cliente = accept(socket_servidor, NULL, NULL);
+
+    if(socket_cliente == -1){
+        perror("Error en accept");
+        return -1;
+    }
+
+    return socket_cliente;
+}
+
 int crear_conexion(char *ip, char* puerto)
 {
 	struct addrinfo hints;
 	struct addrinfo *server_info;
+	struct addrinfo *p;
+	int socket_cliente;
 
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;
@@ -24,7 +38,7 @@ int crear_conexion(char *ip, char* puerto)
                          server_info->ai_protocol);*/
 	
 	//Intenta conectarse repedtidamente hasta que lo consigue
-    for(p = serverInfo; p != NULL; p = p->ai_next){
+    for(p = server_info; p != NULL; p = p->ai_next){
 
         socket_cliente = socket(p->ai_family,
                                 p->ai_socktype,
@@ -41,8 +55,9 @@ int crear_conexion(char *ip, char* puerto)
 
 	freeaddrinfo(server_info);
 
-    if(p == NULL)
-        return EXIT_FAILURE;
+    if(p == NULL){
+		return EXIT_FAILURE;
+	}
 
 	return socket_cliente;
 }

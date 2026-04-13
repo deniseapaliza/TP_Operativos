@@ -1,21 +1,17 @@
-#include <utils/conexiones.h>
-#include <commons/config.h>
-#include <commons/log.h>
+#include "io.h"
 
 t_log* logger; 
 t_config* config;
 
 int main(int argc, char* argv[]) {
-    saludar("io");
-    int conexion;
+    
 	char* ip; 
 	char* puerto;
-	char* valor;
-
-	LOGGER = log_creat("io,log", IO, 1, LOG_LEVEL_INFO);
+	//Logger
+	logger = log_create("io.log", "IO", 1, LOG_LEVEL_INFO);
+	
+	//config
 	config = config_create("io.config");
-
-
 	ip = config_get_string_value(config, "IP_SCHEDULER");
 	puerto = config_get_string_value(config, "PUERTO_SCHEDULER");
 
@@ -27,9 +23,9 @@ int main(int argc, char* argv[]) {
 	}
 
 	//LE DECIMOS QUE SOMOS EL CIENTE IO AL SERVIDOR
-	t_modulo mi_identidad = MODULO_IO;
+	t_modulo mi_identidad = MOD_IO;
 
-	send(fd_scheduler, &mi_identidad, sizeof(t_modulo), 0);
+	send(fd_scheduler, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
     log_info(logger, "Handshake enviado al Scheduler!");
 	printf("IO conectado");
 	/* Lo comento por ahora
@@ -39,6 +35,11 @@ int main(int argc, char* argv[]) {
         if(cod_op == -1) break; // Se desconectó
     }
 	*/
+	close(fd_scheduler);
+
+    // CLEANUP
+    config_destroy(config);
+    log_destroy(logger);
 
     return 0;
 }

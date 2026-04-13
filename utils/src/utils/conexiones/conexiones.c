@@ -70,8 +70,6 @@ void liberar_conexion(int socket_cliente)
 
 //FUNCIONES SERVIDOR
 
-t_log* logger;
-
 int iniciar_servidor(char* ip, char *puerto)
 {
     int socket_servidor;

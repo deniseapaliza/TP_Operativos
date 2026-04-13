@@ -1,5 +1,7 @@
 #include "kernel_scheduler.h"
 
+t_log* logger;
+
 void* atender_cliente(void* arg)
 {
     int socket = *(int*) arg;

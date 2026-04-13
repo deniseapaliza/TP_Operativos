@@ -38,7 +38,7 @@ typedef struct
 
 
 //FUNCIONES SERVIDOR
-extern t_log* logger;
+
 
 //void* recibir_buffer(int*, int);
 

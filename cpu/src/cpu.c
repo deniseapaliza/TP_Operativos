@@ -17,7 +17,7 @@ int main(int argc, char* argv[]) {
 	t_config* config;
 
     loggerC= log_create ("cpu.log", cpu, true, LOG_LEVEL_INFO);
-	config = config_create("cpu.log")
+	config = config_create("cpu.config");
 //	loggerC = iniciar_logger();
 //	config = iniciar_config();
 

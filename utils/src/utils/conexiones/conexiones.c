@@ -27,12 +27,12 @@ int crear_conexion(char *ip, char* puerto)
 	memset(&hints, 0, sizeof(hints));
 	hints.ai_family = AF_INET;
 	hints.ai_socktype = SOCK_STREAM;
-	hints.ai_flags = AI_PASSIVE;
+	//hints.ai_flags = AI_PASSIVE; no necesario para cliente
 
 	int rv = getaddrinfo(ip, puerto, &hints, &server_info);
     if (rv != 0) {
         printf("Error en getaddrinfo: %s\n", gai_strerror(rv));
-        return EXIT_FAILURE;
+        return -1;
     }
 	// Ahora vamos a crear el socket.
 	/*int socket_cliente = socket(server_info->ai_family,
@@ -58,7 +58,7 @@ int crear_conexion(char *ip, char* puerto)
 	freeaddrinfo(server_info);
 
     if(p == NULL){
-		return EXIT_FAILURE;
+		return -1;
 	}
 
 	return socket_cliente;

@@ -23,6 +23,7 @@ int main(int argc, char* argv[]) {
 
 	//ME CONECTO CON EL SERVIDOR
 	int fd_scheduler = crear_conexion(ip, puerto);
+	printf("FD = %d\n", fd_scheduler);
 	if(fd_scheduler == -1){
 		log_error(logger, "Error al conectar con Kernel Scheduler");
 		return EXIT_FAILURE;

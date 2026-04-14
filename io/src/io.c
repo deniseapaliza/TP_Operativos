@@ -28,13 +28,13 @@ int main(int argc, char* argv[]) {
 	send(fd_scheduler, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
     log_info(logger, "Handshake enviado al Scheduler!");
 	printf("IO conectado");
-	/* Lo comento por ahora
+	
 	//SE QUEDA ESPERANDO ORDENES
     while(1) {
         int cod_op = recibir_operacion(fd_scheduler);
         if(cod_op == -1) break; // Se desconectó
     }
-	*/
+	
 	close(fd_scheduler);
 
     // CLEANUP

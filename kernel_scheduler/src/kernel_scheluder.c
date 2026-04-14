@@ -29,7 +29,7 @@ void* atender_cliente(void* arg)
             log_warning(logger, "Se conectó módulo desconocido");
             break;
     }
-    /*
+    
 	//ATIENDO PETICIONES
 	while (1) {
         int cod_op = recibir_operacion(socket);
@@ -45,13 +45,19 @@ void* atender_cliente(void* arg)
             case PAQUETE:
                 t_list* lista = recibir_paquete(socket);
                 log_info(logger, "Me llegaron valores en paquete.");
-                // ... procesar la lista ...
+                
+                void iterator (char* value){
+                    log_info(logger, "%s", value);
+                }
+                list_iterate(lista, (void*) iterator);
+                list_destroy_and_destroy_elements(list, free);                
                 break;
+                
             default:
                 log_warning(logger, "Operacion desconocida.");
                 break;
         }
-    }*/
+    }
 	close(socket); 
     return NULL;
 }

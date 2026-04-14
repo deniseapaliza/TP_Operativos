@@ -62,11 +62,11 @@ int crear_conexion(char *ip, char* puerto)
 	return socket_cliente;
 }
 
-
 void liberar_conexion(int socket_cliente)
 {
 	close(socket_cliente);
 }
+
 
 //FUNCIONES SERVIDOR
 
@@ -77,7 +77,7 @@ int iniciar_servidor(char* ip, char *puerto)
     int opt = 1;
 
     memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_UNSPEC;
+    hints.ai_family = AF_UNSPEC; //AF_INET
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags = AI_PASSIVE;
 
@@ -118,7 +118,7 @@ int iniciar_servidor(char* ip, char *puerto)
     return socket_servidor;
 }
 
-/*int recibir_operacion(int socket_cliente)
+int recibir_operacion(int socket_cliente)
 {
 	int cod_op;
 	if(recv(socket_cliente, &cod_op, sizeof(int), MSG_WAITALL) > 0)
@@ -170,9 +170,7 @@ t_list* recibir_paquete(int socket_cliente)
 	free(buffer);
 	return valores;
 }
-*/
 
-/*
 void enviar_mensaje(char* mensaje, int socket_cliente)
 {
 	t_paquete* paquete = malloc(sizeof(t_paquete));
@@ -183,7 +181,7 @@ void enviar_mensaje(char* mensaje, int socket_cliente)
 	paquete->buffer->stream = malloc(paquete->buffer->size);
 	memcpy(paquete->buffer->stream, mensaje, paquete->buffer->size);
 
-	int bytes = paquete->buffer->size + 2*sizeof(int);
+	int bytes = paquete->buffer->size + 2 * sizeof(int);
 
 	void* a_enviar = serializar_paquete(paquete, bytes);
 
@@ -192,7 +190,6 @@ void enviar_mensaje(char* mensaje, int socket_cliente)
 	free(a_enviar);
 	eliminar_paquete(paquete);
 }
-
 
 void crear_buffer(t_paquete* paquete)
 {
@@ -221,7 +218,7 @@ void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio)
 
 void enviar_paquete(t_paquete* paquete, int socket_cliente)
 {
-	int bytes = paquete->buffer->size + 2*sizeof(int);
+	int bytes = paquete->buffer->size + 2 * sizeof(int);
 	void* a_enviar = serializar_paquete(paquete, bytes);
 
 	send(socket_cliente, a_enviar, bytes, 0);
@@ -235,10 +232,8 @@ void eliminar_paquete(t_paquete* paquete)
 	free(paquete->buffer);
 	free(paquete);
 } 
-*/
 
-
-/*void* serializar_paquete(t_paquete* paquete, int bytes)
+void* serializar_paquete(t_paquete* paquete, int bytes)
 {
 	void * magic = malloc(bytes);
 	int desplazamiento = 0;
@@ -252,4 +247,3 @@ void eliminar_paquete(t_paquete* paquete)
 
 	return magic;
 }
-*/

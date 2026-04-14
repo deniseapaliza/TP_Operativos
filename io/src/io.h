@@ -7,8 +7,8 @@
 #include <commons/config.h>
 
 // utils
-#include "utils/conexiones/conexiones.h"
-#include "utils/protocolos/protocolo.h"
+#include "/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/utils/src/utils/conexiones/conexiones.c" //cambie la ruta relativa por la normal porque sino no me corre
+#include "/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/utils/src/utils/protocolos/protocolo.h"
 
 // Función principal del IO
 //void iniciar_io(char* path_config);

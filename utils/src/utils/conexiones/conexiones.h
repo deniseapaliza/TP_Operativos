@@ -48,8 +48,6 @@ t_list* recibir_paquete(int);
 void recibir_mensaje(int);
 int recibir_operacion(int);
 
-
-
 //FUNCIONES CLIENTE
 
 int crear_conexion(char* ip, char* puerto);

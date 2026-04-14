@@ -50,7 +50,7 @@ void* atender_cliente(void* arg)
                     log_info(logger, "%s", value);
                 }
                 list_iterate(lista, (void*) iterator);
-                list_destroy_and_destroy_elements(list, free);                
+                list_destroy_and_destroy_elements(lista, free);                
                 break;
                 
             default:
@@ -64,7 +64,10 @@ void* atender_cliente(void* arg)
 
 int main(int argc, char* argv[]) {
     //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
-    t_config* config = config_create("kernel.config"); //Creacion del config
+    t_config* config = config_create("src/kernel_scheduler.config"); //Creacion del config
+    if(config == NULL){ //verifico error
+        log_error(logger, "error, no se encontro ruta");
+    }
 	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
     char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
 	

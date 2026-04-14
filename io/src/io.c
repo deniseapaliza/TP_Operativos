@@ -11,7 +11,7 @@ int main(int argc, char* argv[]) {
 	logger = log_create("io.log", "IO", 1, LOG_LEVEL_INFO);
 	
 	//config
-	config = config_create("io.config");
+	config = config_create("src/io.config"); // cambio de config del io, permitio no imprimir segmentation fault en la terminal 
 	ip = config_get_string_value(config, "IP_SCHEDULER");
 	puerto = config_get_string_value(config, "PUERTO_SCHEDULER");
 

@@ -9,7 +9,7 @@
 
 typedef enum {
     MOD_CPU,
-    MOD_KERNEL,
+    MOD_KERNEL, //KERNEL SCHEDULER
     MOD_MEMORY,
     MOD_IO,
     MOD_MEMORY_STICK,

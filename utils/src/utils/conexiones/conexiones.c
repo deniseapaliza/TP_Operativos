@@ -10,7 +10,7 @@ int esperar_cliente(int socket_servidor)
     int socket_cliente = accept(socket_servidor, NULL, NULL);
 
     if(socket_cliente == -1){
-        perror("Error en accept");
+        perror("Error en acceptar");
         return -1;
     }
 

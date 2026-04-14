@@ -12,6 +12,12 @@ int main(int argc, char* argv[]) {
 	
 	//config
 	config = config_create("src/io.config"); // cambio de config del io, permitio no imprimir segmentation fault en la terminal 
+	if(config == NULL) {
+        log_error(logger, "Error: no se encontró io.config");
+        log_destroy(logger);
+        return EXIT_FAILURE;
+	}
+
 	ip = config_get_string_value(config, "IP_SCHEDULER");
 	puerto = config_get_string_value(config, "PUERTO_SCHEDULER");
 
@@ -28,7 +34,8 @@ int main(int argc, char* argv[]) {
 	send(fd_scheduler, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
     log_info(logger, "Handshake enviado al Scheduler!");
 	printf("IO conectado");
-	
+
+
 	//SE QUEDA ESPERANDO ORDENES
     while(1) {
         int cod_op = recibir_operacion(fd_scheduler);

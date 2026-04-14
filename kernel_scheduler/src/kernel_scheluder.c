@@ -64,16 +64,20 @@ void* atender_cliente(void* arg)
 
 int main(int argc, char* argv[]) {
     //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
+
+    logger = log_create("kernel.log", "KERNEL", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
     t_config* config = config_create("src/kernel_scheduler.config"); //Creacion del config
+    
     if(config == NULL){ //verifico error
-        log_error(logger, "error, no se encontro ruta");
+        log_error(logger, "Error: no se encontro la ruta del config");
+        log_destroy(logger);
+        return EXIT_FAILURE;
     }
+    
 	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
     char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
 	
 	//INICIO EL KERNEL SCHEDULER COMO SERVIDOR
-	logger = log_create("kernel.log", "KERNEL", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
-	
 	
 	int server = iniciar_servidor(ip_escucha, puerto_escucha);   
 

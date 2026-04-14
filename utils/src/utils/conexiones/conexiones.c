@@ -79,7 +79,7 @@ int iniciar_servidor(char* ip, char *puerto)
     int opt = 1;
 
     memset(&hints, 0, sizeof(hints));
-    hints.ai_family = AF_UNSPEC; //AF_INET
+    hints.ai_family = AF_INET;
     hints.ai_socktype = SOCK_STREAM;
     hints.ai_flags = AI_PASSIVE;
 

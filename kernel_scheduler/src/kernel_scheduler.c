@@ -20,7 +20,15 @@ void* atender_cliente(void* arg)
 	//Loggear
     switch(modulo){
         case MOD_CPU:
-            log_info(logger, "## CPU Conectada");
+            int id_cpu;
+
+            if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0){
+                log_error(logger, "Error al recibir ID CPU");
+                close(socket);
+                return NULL;
+            }
+            log_info(logger, "## CPU %d Conectada", id_cpu);
+            //log_info(logger, "## CPU Conectada");
             break;
 
         case MOD_IO:
@@ -65,19 +73,33 @@ void* atender_cliente(void* arg)
 }
 
 int main(int argc, char* argv[]) {
-    //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
-
-    logger = log_create("kernel.log", "KERNEL", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
-    config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/kernel_scheduler/src/kernel_scheduler.config"); //Creacion del config
-
-    
-    if(config == NULL){ //verifico error
-        log_error(logger, "Error: no se encontro la ruta del config");
-        log_destroy(logger);
+    //Validación argumentos obligatorios
+    if (argc < 3) {
+        printf("Uso: %s [CONFIG] [PATH_PROCESO]\n", argv[0]);
         return EXIT_FAILURE;
     }
+    char* path_config = argv[1];
+    char* path_proceso_inicial = argv[2];
+
+    //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
+    //config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/kernel_scheduler/src/kernel_scheduler.config"); //Creacion del config
+    config = config_create(path_config);
+    if(config == NULL){ //verifico error
+        printf("Error: no se pudo cargar el config\n");
+        return EXIT_FAILURE;
+    }
+    // Logger desde config
+    //logger = log_create("kernel.log", "KERNEL", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
+    char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(log_level_str);
+
+    logger = log_create("kernel.log", "KERNEL", 1, log_level);
+
 	//CLIENTE -> MEMORY
 	conectar_a_kernel_memory(config);
+
+    // Crear proceso inicial (PID 0)
+    log_info(logger, "## (0) Se crea el proceso - Estado: NEW");
 
 	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
     char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
@@ -93,9 +115,7 @@ int main(int argc, char* argv[]) {
 	
         if(cliente == -1){
             log_error(logger, "Error al aceptar cliente");
-            config_destroy(config);
-			log_destroy(logger);
-			return EXIT_FAILURE;
+			break;
         }
 
 		log_info(logger, "Se conectó un cliente");
@@ -107,7 +127,10 @@ int main(int argc, char* argv[]) {
         pthread_create(&hilo, NULL, atender_cliente, socket_cliente);
         pthread_detach(hilo);
 	}
-	return 0;
+    config_destroy(config);
+    log_destroy(logger);
+
+    return EXIT_SUCCESS;
 }
 
 /*void iterator(char* value) {
@@ -128,8 +151,7 @@ void conectar_a_kernel_memory(t_config* config){
 	t_modulo mi_identidad = MOD_KERNEL;
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
-    log_info(logger, "Handshake enviado al Kernel Memory!");
-	printf("Kernel scheduler conectado");
+    log_info(logger, "## Conectado a Kernel Memory");
 }
 
 

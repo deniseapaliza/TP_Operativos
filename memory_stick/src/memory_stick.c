@@ -4,8 +4,6 @@ t_log* logger;
 t_config* config;
 int fd_kernel_memory;
 
-void conectar_a_kernel_memory(t_config* config);
-
 void* atender_cliente(void* arg)
 {
     int socket = *(int*) arg;
@@ -68,18 +66,28 @@ void* atender_cliente(void* arg)
 }
 
 int main(int argc, char* argv[]) {
-     //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
-
-    logger = log_create("memory_stick.log", "MEMORY_STICK", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
-    config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/memory_stick/src/memory_stick.config"); //Creacion del config
-   
-    
-    if(config == NULL){ //verifico error
-        log_error(logger, "Error: no se encontro la ruta del config");
-        log_destroy(logger);
+    // Validación TP
+    if (argc < 2) {
+        printf("Uso: %s [CONFIG]\n", argv[0]);
         return EXIT_FAILURE;
     }
     
+    //config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/memory_stick/src/memory_stick.config"); //Creacion del config
+    char* path_config = argv[1];
+
+    config = config_create(path_config);
+
+    if(config == NULL){
+        printf("Error: no se pudo cargar el config\n");
+        return EXIT_FAILURE;
+    }
+
+     // Logger desde config
+    char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(log_level_str);
+
+    logger = log_create("memory_stick.log", "MEMORY_STICK", 1, log_level);
+
 	//CLIENTE -> MEMORY
 	conectar_a_kernel_memory(config);
 	
@@ -89,6 +97,7 @@ int main(int argc, char* argv[]) {
     char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
 	
 	int server = iniciar_servidor(ip_escucha, puerto_escucha);   
+
     if(server == -1){
         log_error(logger, "Error al iniciar servidor");
         return EXIT_FAILURE;
@@ -119,7 +128,10 @@ int main(int argc, char* argv[]) {
         pthread_create(&hilo, NULL, atender_cliente, socket_cliente);
         pthread_detach(hilo);
 	}
-	return 0;
+    config_destroy(config);
+    log_destroy(logger);
+
+    return EXIT_SUCCESS;
 }
 
 void conectar_a_kernel_memory(t_config* config){
@@ -134,10 +146,12 @@ void conectar_a_kernel_memory(t_config* config){
 	}
 	//LE DECIMOS QUE SOMOS EL CIENTE MEMORY STICK AL SERVIDOR
 	t_modulo mi_identidad = MOD_MEMORY_STICK;
+    // 🔴 TAMAÑO DEL MEMORY STICK (simulado por ahora)
+    int tamanio = 1024; // después lo podés sacar del config
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
-    log_info(logger, "Handshake enviado al Kernel Memory!");
-	printf("Memory Stick conectado");
+    send(fd_kernel_memory, &tamanio, sizeof(int), 0);
+    log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio);
 }
 
 void iterator (char* value){

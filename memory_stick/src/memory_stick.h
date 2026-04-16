@@ -9,13 +9,13 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
-#include "/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/utils/src/utils/conexiones/conexiones.c" //cambie la ruta relativa por la normal porque sino no me corre
-#include "/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/utils/src/utils/protocolos/protocolo.h"
+#include "utils/conexiones/conexiones.h"
+#include "utils/protocolos/protocolo.h"
 
 extern t_log* logger;
 
-void conectar_a_kernel_memory(t_config* config);
-void iterator (char* value);
+void conectar_a_kernel_memory(t_config* config, int tamanio_memoria);
 void* atender_cliente(void* arg);
+void iterator (char* value);
 
 #endif

@@ -12,5 +12,10 @@
 
 // Función principal del CPU
 //void iniciar_io(char* path_config);
+void conectar_a_scheduler(t_config* config);
+
+void conectar_a_kernel_memory(t_config* config);
+
+void conectar_a_memory_stick(t_config* config);
 
 #endif

@@ -1,6 +1,7 @@
 #include "kernel_memory.h"
 
 t_log* logger;
+t_config* config;
 
 void* atender_cliente(void* arg)
 {
@@ -30,7 +31,7 @@ void* atender_cliente(void* arg)
             break;
 		
 		case MOD_SWAP:
-            log_info(logger, "## MEMORY SWAP Conectado");
+            log_info(logger, "## SWAP Conectado");
             break;
 
         default:
@@ -83,9 +84,13 @@ int main(int argc, char* argv[]) {
     char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
 	
 
-	//INICIO EL KERNEL SCHEDULER COMO SERVIDOR
+	//INICIO EL KERNEL MEMORY COMO SERVIDOR
 	
-	int server = iniciar_servidor(ip_escucha, puerto_escucha);   
+	int server = iniciar_servidor(ip_escucha, puerto_escucha);
+    if(server == -1){
+    log_error(logger, "No se pudo iniciar el servidor");
+    return EXIT_FAILURE;
+    }   
 
 	log_info(logger, "Kernel Memory listo para recibir conexiones");
 

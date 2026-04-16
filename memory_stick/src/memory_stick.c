@@ -71,7 +71,7 @@ int main(int argc, char* argv[]) {
      //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
 
     logger = log_create("memory_stick.log", "MEMORY_STICK", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
-    t_config* config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/memory_stick/src/memory_stick.config"); //Creacion del config
+    config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/memory_stick/src/memory_stick.config"); //Creacion del config
    
     
     if(config == NULL){ //verifico error
@@ -99,11 +99,15 @@ int main(int argc, char* argv[]) {
 	while(1){
 		int cliente = esperar_cliente(server);
 	
-        if(cliente == -1){
+        /*if(cliente == -1){
             log_error(logger, "Error al aceptar cliente");
             config_destroy(config);
 			log_destroy(logger);
 			return EXIT_FAILURE;
+        }*/
+        if(cliente == -1){
+            log_error(logger, "Error al aceptar cliente");
+            continue;
         }
 
 		log_info(logger, "Se conectó un cliente");
@@ -126,7 +130,7 @@ void conectar_a_kernel_memory(t_config* config){
 	fd_kernel_memory = crear_conexion(ip, puerto);
 	if(fd_kernel_memory == -1){
 		log_error(logger, "Error al conectar con Kernel Memory");
-		return EXIT_FAILURE;
+		exit(EXIT_FAILURE);
 	}
 	//LE DECIMOS QUE SOMOS EL CIENTE MEMORY STICK AL SERVIDOR
 	t_modulo mi_identidad = MOD_MEMORY_STICK;

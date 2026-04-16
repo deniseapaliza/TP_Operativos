@@ -13,4 +13,9 @@
 // Función principal del IO
 //void iniciar_io(char* path_config);
 
+extern t_log* logger;
+extern int fd_kernel_memory;
+
+void conectar_a_kernel_memory(t_config* config);
+
 #endif

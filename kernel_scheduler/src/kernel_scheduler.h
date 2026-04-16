@@ -8,8 +8,11 @@
 #include "/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/utils/src/utils/protocolos/protocolo.h"
 
 extern t_log* logger;
+extern int fd_kernel_memory; 
 
 void* atender_cliente(void* arg);
+
+void conectar_a_kernel_memory(t_config* config);
 
 #endif
 

@@ -1,6 +1,8 @@
 #include "kernel_scheduler.h"
 
 t_log* logger;
+t_config* config;
+int fd_kernel_memory;
 
 void* atender_cliente(void* arg)
 {
@@ -66,7 +68,7 @@ int main(int argc, char* argv[]) {
     //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
 
     logger = log_create("kernel.log", "KERNEL", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
-    t_config* config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/kernel_scheduler/src/kernel_scheluder.config"); //Creacion del config
+    config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/kernel_scheduler/src/kernel_scheduler.config"); //Creacion del config
 
     
     if(config == NULL){ //verifico error
@@ -74,6 +76,8 @@ int main(int argc, char* argv[]) {
         log_destroy(logger);
         return EXIT_FAILURE;
     }
+	//CLIENTE -> MEMORY
+	conectar_a_kernel_memory(config);
 
 	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
     char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
@@ -109,6 +113,24 @@ int main(int argc, char* argv[]) {
 /*void iterator(char* value) {
 	log_info(logger,"%s", value);
 }*/
+
+void conectar_a_kernel_memory(t_config* config){
+
+	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
+	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+
+	fd_kernel_memory = crear_conexion(ip, puerto);
+	if(fd_kernel_memory == -1){
+		log_error(logger, "Error al conectar con Kernel Memory");
+		exit(EXIT_FAILURE);
+	}
+	//LE DECIMOS QUE SOMOS EL CIENTE SCHEDULER AL SERVIDOR
+	t_modulo mi_identidad = MOD_KERNEL;
+
+	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
+    log_info(logger, "Handshake enviado al Kernel Memory!");
+	printf("Kernel scheduler conectado");
+}
 
 
 

@@ -78,12 +78,10 @@ int main(int argc, char* argv[]) {
         printf("Uso: %s [CONFIG] [PATH_PROCESO]\n", argv[0]);
         return EXIT_FAILURE; 
     }
-    char* path_config = argv[1]; 
  //   char* path_proceso_inicial = argv[2]; (PREGUNTAR)
 
     //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
-    //config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/kernel_scheduler/src/kernel_scheduler.config"); //Creacion del config
-    config = config_create(path_config);
+    config = config_create(argv[1]);
     if(config == NULL){ //verifico error
         printf("Error: no se pudo cargar el config\n");
         return EXIT_FAILURE;
@@ -96,7 +94,7 @@ int main(int argc, char* argv[]) {
     logger = log_create("kernel.log", "KERNEL", 1, log_level);
 
 	//CLIENTE -> MEMORY
-	conectar_a_kernel_memory(config);
+	conectar_a_kernel_memory();
 
     // Crear proceso inicial (PID 0)
     log_info(logger, "## (0) Se crea el proceso - Estado: NEW");
@@ -137,7 +135,7 @@ int main(int argc, char* argv[]) {
 	log_info(logger,"%s", value);
 }*/
 
-void conectar_a_kernel_memory(t_config* config){
+void conectar_a_kernel_memory(){
 
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");

@@ -12,5 +12,6 @@
 
 // Función principal del IO
 //void iniciar_io(char* path_config);
+void conectar_a_scheduler();
 
 #endif

@@ -16,6 +16,6 @@
 extern t_log* logger;
 extern int fd_kernel_memory;
 
-void conectar_a_kernel_memory(t_config* config);
+void conectar_a_kernel_memory();
 
 #endif

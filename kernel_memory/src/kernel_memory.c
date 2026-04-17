@@ -81,7 +81,7 @@ void* atender_cliente(void* arg)
 
 int main(int argc, char* argv[]) {
     // Validación TP
-    if (argc != 2) {
+    if (argc < 2) {
         printf("Uso: %s [CONFIG]\n", argv[0]);
         return EXIT_FAILURE;
     }

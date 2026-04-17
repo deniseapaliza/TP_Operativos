@@ -14,16 +14,14 @@ int main(int argc, char* argv[]) {
         printf("Uso: %s [CONFIG] [ID_CPU]\n", argv[0]);
         return EXIT_FAILURE;
     }
-    char* path_config = argv[1];
+ 
     int id_cpu = atoi(argv[2]);
-	//./bin/cpu src/cpu.config 1
+
+	config = config_create(argv[1]);
 
 	//config
 	config = config_create(path_config); 
-	if(config == NULL) {
-		printf("Error: no se encontró el config\n");
-        return EXIT_FAILURE;
-	}
+	
 	//Logger
 	//logger = log_create("cpu.log", "CPU", 1, LOG_LEVEL_INFO);
     //Logger desde config
@@ -33,7 +31,7 @@ int main(int argc, char* argv[]) {
     logger = log_create("cpu.log", "CPU", 1, log_level);
 
 	//CONEXIONES
-	conectar_a_scheduler(config, id_cpu);
+	conectar_a_scheduler(id_cpu);
 	conectar_a_kernel_memory(config);
 	conectar_a_memory_stick(config);
 
@@ -52,7 +50,7 @@ int main(int argc, char* argv[]) {
 }
 
 
-void conectar_a_scheduler(t_config* config, int id_cpu){
+void conectar_a_scheduler(int id_cpu){
 
 	char* ip = config_get_string_value(config, "IP_SCHEDULER");
 	char* puerto = config_get_string_value(config, "PUERTO_SCHEDULER");
@@ -81,7 +79,7 @@ void conectar_a_scheduler(t_config* config, int id_cpu){
 	
 }
 
-void conectar_a_kernel_memory(t_config* config){
+void conectar_a_kernel_memory(){
 
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
@@ -107,7 +105,7 @@ void conectar_a_kernel_memory(t_config* config){
 	//close(fd_kernel_memory);
 }
 
-void conectar_a_memory_stick(t_config* config){
+void conectar_a_memory_stick(){
 	char *ip = config_get_string_value(config, "IP_MEMORY_STICK");
 	char *puerto = config_get_string_value(config, "PUERTO_MEMORY_STICK");
 

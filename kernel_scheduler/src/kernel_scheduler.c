@@ -78,7 +78,8 @@ int main(int argc, char* argv[]) {
         printf("Uso: %s [CONFIG] [PATH_PROCESO]\n", argv[0]);
         return EXIT_FAILURE; 
     }
- //   char* path_proceso_inicial = argv[2]; (PREGUNTAR)
+    
+    //char* path_proceso_inicial = argv[2]; (PREGUNTAR)
 
     //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
     config = config_create(argv[1]);

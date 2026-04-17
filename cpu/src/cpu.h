@@ -15,10 +15,10 @@ extern t_log* logger;
 
 // Función principal del CPU
 //void iniciar_io(char* path_config);
-void conectar_a_scheduler(t_config* config, int id_cpu);
+void conectar_a_scheduler(int id_cpu);
 
-void conectar_a_kernel_memory(t_config* config);
+void conectar_a_kernel_memory(int id_cpu);
 
-void conectar_a_memory_stick(t_config* config);
+void conectar_a_memory_stick(int id_cpu);
 
 #endif

@@ -6,17 +6,24 @@ int fd_scheduler;
 
 int main(int argc, char* argv[]) {
     // Validación argumentos (TP obligatorio)
-    if (argc < 2 ) {
+    if (argc < 3 ) {
         printf("Uso: %s [CONFIG] [TIPO_IO]\n", argv[0]); 
         return EXIT_FAILURE;
     }
+
     config = config_create(argv[1]);
+    if(config == NULL){
+        printf("Error: no se pudo cargar el config\n");
+        return EXIT_FAILURE;
+    }
 
 	char* tipo = argv[2];	//TIPOS ADMISIBLES: SLEEP, STDIN, STDOUT
 
-	
+    // 🔴 Logger desde config
+    char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(log_level_str);
 
-	logger = log_create("io.log", "IO", 1, LOG_LEVEL_INFO);
+	logger = log_create("io.log", "IO", 1, log_level);
 
 	//primero conectamos con el kernel scheduler
 	conectar_a_scheduler();
@@ -67,7 +74,7 @@ void conectar_a_scheduler(){
 	
 	send(fd_scheduler, &mi_identidad, sizeof(t_modulo), 0);
 
-	log_info(logger, "IO conectada al Kernel Scheduler");
+	log_info(logger, "## Conectado a Kernel Scheduler");
 
 
 }

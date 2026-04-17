@@ -18,7 +18,14 @@ void* atender_cliente(void* arg)
     }
 
     if(modulo == MOD_CPU){
-        log_info(logger, "## CPU conectado");
+        int id_cpu;
+
+        if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0){
+            log_error(logger, "Error al recibir ID CPU");
+            close(socket);
+            return NULL;
+        }
+        log_info(logger, "## CPU %d conectada", id_cpu);
     } else {
         log_warning(logger, "Modulo desconocido");
     }
@@ -68,7 +75,7 @@ void* atender_cliente(void* arg)
 int main(int argc, char* argv[]) {
     // Validación TP
     if (argc < 3) {
-        printf("Uso: %s [CONFIG]\n", argv[0]);
+        printf("Uso: %s [CONFIG] [TAMANIO]\n", argv[0]);
         return EXIT_FAILURE;
     }
     
@@ -77,7 +84,6 @@ int main(int argc, char* argv[]) {
     int tamanio_memoria = atoi(argv[2]);
 
     config = config_create(path_config);
-
     if(config == NULL){
         printf("Error: no se pudo cargar el config\n");
         return EXIT_FAILURE;
@@ -135,7 +141,7 @@ int main(int argc, char* argv[]) {
     return EXIT_SUCCESS;
 }
 
-void conectar_a_kernel_memory(t_config* config, int tamanio_memoria) {
+void conectar_a_kernel_memory(t_config* config, int tamanio_memoria){
 
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
@@ -156,9 +162,3 @@ void conectar_a_kernel_memory(t_config* config, int tamanio_memoria) {
 void iterator (char* value){
                     log_info(logger, "%s", value);
                 }
-
-
-
-
-
-                

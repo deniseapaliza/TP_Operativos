@@ -15,7 +15,10 @@ int main(int argc, char* argv[]) {
     //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
     //Creacion del config
     config = config_create(argv[1]);
-
+    if(config == NULL){
+        printf("Error al cargar config\n");
+        return EXIT_FAILURE;
+    }
     // Logger desde config
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
     t_log_level log_level = log_level_from_string(log_level_str);
@@ -76,7 +79,6 @@ void conectar_a_kernel_memory(){
 	t_modulo mi_identidad = MOD_SWAP;
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_handshake
-    log_info(logger, "Handshake enviado al Kernel Memory!");
-	printf("SWAP conectado");
+    log_info(logger, "Conectado a kernel memory");
 
 }

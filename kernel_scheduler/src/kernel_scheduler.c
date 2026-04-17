@@ -74,12 +74,12 @@ void* atender_cliente(void* arg)
 
 int main(int argc, char* argv[]) {
     //Validación argumentos obligatorios
-    if (argc < 3) {
+    if (argc < 2) {
         printf("Uso: %s [CONFIG] [PATH_PROCESO]\n", argv[0]);
-        return EXIT_FAILURE;
+        return EXIT_FAILURE; 
     }
-    char* path_config = argv[1];
-    char* path_proceso_inicial = argv[2];
+    char* path_config = argv[1]; 
+ //   char* path_proceso_inicial = argv[2]; (PREGUNTAR)
 
     //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
     //config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/kernel_scheduler/src/kernel_scheduler.config"); //Creacion del config

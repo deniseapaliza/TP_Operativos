@@ -67,13 +67,14 @@ void* atender_cliente(void* arg)
 
 int main(int argc, char* argv[]) {
     // Validación TP
-    if (argc < 2) {
+    if (argc < 3) {
         printf("Uso: %s [CONFIG]\n", argv[0]);
         return EXIT_FAILURE;
     }
     
     //config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/memory_stick/src/memory_stick.config"); //Creacion del config
     char* path_config = argv[1];
+    int tamanio_memoria = atoi(argv[2]);
 
     config = config_create(path_config);
 
@@ -89,7 +90,7 @@ int main(int argc, char* argv[]) {
     logger = log_create("memory_stick.log", "MEMORY_STICK", 1, log_level);
 
 	//CLIENTE -> MEMORY
-	conectar_a_kernel_memory(config);
+	conectar_a_kernel_memory(config, tamanio_memoria);
 	
 	//INICIO EL MEMORY STICK COMO SERVIDOR
 
@@ -134,7 +135,7 @@ int main(int argc, char* argv[]) {
     return EXIT_SUCCESS;
 }
 
-void conectar_a_kernel_memory(t_config* config){
+void conectar_a_kernel_memory(t_config* config, int tamanio_memoria) {
 
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
@@ -146,14 +147,18 @@ void conectar_a_kernel_memory(t_config* config){
 	}
 	//LE DECIMOS QUE SOMOS EL CIENTE MEMORY STICK AL SERVIDOR
 	t_modulo mi_identidad = MOD_MEMORY_STICK;
-    // 🔴 TAMAÑO DEL MEMORY STICK (simulado por ahora)
-    int tamanio = 1024; // después lo podés sacar del config
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
-    send(fd_kernel_memory, &tamanio, sizeof(int), 0);
-    log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio);
+    send(fd_kernel_memory, &tamanio_memoria, sizeof(int), 0);
+    log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_memoria);
 }
 
 void iterator (char* value){
                     log_info(logger, "%s", value);
                 }
+
+
+
+
+
+                

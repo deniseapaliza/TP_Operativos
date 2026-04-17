@@ -10,12 +10,13 @@ int fd_memory_stick;
 
 int main(int argc, char* argv[]) {
     // Validación argumentos (TP obligatorio)
-    if (argc < 3) {
+    if (argc < 3 ) {
         printf("Uso: %s [CONFIG] [ID_CPU]\n", argv[0]);
         return EXIT_FAILURE;
     }
     char* path_config = argv[1];
     int id_cpu = atoi(argv[2]);
+	//./bin/cpu src/cpu.config 1
 
 	//config
 	config = config_create(path_config); 

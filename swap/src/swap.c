@@ -8,7 +8,43 @@ void conectar_a_kernel_memory(t_config* config);
 
 int main(int argc, char* argv[]) {
 
-	//Logger
+	  if (argc < 2) {
+        printf("Uso: %s [CONFIG]\n", argv[0]);
+        return EXIT_FAILURE; 
+    }
+    char* path_config = argv[1]; 
+
+
+    //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
+    //config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/kernel_scheduler/src/kernel_scheduler.config"); //Creacion del config
+    config = config_create(path_config);
+    if(config == NULL){ //verifico error
+        printf("Error: no se pudo cargar el config\n");
+        return EXIT_FAILURE;
+    }
+    // Logger desde config
+    //logger = log_create("kernel.log", "KERNEL", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
+    char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(log_level_str);
+
+    logger = log_create("swap.log", "SWAP", 1, log_level);
+
+	//CLIENTE -> MEMORY
+	conectar_a_kernel_memory(config);
+
+    // Crear proceso inicial (PID 0)
+    log_info(logger, "SWAP %d lista para recibir procesos", id_swap);
+
+	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
+    char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
+	
+	//INICIO EL KERNEL SCHEDULER COMO SERVIDOR
+	
+	int server = iniciar_servidor(ip_escucha, puerto_escucha);   
+
+	log_info(logger, "Kernel Scheduler listo para recibir conexiones");
+
+	/*Logger
 	logger = log_create("swap.log", "SWAP", 1, LOG_LEVEL_INFO);
 	
 	//config
@@ -20,7 +56,7 @@ int main(int argc, char* argv[]) {
 	}
 	//Conexion a kernel memory
 	conectar_a_kernel_memory(config);
-
+*/
     while(1) {
         int cod_op = recibir_operacion(fd_kernel_memory);
         if(cod_op == -1){

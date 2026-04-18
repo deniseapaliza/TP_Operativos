@@ -19,6 +19,6 @@ void conectar_a_scheduler(int id_cpu);
 
 void conectar_a_kernel_memory(int id_cpu);
 
-void conectar_a_memory_sticks(int id_cpu);
+void conectar_a_memory_stick(int id_cpu);
 
 #endif

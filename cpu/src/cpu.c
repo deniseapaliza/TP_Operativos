@@ -49,7 +49,7 @@ int main(int argc, char* argv[]) {
     log_info(logger, "## PID: %d - FETCH - Program Counter: %d", ctx.pid, ctx.PC);
 
     // ACA DESPUES VA A IR EL CICLO FETCH -> DECODE -> EXECUTE
-    // por ahora solo loggeamos que recibimos el proceso
+    // por ahora solo pongo log del proceso
     log_info(logger, "## PID: %d - Proceso recibido, PC: %d", ctx.pid, ctx.PC);
 }
 

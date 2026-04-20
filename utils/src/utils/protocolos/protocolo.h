@@ -28,7 +28,7 @@ typedef enum {
 } t_operacion;
 
 // ========================
-// CONTEXTO DE EJECUCION CPU
+// REGISTROS DE LA CPU
 // ========================
 
 typedef struct {

@@ -17,5 +17,33 @@ typedef enum {
 } t_modulo;
 
 
+// ========================
+// CODIGOS DE OPERACION DE LA IO
+// ========================
+typedef enum {
+    OP_IO_SLEEP,
+    OP_IO_STDIN,
+    OP_IO_STDOUT,
+    OP_IO_FIN,
+} t_operacion;
+
+// ========================
+// CONTEXTO DE EJECUCION CPU
+// ========================
+
+typedef struct {
+    int pid;
+    uint32_t PC;
+    uint8_t AX;
+    uint8_t BX;
+    uint8_t CX;
+    uint8_t DX;
+    uint32_t EAX;
+    uint32_t EBX;
+    uint32_t ECX;
+    uint32_t EDX;
+    uint32_t SI;
+    uint32_t DI;
+} t_contexto;
 
 #endif

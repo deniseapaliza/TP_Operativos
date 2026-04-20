@@ -31,26 +31,67 @@ int main(int argc, char* argv[]) {
 
 
 
-	// switch(tipo) {
-	// 	case "SLEEP" 
-	// 		//PETOCIONES
-	// 		//kernel haga tal cosa
-	// 		break
-
-	// 	case "STDIN"
-	// 	//
-
-
-	// 	case "STDOUT"
-		
-		
-	// }
-
-
- 	// Se queda viva 
-    while(1){
-        sleep(1);
+	while(1) {
+    // PRIMERO recibe el PID del proceso 
+    int pid;
+    if(recv(fd_scheduler, &pid, sizeof(int), MSG_WAITALL) <= 0){
+        log_error(logger, "Se desconectó el Kernel Scheduler");
+        break;
     }
+
+    log_info(logger, "## PID: %d - Inicio de IO", pid);
+
+    // recibir tipo de operacion
+    int op;
+    recv(fd_scheduler, &op, sizeof(int), MSG_WAITALL);
+
+    switch(op) {
+        case OP_IO_SLEEP: {
+            int tiempo_ms;
+            recv(fd_scheduler, &tiempo_ms, sizeof(int), MSG_WAITALL);
+            log_info(logger, "## PID: %d - Haciendo sleep por %d milisegundos.", pid, tiempo_ms);
+            usleep(tiempo_ms * 1000); // es como un sleep pero multiplicado por 1000 te cuenta en milisegundos
+            int ok = 1;
+            send(fd_scheduler, &ok, sizeof(int), 0);
+            break;
+        }
+        /* esto a chequear no se puede ni probar todavia
+        case OP_IO_STDIN: {
+            int cantidad;
+            recv(fd_scheduler, &cantidad, sizeof(int), MSG_WAITALL);
+            log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, cantidad);
+            char* buffer = calloc(cantidad + 1, sizeof(char));
+            char input[256];
+            fgets(input, 256, stdin);
+            int len = strlen(input);
+            if(len > 0 && input[len-1] == '\n')
+                input[len-1] = '\0';
+            strncpy(buffer, input, cantidad);
+            send(fd_scheduler, buffer, cantidad, 0);
+            free(buffer);
+            break;
+        }
+        case OP_IO_STDOUT: {
+            int size;
+            recv(fd_scheduler, &size, sizeof(int), MSG_WAITALL);
+            char* contenido = malloc(size + 1);
+            recv(fd_scheduler, contenido, size, MSG_WAITALL);
+            contenido[size] = '\0';
+            log_info(logger, "## PID: %d - %s", pid, contenido);
+            printf("%s\n", contenido);
+            free(contenido);
+            int ok = 1;
+            send(fd_scheduler, &ok, sizeof(int), 0);
+            break;
+        }
+        */
+        default:
+            log_warning(logger, "Operacion desconocida.");
+            break;
+    }
+
+    log_info(logger, "## PID: %d - Fin de IO", pid);
+}
 	
     // CLEANUP
     config_destroy(config);

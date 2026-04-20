@@ -79,6 +79,6 @@ void conectar_a_kernel_memory(){
 	t_modulo mi_identidad = MOD_SWAP;
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_handshake
-    log_info(logger, "Conectado a kernel memory");
+    log_info(logger, "Conectado a Kernel memory");
 
 }

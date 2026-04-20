@@ -17,5 +17,7 @@ void* atender_cliente(void* arg);
 
 void conectar_a_kernel_memory();
 
+void enviar_proceso_a_cpu(t_contexto* ctx) ;
+
 #endif
 

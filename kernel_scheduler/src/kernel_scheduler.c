@@ -3,6 +3,8 @@
 t_log* logger;
 t_config* config;
 int fd_kernel_memory;
+int fd_cpu;
+
 
 void* atender_cliente(void* arg)
 {
@@ -27,8 +29,18 @@ void* atender_cliente(void* arg)
                 close(socket);
                 return NULL;
             }
+            fd_cpu = socket; // guardamos fd para poder enviarle procesos luego
             log_info(logger, "## CPU %d Conectada", id_cpu);
             //log_info(logger, "## CPU Conectada");
+             
+             // PROCESO DE PRUEBA - para verificar que el envío funcion
+            t_contexto ctx = {0};
+            ctx.pid = 0;  
+            ctx.PC = 0;   
+
+            // le mandamos el proceso a la CPU para que lo ejecute
+            enviar_proceso_a_cpu(&ctx);
+            
             break;
 
         case MOD_IO:
@@ -153,6 +165,10 @@ void conectar_a_kernel_memory(){
     log_info(logger, "## Conectado a Kernel Memory");
 }
 
+void enviar_proceso_a_cpu(t_contexto* ctx) {
+    send(fd_cpu, ctx, sizeof(t_contexto), 0);
+    log_info(logger, "## Proceso PID %d enviado a CPU", ctx->pid);
+}
 
 
 

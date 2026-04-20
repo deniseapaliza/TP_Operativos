@@ -38,10 +38,20 @@ int main(int argc, char* argv[]) {
 
 	log_info(logger, "CPU %d lista para recibir procesos", id_cpu);
 
-    // Se queda viva (IMPORTANTE para TP) //Lo tiro gpt, no estoy seguro
-    while(1){
-        sleep(1);
+    while(1) {
+    // esperar que el scheduler mande un proceso
+    t_contexto ctx;
+    if(recv(fd_scheduler, &ctx, sizeof(t_contexto), MSG_WAITALL) <= 0){
+        log_error(logger, "Se desconectó el Kernel Scheduler");
+        break;
     }
+
+    log_info(logger, "## PID: %d - FETCH - Program Counter: %d", ctx.pid, ctx.PC);
+
+    // ACA DESPUES VA A IR EL CICLO FETCH -> DECODE -> EXECUTE
+    // por ahora solo loggeamos que recibimos el proceso
+    log_info(logger, "## PID: %d - Proceso recibido, PC: %d", ctx.pid, ctx.PC);
+}
 
     // CLEANUP
     config_destroy(config);
@@ -95,7 +105,7 @@ void conectar_a_kernel_memory(int id_cpu){
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0);//Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
     send(fd_kernel_memory, &id_cpu, sizeof(int), 0);
-	log_info(logger, "CPU %d conectada al Kernel Scheduler", id_cpu);
+	log_info(logger, "CPU %d conectada al Kernel Memory", id_cpu);
 
 	//SE QUEDA ESPERANDO ORDENES
 	/*

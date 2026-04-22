@@ -5,7 +5,7 @@ t_config* config;
 
 int fd_scheduler;
 int fd_kernel_memory;
-int fd_memory_stick;
+t_list* fds_memory_sticks;
 
 
 int main(int argc, char* argv[]) {
@@ -48,9 +48,9 @@ int main(int argc, char* argv[]) {
 
     log_info(logger, "## PID: %d - FETCH - Program Counter: %d", ctx.pid, ctx.PC);
 
-    // ACA DESPUES VA A IR EL CICLO FETCH -> DECODE -> EXECUTE
+    
     // por ahora solo pongo log del proceso
-    log_info(logger, "## PID: %d - Proceso recibido, PC: %d", ctx.pid, ctx.PC);
+    // log_info(logger, "## PID: %d - Proceso recibido, PC: %d", ctx.pid, ctx.PC);
 }
 
     // CLEANUP
@@ -118,28 +118,47 @@ void conectar_a_kernel_memory(int id_cpu){
 }
 
 void conectar_a_memory_stick(int id_cpu){
-	char *ip = config_get_string_value(config, "IP_MEMORY_STICK");
-	char *puerto = config_get_string_value(config, "PUERTO_MEMORY_STICK");
+	int cant_sticks;
+    
+    //cuántos sticks hay conectados
+    if(recv(fd_kernel_memory, &cant_sticks, sizeof(int), MSG_WAITALL) <= 0) {
+        log_error(logger, "Error al recibir la cantidad de Memory Sticks de Kernel Memory");
+        return;
+    }
+    
+    log_info(logger, "Kernel Memory reportó %d Memory Sticks disponibles", cant_sticks);
+    fds_memory_sticks = list_create(); 
 
-	fd_memory_stick = crear_conexion(ip, puerto);
-	if(fd_memory_stick == -1){
-		log_error(logger, "Error al conectar con Memory Stick");
-		return;
-	}
-	//LE DECIMOS QUE SOMOS EL CIENTE CPU AL SERVIDOR
-	t_modulo mi_identidad = MOD_CPU;
+    // Iteramos para recibir la data de cada uno y conectarnos
+    for(int i = 0; i < cant_sticks; i++){
+        int len_ip, len_puerto;
+        
+        recv(fd_kernel_memory, &len_ip, sizeof(int), MSG_WAITALL);
+        char* ip_stick = malloc(len_ip);
+        recv(fd_kernel_memory, ip_stick, len_ip, MSG_WAITALL);
 
-    send(fd_memory_stick, &mi_identidad, sizeof(int), 0);
-    send(fd_memory_stick, &id_cpu, sizeof(int), 0); // 🔴 consistente
+        recv(fd_kernel_memory, &len_puerto, sizeof(int), MSG_WAITALL);
+        char* puerto_stick = malloc(len_puerto);
+        recv(fd_kernel_memory, puerto_stick, len_puerto, MSG_WAITALL);
 
-    log_info(logger, "CPU %d conectada a Memory Stick", id_cpu);
+        //Conexión al Stick particular
+        int fd_stick = crear_conexion(ip_stick, puerto_stick);
+        
+        if(fd_stick != -1){
+             t_modulo mi_identidad = MOD_CPU;
+             send(fd_stick, &mi_identidad, sizeof(t_modulo), 0);
+             send(fd_stick, &id_cpu, sizeof(int), 0);
 
-	//SE QUEDA ESPERANDO ORDENES
-	/*
-    while(1) {
-        int cod_op = recibir_operacion(fd_memory_stick);
-        if(cod_op == -1) break; // Se desconectó
-    }*/
-	
-	//close(fd_memory_stick);
+             int* p_fd = malloc(sizeof(int));
+             *p_fd = fd_stick;
+             list_add(fds_memory_sticks, p_fd);
+             
+             log_info(logger, "CPU %d conectada a Memory Stick %s:%s", id_cpu, ip_stick, puerto_stick);
+        } else {
+             log_error(logger, "Falló conexión a Memory Stick %s:%s", ip_stick, puerto_stick);
+        }
+        
+        free(ip_stick);
+        free(puerto_stick);
+    }
 }

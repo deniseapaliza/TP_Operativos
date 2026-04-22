@@ -2,9 +2,9 @@
 
 t_log* logger;
 t_config* config;
+t_list* lista_sticks_disponibles;
 
-void* atender_cliente(void* arg)
-{
+void* atender_cliente(void* arg){
     int socket = *(int
     *) arg;
     free(arg);
@@ -28,7 +28,20 @@ void* atender_cliente(void* arg)
                 return NULL;
             }
             log_info(logger, "## CPU %d Conectada", id_cpu);
-            //log_info(logger, "## CPU Conectada");
+            
+            int cant_sticks = list_size(lista_sticks_disponibles);
+            send(socket, &cant_sticks, sizeof(int), 0);
+            for(int i = 0; i < cant_sticks; i++){
+                t_info_stick* stick = list_get(lista_sticks_disponibles, i);
+                
+                int len_ip = strlen(stick->ip) + 1;
+                int len_puerto = strlen(stick->puerto) + 1;
+                send(socket, &len_ip, sizeof(int), 0);
+                send(socket, stick->ip, len_ip, 0);
+                send(socket, &len_puerto, sizeof(int), 0);
+                send(socket, stick->puerto, len_puerto, 0);
+            }
+            log_info(logger, "Le envié a la CPU %d las ubicaciones de %d Memory Sticks", id_cpu, cant_sticks);
             break;
 
         case MOD_KERNEL:
@@ -38,6 +51,26 @@ void* atender_cliente(void* arg)
 		case MOD_MEMORY_STICK:
             int tamanio;
             recv(socket, &tamanio, sizeof(int), MSG_WAITALL);
+
+            // Recibimos IP
+            int len_ip;
+            recv(socket, &len_ip, sizeof(int), MSG_WAITALL);
+            char* ip = malloc(len_ip);
+            recv(socket, ip, len_ip, MSG_WAITALL);
+
+            // Recibimos Puerto
+            int len_puerto;
+            recv(socket, &len_puerto, sizeof(int), MSG_WAITALL);
+            char* puerto = malloc(len_puerto);
+            recv(socket, puerto, len_puerto, MSG_WAITALL);
+
+            // Lo guardamos en la lista global
+            t_info_stick* info = malloc(sizeof(t_info_stick));
+            info->ip = ip;
+            info->puerto = puerto;
+            list_add(lista_sticks_disponibles, info);
+
+            //log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio, ip, puerto);
             log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio);
             break;
 		
@@ -104,7 +137,8 @@ int main(int argc, char* argv[]) {
 	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
     char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
 	
-
+    lista_sticks_disponibles = list_create();
+    
 	//INICIO EL KERNEL MEMORY COMO SERVIDOR
 	int server = iniciar_servidor(ip_escucha, puerto_escucha);
 

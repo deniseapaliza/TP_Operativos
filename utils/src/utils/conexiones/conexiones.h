@@ -21,7 +21,8 @@
 typedef enum
 {
 	MENSAJE,
-	PAQUETE
+	PAQUETE,
+	INICIAR_ESTRUCTURAS_MEMORIA
 }op_code;
 
 typedef struct

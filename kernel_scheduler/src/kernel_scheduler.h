@@ -13,6 +13,8 @@
 extern t_log* logger;
 extern int fd_kernel_memory; 
 
+void iniciar_servidor_kernel();
+
 void* atender_cliente(void* arg);
 
 void conectar_a_kernel_memory();

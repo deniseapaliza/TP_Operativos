@@ -29,17 +29,17 @@ void* atender_cliente(void* arg)
                 close(socket);
                 return NULL;
             }
-            fd_cpu = socket; // guardamos fd para poder enviarle procesos luego
+            //fd_cpu = socket; // guardamos fd para poder enviarle procesos luego
             log_info(logger, "## CPU %d Conectada", id_cpu);
             //log_info(logger, "## CPU Conectada");
              
              // PROCESO DE PRUEBA - para verificar que el envío funcion
-            t_contexto ctx = {0};
-            ctx.pid = 0;  
-            ctx.PC = 0;   
+            //t_contexto ctx = {0};
+            //ctx.pid = 0;  
+            //ctx.PC = 0;   
 
             // le mandamos el proceso a la CPU para que lo ejecute
-            enviar_proceso_a_cpu(&ctx);
+            //enviar_proceso_a_cpu(&ctx);
             
             break;
 
@@ -86,12 +86,12 @@ void* atender_cliente(void* arg)
 
 int main(int argc, char* argv[]) {
     //Validación argumentos obligatorios
-    if (argc < 2) {
+    if (argc < 3) {
         printf("Uso: %s [CONFIG] [PATH_PROCESO]\n", argv[0]);
         return EXIT_FAILURE; 
     }
     
-    //char* path_proceso_inicial = argv[2]; (PREGUNTAR)
+    char* path_proceso_inicial = argv[2]; //(PREGUNTAR)
 
     //DEL CONFIG SE SACAN LOS VALORES DE IP_ESCUCHA Y PUERTOS_ESCUCHA
     config = config_create(argv[1]);
@@ -111,33 +111,11 @@ int main(int argc, char* argv[]) {
 
     // Crear proceso inicial (PID 0)
     log_info(logger, "## (0) Se crea el proceso - Estado: NEW");
+    //implementar
 
-	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
-    char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
-	
-	//INICIO EL KERNEL SCHEDULER COMO SERVIDOR
-	
-	int server = iniciar_servidor(ip_escucha, puerto_escucha);   
+    // ================= SERVIDOR =================
+    iniciar_servidor_kernel();
 
-	log_info(logger, "Kernel Scheduler listo para recibir conexiones");
-
-	while(1){
-		int cliente = esperar_cliente(server);
-	
-        if(cliente == -1){
-            log_error(logger, "Error al aceptar cliente");
-			break;
-        }
-
-		log_info(logger, "Se conectó un cliente");
-
-        int* socket_cliente = malloc(sizeof(int));
-        *socket_cliente = cliente;
-
-        pthread_t hilo;
-        pthread_create(&hilo, NULL, atender_cliente, socket_cliente);
-        pthread_detach(hilo);
-	}
     config_destroy(config);
     log_destroy(logger);
 
@@ -168,6 +146,33 @@ void conectar_a_kernel_memory(){
 void enviar_proceso_a_cpu(t_contexto* ctx) {
     send(fd_cpu, ctx, sizeof(t_contexto), 0);
     log_info(logger, "## Proceso PID %d enviado a CPU", ctx->pid);
+}
+
+void iniciar_servidor_kernel() {
+
+    char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
+    char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
+
+    int server = iniciar_servidor(ip_escucha, puerto_escucha);
+
+    log_info(logger, "Kernel Scheduler listo para recibir conexiones");
+
+    while(1) {
+
+        int cliente = esperar_cliente(server);
+
+        if(cliente == -1){
+            log_error(logger, "Error al aceptar cliente");
+            continue;
+        }
+
+        int* socket_cliente = malloc(sizeof(int));
+        *socket_cliente = cliente;
+
+        pthread_t hilo;
+        pthread_create(&hilo, NULL, atender_cliente, socket_cliente);
+        pthread_detach(hilo);
+    }
 }
 
 

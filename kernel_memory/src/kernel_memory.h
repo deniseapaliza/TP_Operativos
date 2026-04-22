@@ -11,6 +11,10 @@
 #include "utils/protocolos/protocolo.h"
 
 extern t_log* logger;
+typedef struct {
+    char* ip;
+    char* puerto;
+} t_info_stick;
 
 void* atender_cliente(void* arg);
 void iterator (char* value);

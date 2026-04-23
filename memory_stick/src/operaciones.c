@@ -9,7 +9,7 @@ void atender_operaciones(int socket){
         int cod_op;
 
         if(recv(socket, &cod_op, sizeof(int), MSG_WAITALL) <= 0){
-            log_warning(logger, "CPU desconectada");
+            log_warning(logger, "Cliente desconectado");
             break;
         }
 
@@ -18,17 +18,17 @@ void atender_operaciones(int socket){
             case OP_LECTURA: {
                 int direccion, size;
 
-                recv(socket, &direccion, sizeof(int), MSG_WAITALL);
-                recv(socket, &size, sizeof(int), MSG_WAITALL);
+                if(recv(socket, &direccion, sizeof(int), MSG_WAITALL) <= 0) break;
+                if(recv(socket, &size, sizeof(int), MSG_WAITALL) <= 0) break;
 
                 usleep(memory_delay * 1000);
 
-                if(direccion + size > tamanio_memoria){
+                if(direccion < 0 || direccion + size > tamanio_memoria){
                     log_error(logger, "Lectura fuera de rango");
                     break;
                 }
 
-                send(socket, memoria + direccion, size, 0);
+                send(socket, (char*)memoria + direccion, size, 0);
 
                 log_info(logger, "## Lectura de %d bytes", size);
                 break;
@@ -37,21 +37,28 @@ void atender_operaciones(int socket){
             case OP_ESCRITURA: {
                 int direccion, size;
 
-                recv(socket, &direccion, sizeof(int), MSG_WAITALL);
-                recv(socket, &size, sizeof(int), MSG_WAITALL);
+                if(recv(socket, &direccion, sizeof(int), MSG_WAITALL) <= 0) break;
+                if(recv(socket, &size, sizeof(int), MSG_WAITALL) <= 0) break;
 
                 void* buffer = malloc(size);
-                recv(socket, buffer, size, MSG_WAITALL);
+                if(buffer == NULL){
+                    log_error(logger, "Error malloc");
+                    break;
+                }
+                if(recv(socket, buffer, size, MSG_WAITALL) <= 0){
+                    free(buffer);
+                    break;
+                }
 
                 usleep(memory_delay * 1000);
 
-                if(direccion + size > tamanio_memoria){
+                if(direccion < 0 || direccion + size > tamanio_memoria){
                     log_error(logger, "Escritura fuera de rango");
                     free(buffer);
                     break;
                 }
 
-                memcpy(memoria + direccion, buffer, size);
+                memcpy((char*)memoria + direccion, buffer, size);
 
                 int ok = 1;
                 send(socket, &ok, sizeof(int), 0);
@@ -61,6 +68,9 @@ void atender_operaciones(int socket){
                 free(buffer);
                 break;
             }
+            default:
+                log_warning(logger, "Operacion desconocida");
+                break;
         }
     }
 }

@@ -21,6 +21,7 @@ extern void* memoria;
 extern int tamanio_memoria;
 extern int memory_delay;
 extern t_config* config;
+extern t_log* logger;
 extern int fd_kernel_memory;
 
 void conectar_a_kernel_memory(t_config* config, int tamanio_memoria);

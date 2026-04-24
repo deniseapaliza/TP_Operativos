@@ -4,7 +4,7 @@
 t_log* logger;
 t_config* config;
 int fd_kernel_memory;
-int fd_cpu;
+int fd_cpu; //ATENDEMOS MAS DE UN CPU, CORREGIR
 int fd_io;
 
 

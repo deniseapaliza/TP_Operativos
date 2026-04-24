@@ -22,6 +22,7 @@ typedef enum {
 typedef enum {
     MENSAJE = 1,
     PAQUETE,
+    INICIAR_ESTRUCTURAS_MEMORIA,
     
     INIT_PROC = 100 ,
     FETCH_INSTRUCCION,

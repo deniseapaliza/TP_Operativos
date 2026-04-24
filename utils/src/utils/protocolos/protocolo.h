@@ -16,6 +16,19 @@ typedef enum {
     MOD_SWAP
 } t_modulo;
 
+// ========================
+// CODIGOS DE OPERACION GENERALES
+// ========================
+typedef enum {
+    MENSAJE = 1,
+    PAQUETE,
+    
+    INIT_PROC = 100 ,
+    FETCH_INSTRUCCION,
+    PEDIR_ESPACIO_LIBRE,
+    LEER_MEMORIA,
+    ESCRIBIR_MEMORIA
+} op_code;
 
 // ========================
 // CODIGOS DE OPERACION DE LA IO

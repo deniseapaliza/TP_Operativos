@@ -1,16 +1,12 @@
 #include "kernel_memory.h"
 
-extern t_log* logger;
-extern t_config* config;
-extern int fd_kernel_memory;
-
 t_log* logger;
 t_config* config;
 t_list* lista_sticks_disponibles;
+t_list* procesos;
 
 void* atender_cliente(void* arg){
-    int socket = *(int
-    *) arg;
+    int socket = *(int*) arg;
     free(arg);
 
 	//Recibir handshake
@@ -82,7 +78,7 @@ void* atender_cliente(void* arg){
             log_info(logger, "## SWAP Conectado");
             break;
 
-        case FETCH_INSTRUCCION: 
+        /*case FETCH_INSTRUCCION: 
             t_fetch_req req;
             
             if (recv(socket, &req, sizeof(t_fetch_req), MSG_WAITALL) <= 0) {
@@ -119,7 +115,7 @@ void* atender_cliente(void* arg){
             }
 
             break;
-
+        */
         default:
             log_warning(logger, "Se conectó módulo desconocido");
             break;
@@ -133,22 +129,60 @@ void* atender_cliente(void* arg){
             log_warning(logger, "El cliente %d se desconectó.", modulo);
             break; // Salimos del while para terminar el hilo
         }
-		switch (cod_op) {
-            case MENSAJE:
-                recibir_mensaje(socket);
+		switch (cod_op){ 
+            case INIT_PROC: {
+                int pid;
+                recv(socket, &pid, sizeof(int), MSG_WAITALL);
+
+                int len;
+                recv(socket, &len, sizeof(int), MSG_WAITALL);
+
+                char* path = malloc(len);
+                recv(socket, path, len, MSG_WAITALL);
+
+                iniciar_proceso(pid, path);
+                free(path);
                 break;
-            case PAQUETE:
-                t_list* lista = recibir_paquete(socket);
-                log_info(logger, "Me llegaron valores en paquete.");
-                
-                list_iterate(lista, (void*) iterator);
-                list_destroy_and_destroy_elements(lista, free);                
+            }
+
+            case FETCH_INSTRUCCION: {
+                t_fetch_req req;
+
+                if (recv(socket, &req, sizeof(t_fetch_req), MSG_WAITALL) <= 0) {
+                    log_error(logger, "Error fetch");
+                    break;
+                }
+
+                char* instr = obtener_instruccion(req.pid, req.pc);
+
+                int size = strlen(instr) + 1;
+
+                send(socket, &size, sizeof(int), 0);
+                send(socket, instr, size, 0);
+
+                log_info(logger, "## PID: %d - Obtener instrucción: %d - %s",
+                         req.pid, req.pc, instr);
                 break;
-                
+            }
+
+            case PEDIR_ESPACIO_LIBRE: {
+                int espacio = 1024;
+                send(socket, &espacio, sizeof(int), 0);
+                break;
+            }
+
+            case LEER_MEMORIA:
+            case ESCRIBIR_MEMORIA: {
+                int ok = 1;
+                send(socket, &ok, sizeof(int), 0);
+                log_info(logger, "Operacion memoria (mock)");
+                break;
+            }
+
             default:
-                log_warning(logger, "Operacion desconocida.");
+                log_warning(logger, "Operacion desconocida");
                 break;
-        }
+        }    
     }
 	close(socket); 
     return NULL;
@@ -161,10 +195,7 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
     //Creacion config
-    //t_config* config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/kernel_memory/src/kernel_memory.config"); //Creacion del config
-    char* path_config = argv[1];
-
-    config = config_create(path_config);
+    config = config_create(argv[1]);
     if(config == NULL){
         printf("Error: no se pudo cargar el config\n");
         return EXIT_FAILURE;
@@ -180,7 +211,8 @@ int main(int argc, char* argv[]) {
     char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
 	
     lista_sticks_disponibles = list_create();
-    
+    procesos = list_create();
+
 	//INICIO EL KERNEL MEMORY COMO SERVIDOR
 	int server = iniciar_servidor(ip_escucha, puerto_escucha);
 
@@ -196,9 +228,6 @@ int main(int argc, char* argv[]) {
 	
         if(cliente == -1){
             log_error(logger, "Error al aceptar cliente");
-            //config_destroy(config);
-			//log_destroy(logger);
-			//return EXIT_FAILURE;
             break;
         }
 
@@ -216,7 +245,3 @@ int main(int argc, char* argv[]) {
 
     return EXIT_SUCCESS;
 }
-
-void iterator (char* value){
-                    log_info(logger, "%s", value);
-                }

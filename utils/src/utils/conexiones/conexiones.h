@@ -18,18 +18,21 @@
 #include<assert.h>
 #include<pthread.h>
 
-typedef enum
+#include "utils/protocolos/protocolo.h"
+
+/*
+typedef enum 
 {
 	MENSAJE,
     PAQUETE,
-    INICIAR_ESTRUCTURAS_MEMORIA,
-    OP_LECTURA,
-    OP_ESCRITURA,
-    DESALOJO_RR,
-    FIN_PROCESO,
+    INICIAR_ESTRUCTURAS_MEMORIA, 
+    OP_LECTURA, 
+    OP_ESCRITURA, 
+    DESALOJO_RR, 
+    FIN_PROCESO, 
     FETCH_INSTRUCCION
 }op_code;
-
+*/
 typedef struct
 {
 	int size;

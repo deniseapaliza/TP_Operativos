@@ -4,8 +4,16 @@
 #include <pthread.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include <stdio.h>
+#include <string.h>
+
+
 #include <commons/log.h>
 #include <commons/config.h>
+#include <commons/collections/list.h>
+#include <commons/string.h>
+
+#include "memory_procesos.h"
 
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
@@ -15,13 +23,18 @@ typedef struct {
     int pc;
 } t_fetch_req;
 
-extern t_log* logger;
 typedef struct {
     char* ip;
     char* puerto;
 } t_info_stick;
 
+
+extern t_log* logger;
+extern t_config* config;
+extern t_list* lista_sticks_disponibles;
+extern t_list* procesos;
+
 void* atender_cliente(void* arg);
-void iterator (char* value);
+
 
 #endif

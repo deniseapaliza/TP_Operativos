@@ -22,9 +22,9 @@ void iniciar_planificador(){
     sem_init(&sem_procesos_en_ready, 0, 0);
     sem_init(&sem_cpu_libre, 0, 0);
       
-    // pongo para crear el hilo despues de inicializar las estructuras
+    // pongo para crear el hilo despues de inicializar las estructuras y creo que estaba alrevez tipo la funcion se llamaba hilo_planificador_corto_plazo abajo
     pthread_t hilo_planificador;
-    pthread_create(&hilo_planificador, NULL, hilo_planificador_corto_plazo NULL);
+    pthread_create(&hilo_planificador, NULL, hilo_planificador_corto_plazo NULL); 
     pthread_detach(hilo_planificador);
 
     log_info(logger, "Planificador inciliazado correctamente.");

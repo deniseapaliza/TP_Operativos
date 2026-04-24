@@ -13,9 +13,6 @@
 #include "kernel_cpu.h"
 #include "utils/conexiones/conexiones.h"
 
-extern t_log* logger;
-extern t_config* config;
-extern int fd_kernel_memory;
 
 typedef struct {
     t_pcb* pcb;

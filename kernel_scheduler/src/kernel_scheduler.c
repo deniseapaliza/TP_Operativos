@@ -5,7 +5,7 @@ t_log* logger;
 t_config* config;
 int fd_kernel_memory;
 int fd_cpu;
-
+int fd_io;
 
 
 int main(int argc, char* argv[]) {
@@ -95,6 +95,7 @@ void* atender_cliente(void* arg)
             break;
 
         case MOD_IO:
+            fd_io = socket; // guardo el socket para enviarle mensaje mas adelante
             log_info(logger, "## IO Conectado");
             break;
 
@@ -179,11 +180,19 @@ bool manejar_devolucion_cpu(int socket_cpu) {
             sem_post(&sem_procesos_en_ready); 
             break;
 
-        case OP_IO_SLEEP:
+        case OP_IO_SLEEP: {
             pcb->estado = BLOCK;
             log_info(logger, "## PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb->pid);
+            int tiempo_ms;
+            recv(socket_cpu, &tiempo_ms, sizeof(int), MSG_WAITALL);
+    
+            // se le manda al IO PID, operacion, tiempo 
+            send(fd_io, &pcb->pid, sizeof(int), 0); // PDI
+            send(fd_io, &(int){OP_IO_SLEEP}, sizeof(int), 0); // operacion
+            send(fd_io, &tiempo_ms, sizeof(int), 0); 
+
             break;
-            
+            }
         default:
             log_warning(logger, "Motivo de devolución desconocido: %d", motivo_devolucion);
             break;

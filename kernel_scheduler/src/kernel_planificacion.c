@@ -1,5 +1,6 @@
-#include <kernel_planificacion.h>
+#include "kernel_planificacion.h" 
 
+t_config* config;
 
 t_queue* cola_new;
 t_queue* cola_ready;
@@ -11,9 +12,6 @@ sem_t sem_procesos_en_ready;
 sem_t sem_cpu_libre;
  
 void iniciar_planificador(){
-    pthread_t hilo_planificador_corto_plazo;
-    pthread_create(&hilo_planificador_corto_plazo, NULL, hilo_corto_plazo, NULL);
-    pthread_detach(hilo_planificador_corto_plazo);
     
     cola_new = queue_create();
     cola_ready = queue_create();
@@ -23,6 +21,11 @@ void iniciar_planificador(){
 
     sem_init(&sem_procesos_en_ready, 0, 0);
     sem_init(&sem_cpu_libre, 0, 0);
+      
+    // pongo para crear el hilo despues de inicializar las estructuras
+    pthread_t hilo_planificador;
+    pthread_create(&hilo_planificador, NULL, hilo_planificador_corto_plazo NULL);
+    pthread_detach(hilo_planificador);
 
     log_info(logger, "Planificador inciliazado correctamente.");
 }
@@ -49,21 +52,20 @@ void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad){
 }
 
 void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones) {
-    t_paquete* paquete = crear_paquete(INICIAR_ESTRUCTURAS_MEMORIA);
-    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+    t_paquete* paquete = crear_paquete(INICIAR_ESTRUCTURAS_MEMORIA); 
     int tamanio_path = strlen(path_instrucciones) + 1;
     agregar_a_paquete(paquete, path_instrucciones, tamanio_path);
     enviar_paquete(paquete, fd_kernel_memory);
     eliminar_paquete(paquete);
 }
 
-void pasar_a_ready(t_tcb* pcb){
+void pasar_a_ready(t_pcb* pcb){ 
 
     //lo metemos en ready
     pthread_mutex_lock(&mutex_cola_ready);
-    queue_push(cola_ready, proceso);
-    proceso->estado = READY;
-    log_info(logger, "## (%d) Pasa del estado NEW al estado READY", proceso->pid);
+    queue_push(cola_ready, pcb);
+    pcb->estado = READY;
+    log_info(logger, "## (%d) Pasa del estado NEW al estado READY", pcb->pid);
     pthread_mutex_unlock(&mutex_cola_ready);
 
     sem_post(&sem_procesos_en_ready);
@@ -102,8 +104,8 @@ void* hilo_planificador_corto_plazo(void* arg) {
 void pasar_a_exec(t_pcb* pcb) {
     pcb->estado = EXEC;
     log_info(logger, "## PID: %d - Estado Anterior: READY - Estado Actual: EXEC", pcb->pid);
-
-    t_cpu* cpu_libre = obtener_cpu_libre();
+    
+    t_cpu* cpu_libre = obtener_cpu_libre(); //
     
     if(cpu_libre != NULL) {
         cpu_libre->libre = false;
@@ -145,7 +147,7 @@ void* timer_quantum(void* arg) {
 }
 
 void iniciar_quantum(t_pcb* pcb, int socket_cpu) {
-    char* algoritmo = config_get_string_value(t_config, "PLANIFICATION_ALGORITHM");
+    char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
     
     if (strcmp(algoritmo, "RR") == 0) {
         pthread_t hilo_timer;

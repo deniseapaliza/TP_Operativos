@@ -1,5 +1,6 @@
 #include "kernel_scheduler.h"
 
+
 t_log* logger;
 t_config* config;
 int fd_kernel_memory;
@@ -62,7 +63,7 @@ void* atender_cliente(void* arg)
         return NULL;
 	}
 
-    t_modulo modulo_conectado = recibir_handshake_modulo(socket_cliente);
+    // t_modulo modulo_conectado = recibir_handshake_modulo(socket_cliente); // por si acaso lo comento pero aca creo que ya recibimos el handshake
 	//Loggear
     switch(modulo){
         case MOD_CPU:

@@ -70,8 +70,13 @@ int main(int argc, char* argv[]) {
         else if (strcmp(instruccion_separada[0], "IO_GEN_SLEEP") == 0) {
              log_info(logger, "Llamada a IO, devolviendo contexto");
             seguir_ejecutando = false; 
+            
+            // Se necesita el tiempo que hace sleep como parámetro
+            int tiempo_ms = atoi(instruccion_separada[1]);
 
             devolver_contexto_a_kernel(&ctx, OP_IO_SLEEP);
+            // se envia al tiempo 
+            send(fd_scheduler, &tiempo_ms, sizeof(int), 0);
         }
         else if (strcmp(instruccion_separada[0], "EXIT") == 0) {
             seguir_ejecutando = false;

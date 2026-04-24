@@ -1,5 +1,9 @@
 #include "kernel_memory.h"
 
+extern t_log* logger;
+extern t_config* config;
+extern int fd_kernel_memory;
+
 t_log* logger;
 t_config* config;
 t_list* lista_sticks_disponibles;
@@ -76,6 +80,44 @@ void* atender_cliente(void* arg){
 		
 		case MOD_SWAP:
             log_info(logger, "## SWAP Conectado");
+            break;
+
+        case FETCH_INSTRUCCION: 
+            t_fetch_req req;
+            
+            if (recv(socket, &req, sizeof(t_fetch_req), MSG_WAITALL) <= 0) {
+                log_error(logger, "Error al recibir petición de fetch de la CPU");
+                break;
+            }
+
+            log_info(logger, "Solicitud de instrucción - PID: %d - PC: %d", req.pid, req.pc);
+
+            // MOCK TEMPORAL (Para probar que la CPU funcione en ráfaga)
+            char* instruccion;
+            if (req.pc == 0) {
+                instruccion = "SET AX 1";
+            } else if (req.pc == 1) {
+                instruccion = "SET BX 2";
+            } else if (req.pc == 2) {
+                instruccion = "IO_GEN_SLEEP 1000";
+            } else {
+                instruccion = "EXIT";
+            }
+
+            //Calcular tamaño exacto de la cadena
+            int size_instruccion = strlen(instruccion) + 1;
+
+            //Enviar el tamaño a la CPU
+            if (send(socket, &size_instruccion, sizeof(int), 0) == -1) {
+                log_error(logger, "Error al enviar tamaño de instrucción a CPU");
+                break;
+            }
+
+            if (send(socket, instruccion, size_instruccion, 0) == -1) {
+                log_error(logger, "Error al enviar la instrucción a CPU");
+                break;
+            }
+
             break;
 
         default:

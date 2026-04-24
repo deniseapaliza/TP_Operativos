@@ -10,6 +10,11 @@
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
+typedef struct {
+    int pid;
+    int pc;
+} t_fetch_req;
+
 extern t_log* logger;
 typedef struct {
     char* ip;

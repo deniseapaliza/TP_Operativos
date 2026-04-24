@@ -6,83 +6,6 @@ int fd_kernel_memory;
 int fd_cpu;
 
 
-void* atender_cliente(void* arg)
-{
-    int socket = *(int*) arg;
-    free(arg);
-
-	//Recibir handshake
-    int modulo;
-    if (recv(socket, &modulo, sizeof(int), MSG_WAITALL)<=0){
-		log_error(logger, "Error al recibir handshake. Cortando conexión.");
-        close(socket);
-        return NULL;
-	}
-
-	//Loggear
-    switch(modulo){
-        case MOD_CPU:
-            int id_cpu;
-
-            if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0){
-                log_error(logger, "Error al recibir ID CPU");
-                close(socket);
-                return NULL;
-            }
-            //fd_cpu = socket; // guardamos fd para poder enviarle procesos luego
-            log_info(logger, "## CPU %d Conectada", id_cpu);
-            //log_info(logger, "## CPU Conectada");
-             
-             // PROCESO DE PRUEBA - para verificar que el envío funcion
-            //t_contexto ctx = {0};
-            //ctx.pid = 0;  
-            //ctx.PC = 0;   
-
-            // le mandamos el proceso a la CPU para que lo ejecute
-            //enviar_proceso_a_cpu(&ctx);
-            
-            break;
-
-        case MOD_IO:
-            log_info(logger, "## IO Conectado");
-            break;
-
-        default:
-            log_warning(logger, "Se conectó módulo desconocido");
-            break;
-    }
-    
-	//ATIENDO PETICIONES
-	while (1) {
-        int cod_op = recibir_operacion(socket);
-        
-        if (cod_op == -1) {
-            log_warning(logger, "El cliente %d se desconectó.", modulo);
-            break; // Salimos del while para terminar el hilo
-        }
-		switch (cod_op) {
-            case MENSAJE:
-                recibir_mensaje(socket);
-                break;
-            case PAQUETE:
-                t_list* lista = recibir_paquete(socket);
-                log_info(logger, "Me llegaron valores en paquete.");
-                
-                void iterator (char* value){
-                    log_info(logger, "%s", value);
-                }
-                list_iterate(lista, (void*) iterator);
-                list_destroy_and_destroy_elements(lista, free);                
-                break;
-                
-            default:
-                log_warning(logger, "Operacion desconocida.");
-                break;
-        }
-    }
-	close(socket); 
-    return NULL;
-}
 
 int main(int argc, char* argv[]) {
     //Validación argumentos obligatorios
@@ -125,6 +48,150 @@ int main(int argc, char* argv[]) {
 /*void iterator(char* value) {
 	log_info(logger,"%s", value);
 }*/
+
+void* atender_cliente(void* arg)
+{
+    int socket = *(int*) arg;
+    free(arg);
+
+	//Recibir handshake
+    int modulo;
+    if (recv(socket, &modulo, sizeof(int), MSG_WAITALL)<=0){
+		log_error(logger, "Error al recibir handshake. Cortando conexión.");
+        close(socket);
+        return NULL;
+	}
+
+    t_modulo modulo_conectado = recibir_handshake_modulo(socket_cliente);
+	//Loggear
+    switch(modulo){
+        case MOD_CPU:
+            int id_cpu;
+
+            if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0){
+                log_error(logger, "Error al recibir ID CPU");
+                close(socket);
+                return NULL;
+            }
+            //fd_cpu = socket; // guardamos fd para poder enviarle procesos luego
+            log_info(logger, "## CPU %d Conectada", id_cpu);
+            //log_info(logger, "## CPU Conectada");
+             
+             // PROCESO DE PRUEBA - para verificar que el envío funcion
+            //t_contexto ctx = {0};
+            //ctx.pid = 0;  
+            //ctx.PC = 0;   
+
+            // le mandamos el proceso a la CPU para que lo ejecute
+            //enviar_proceso_a_cpu(&ctx);
+            
+            bool cpu_conectada = true;
+            while(cpu_conectada) {
+                cpu_conectada = manejar_devolucion_cpu(socket);
+            }
+            close(socket);
+
+            break;
+
+        case MOD_IO:
+            log_info(logger, "## IO Conectado");
+            break;
+
+        default:
+            log_warning(logger, "Se conectó módulo desconocido");
+            close(socket);
+            break;
+    }
+    
+	//ATIENDO PETICIONES
+	while (1) {
+        int cod_op = recibir_operacion(socket);
+        
+        if (cod_op == -1) {
+            log_warning(logger, "El cliente %d se desconectó.", modulo);
+            break; // Salimos del while para terminar el hilo
+        }
+		switch (cod_op) {
+            case MENSAJE:
+                recibir_mensaje(socket);
+                break;
+            case PAQUETE:
+                t_list* lista = recibir_paquete(socket);
+                log_info(logger, "Me llegaron valores en paquete.");
+                
+                void iterator (char* value){
+                    log_info(logger, "%s", value);
+                }
+                list_iterate(lista, (void*) iterator);
+                list_destroy_and_destroy_elements(lista, free);                
+                break;
+                
+            default:
+                log_warning(logger, "Operacion desconocida.");
+                break;
+        }
+    }
+	close(socket); 
+    return NULL;
+}
+
+
+bool manejar_devolucion_cpu(int socket_cpu) {
+    int motivo_devolucion;
+    t_contexto ctx_actualizado;
+
+    //recivo motivo devolucion
+    if (recv(socket_cpu, &motivo_devolucion, sizeof(int), MSG_WAITALL) <= 0) {
+        log_error(logger, "Se desconectó la CPU o falló el recv del motivo");
+        return false;
+    }
+
+    //Recibo el contexto con el PC actualizado
+    if (recv(socket_cpu, &ctx_actualizado, sizeof(t_contexto), MSG_WAITALL) <= 0) {
+        log_error(logger, "Error al recibir el contexto de la CPU");
+        return false;
+    }
+
+    t_pcb* pcb = buscar_pcb_por_pid(ctx_actualizado.pid);
+    if (pcb == NULL) {
+        log_error(logger, "Llegó un contexto de un PID que no existe: %d", ctx_actualizado.pid);
+        return;
+    }
+    pcb->program_counter = ctx_actualizado.PC;
+
+    //Transiciones de estado
+    switch(motivo_devolucion) {
+        case FIN_PROCESO:
+            pcb->estado = EXIT;
+            log_info(logger, "## PID: %d - Estado Anterior: EXEC - Estado Actual: EXIT", pcb->pid);
+            break;
+
+        case DESALOJO_RR:
+            pcb->estado = READY;
+            log_info(logger, "## PID: %d - Estado Anterior: EXEC - Estado Actual: READY", pcb->pid);
+            
+            pthread_mutex_lock(&mutex_cola_ready);
+            queue_push(cola_ready, pcb); // Vuelve al final de la cola (RR)
+            pthread_mutex_unlock(&mutex_cola_ready);
+            
+            // aviasamos que hay un proceso esperando
+            sem_post(&sem_procesos_en_ready); 
+            break;
+
+        case OP_IO_SLEEP:
+            pcb->estado = BLOCK;
+            log_info(logger, "## PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb->pid);
+            break;
+            
+        default:
+            log_warning(logger, "Motivo de devolución desconocido: %d", motivo_devolucion);
+            break;
+    }
+
+    marcar_cpu_como_libre(socket_cpu);
+    sem_post(&sem_cpu_libre); 
+    return true;
+}
 
 void conectar_a_kernel_memory(){
 

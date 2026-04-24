@@ -21,5 +21,7 @@ void conectar_a_kernel_memory();
 
 void enviar_proceso_a_cpu(t_contexto* ctx) ;
 
+bool manejar_devolucion_cpu(int socket_cpu);
+
 #endif
 

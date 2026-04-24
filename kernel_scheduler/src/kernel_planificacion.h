@@ -4,8 +4,19 @@
 #include <pthread.h>
 #include <semaphore.h>
 #include <stdint.h>
-
+#include <string.h>
+#include <unistd.h>
+#include <commons/log.h>
+#include <commons/config.h>
+#include "utils/protocolos/protocolo.h"
 #include "kernel_pcb.h"
+
+
+
+typedef struct {
+    t_pcb* pcb;
+    int socket_cpu;
+} t_args_quantum;
 
 // init
 void iniciar_planificador();
@@ -22,4 +33,9 @@ void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad);
 void pcb_pasar_de_blocked_a_ready(t_pcb* pcbAReady);
 void pcb_pasar_de_new_a_ready(t_pcb* pcbAReady);
 void pcb_pasar_de_running_a_ready(t_pcb* pcbAReady);
+void enviar_interrupcion_cpu(int socket_cpu, int motivo_interrupcion);
+void* timer_quantum(void* arg);
+void iniciar_quantum(t_pcb* pcb, int socket_cpu);
+void planificar_largo_plazo();
+
 #endif

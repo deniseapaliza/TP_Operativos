@@ -47,11 +47,58 @@ int main(int argc, char* argv[]) {
     }
 
     log_info(logger, "## PID: %d - FETCH - Program Counter: %d", ctx.pid, ctx.PC);
+    
+    bool seguir_ejecutando = true;
 
+    while(seguir_ejecutando) {
+            
+        log_info(logger, "## PID: %d - FETCH - Program Counter: %d", ctx.pid, ctx.PC);
+              
+        char* instruccion_real = pedir_instruccion_a_memoria(ctx.pid, ctx.PC); 
+        if (instruccion_real == NULL) {
+            seguir_ejecutando = false;
+            break; 
+        } 
+            
+        // DECODE & EXECUTE 
+        char** instruccion_separada = string_split(instruccion_real, " ");
+            
+        if (strcmp(instruccion_separada[0], "SET") == 0) {
+             log_info(logger, "Ejecutando SET");
+            
+        } 
+        else if (strcmp(instruccion_separada[0], "IO_GEN_SLEEP") == 0) {
+             log_info(logger, "Llamada a IO, devolviendo contexto");
+            seguir_ejecutando = false; 
+
+            devolver_contexto_a_kernel(&ctx, OP_IO_SLEEP);
+        }
+        else if (strcmp(instruccion_separada[0], "EXIT") == 0) {
+            seguir_ejecutando = false;
+            devolver_contexto_a_kernel(&ctx, FIN_PROCESO);
+        }
+
+        string_array_destroy(instruccion_separada);
+        free(instruccion_real);
+
+        ctx.PC++; 
+
+        int cod_op_interrupcion;
+        // MSG_DONTWAIT hace que si no hay nada en el socket, pase de largo y no frene el while
+        if (recv(fd_scheduler, &cod_op_interrupcion, sizeof(int), MSG_DONTWAIT) > 0) {
+            
+            if (cod_op_interrupcion == DESALOJO_RR) {
+                log_info(logger, "## PID: %d - Desalojado por fin de Quantum", ctx.pid);
+                seguir_ejecutando = false;
+
+        // IMPORTANTE: Dejamos este break temporal para que el mock no entre en un loop infinito
+        // Cuando conecten con memoria real y tengan varias instrucciones, lo sacamos.
+        break; 
+        }
     
     // por ahora solo pongo log del proceso
     // log_info(logger, "## PID: %d - Proceso recibido, PC: %d", ctx.pid, ctx.PC);
-}
+    }
 
     // CLEANUP
     config_destroy(config);
@@ -59,7 +106,8 @@ int main(int argc, char* argv[]) {
 
     return EXIT_SUCCESS;
 }
-
+}
+}
 
 void conectar_a_scheduler(int id_cpu){
 
@@ -161,4 +209,46 @@ void conectar_a_memory_stick(int id_cpu){
         free(ip_stick);
         free(puerto_stick);
     }
+}
+
+void devolver_contexto_a_kernel(t_contexto* ctx, int motivo_devolucion) {
+    // motivo 
+    if(send(fd_scheduler, &motivo_devolucion, sizeof(int), 0) == -1) {
+        log_error(logger, "Error al enviar el motivo de devolución al Kernel");
+        return;
+    }
+
+    //contexto de ejecución entero
+    if(send(fd_scheduler, ctx, sizeof(t_contexto), 0) == -1) {
+        log_error(logger, "Error al enviar el contexto al Kernel");
+        return;
+    }
+
+    log_info(logger, "Contexto del PID %d devuelto al Kernel. Motivo: %d", ctx->pid, motivo_devolucion);
+}
+
+char* pedir_instruccion_a_memoria(int pid, int pc) {
+    int op_code = FETCH_INSTRUCCION;
+    send(fd_kernel_memory, &op_code, sizeof(int), 0);
+
+    //Envio el PID y el PC
+    t_fetch_req req;
+    req.pid = pid;
+    req.pc = pc;
+    send(fd_kernel_memory, &req, sizeof(t_fetch_req), 0);
+
+    int size_instruccion;
+    if (recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL) <= 0) {
+        log_error(logger, "Error al recibir tamaño de instrucción de Kernel Memory");
+        return NULL;
+    }
+
+    char* instruccion = malloc(size_instruccion);
+    if (recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL) <= 0) {
+        log_error(logger, "Error al recibir instrucción de Kernel Memory");
+        free(instruccion);
+        return NULL;
+    }
+
+    return instruccion;
 }

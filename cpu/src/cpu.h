@@ -29,6 +29,5 @@ void conectar_a_memory_stick(int id_cpu);
 
 void devolver_contexto_a_kernel(t_contexto* ctx, int motivo_devolucion);
 
-char* pedir_instruccion_a_memoria(int pid, int pc);
 
 #endif

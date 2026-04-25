@@ -20,7 +20,7 @@
 
 #include "utils/protocolos/protocolo.h"
 
-/*
+
 typedef enum 
 {
 	MENSAJE,
@@ -30,9 +30,16 @@ typedef enum
     OP_ESCRITURA, 
     DESALOJO_RR, 
     FIN_PROCESO, 
-    FETCH_INSTRUCCION
+    
+    //para oedir contexto al kerney memory
+    INIT_PROC,
+    FETCH_INSTRUCCION,
+    PEDIR_ESPACIO_LIBRE,
+    LEER_MEMORIA,
+    ESCRIBIR_MEMORIA
+
 }op_code;
-*/
+
 typedef struct
 {
 	int size;

@@ -13,15 +13,13 @@
 extern t_log* logger;
 extern int fd_kernel_memory; 
 
-void iniciar_servidor_kernel();
-
 void* atender_cliente(void* arg);
 
 void conectar_a_kernel_memory();
 
 void enviar_proceso_a_cpu(t_contexto* ctx) ;
 
-bool manejar_devolucion_cpu(int socket_cpu);
+
 
 #endif
 

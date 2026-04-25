@@ -61,3 +61,9 @@ char* obtener_instruccion(int pid, int pc) {
 
     return p->instrucciones[pc];
 }
+
+
+
+
+
+

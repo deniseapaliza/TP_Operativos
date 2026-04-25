@@ -16,20 +16,6 @@ typedef enum {
     MOD_SWAP
 } t_modulo;
 
-// ========================
-// CODIGOS DE OPERACION GENERALES
-// ========================
-typedef enum {
-    MENSAJE = 1,
-    PAQUETE,
-    INICIAR_ESTRUCTURAS_MEMORIA,
-    
-    INIT_PROC = 100 ,
-    FETCH_INSTRUCCION,
-    PEDIR_ESPACIO_LIBRE,
-    LEER_MEMORIA,
-    ESCRIBIR_MEMORIA
-} op_code;
 
 // ========================
 // CODIGOS DE OPERACION DE LA IO
@@ -38,8 +24,9 @@ typedef enum {
     OP_IO_SLEEP,
     OP_IO_STDIN,
     OP_IO_STDOUT,
-    OP_IO_FIN,
+    OP_IO_FIN
 } t_operacion;
+
 
 // ========================
 // REGISTROS DE LA CPU
@@ -61,3 +48,6 @@ typedef struct {
 } t_contexto;
 
 #endif
+
+
+

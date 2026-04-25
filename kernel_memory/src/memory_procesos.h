@@ -6,10 +6,12 @@
 
 // ================== FUNCIONES ==================
 
+
 typedef struct {
     int pid;
     char** instrucciones;
     int cantidad_instrucciones;
+    t_contexto contexto;
 } t_proceso_memoria;
 
 

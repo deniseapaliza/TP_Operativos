@@ -123,13 +123,16 @@ void* atender_cliente(void* arg){
     
 	//ATIENDO PETICIONES
 	while (1) {
-        int cod_op = recibir_operacion(socket);
         
-        if (cod_op == -1) {
+        op_code operacion = recibir_operacion(socket);
+
+        if (operacion == -1) {
             log_warning(logger, "El cliente %d se desconectó.", modulo);
             break; // Salimos del while para terminar el hilo
         }
-		switch (cod_op){ 
+
+
+		switch (operacion){ 
             case INIT_PROC: {
                 int pid;
                 recv(socket, &pid, sizeof(int), MSG_WAITALL);
@@ -155,6 +158,9 @@ void* atender_cliente(void* arg){
 
                 char* instr = obtener_instruccion(req.pid, req.pc);
 
+                if (instr == NULL) instr = "EXIT";
+                    int size = strlen(instr) + 1;
+
                 int size = strlen(instr) + 1;
 
                 send(socket, &size, sizeof(int), 0);
@@ -163,6 +169,46 @@ void* atender_cliente(void* arg){
                 log_info(logger, "## PID: %d - Obtener instrucción: %d - %s",
                          req.pid, req.pc, instr);
                 break;
+            }
+
+            case PEDIR_CONTEXTO: {
+                int pid;
+                recv(socket, &pid, sizeof(int), MSG_WAITALL);
+  
+                t_proceso_memoria* proceso = buscar_proceso(pid);
+                
+                if (proceso != NULL) {
+                    send(socket, &(p->contexto), sizeof(t_contexto), 0);
+                    log_info(logger, "## PID: %d - Contexto enviado a CPU", pid);
+
+                } else
+                    log_error(logger, "Error: PID %d no encontrado al pedir contexto", pid);                }
+                
+                break;
+            }
+
+            case GUARDAR_CONTEXTO: {
+                t_contexto ctx_nuevo;
+    
+                    // recibimos estructura con los registros nuevos
+                    if (recv(socket, &ctx_nuevo, sizeof(t_contexto), MSG_WAITALL) <= 0) {
+                        log_error(logger, "Error al recibir contexto para guardar");
+                        break;
+                    }
+                    
+                    // buscamos proceso s/ pid
+                    t_proceso_memoria* p = buscar_proceso(ctx_nuevo.pid);
+                    
+                    if (p != NULL) {
+                        // hayq ue sobreescribir el proceso viej ṕor el nuevo
+                        p->contexto = ctx_nuevo;
+                        
+                        log_info(logger, "## PID: %d - Contexto guardado correctamente", ctx_nuevo.pid);
+                    } else {
+                        log_error(logger, "Error: Intentando guardar contexto de PID inexistente: %d", ctx_nuevo.pid);
+                    }
+                    break;
+
             }
 
             case PEDIR_ESPACIO_LIBRE: {
@@ -174,7 +220,7 @@ void* atender_cliente(void* arg){
             case LEER_MEMORIA:
             case ESCRIBIR_MEMORIA: {
                 int ok = 1;
-                send(socket, &ok, sizeof(int), 0);
+                    send(socket, &ok, sizeof(int), 0);
                 log_info(logger, "Operacion memoria (mock)");
                 break;
             }
@@ -184,6 +230,7 @@ void* atender_cliente(void* arg){
                 break;
         }    
     }
+    
 	close(socket); 
     return NULL;
 }

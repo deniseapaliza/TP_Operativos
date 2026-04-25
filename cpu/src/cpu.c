@@ -5,7 +5,7 @@
 
 
 int main(int argc, char* argv[]) {
-    // Validación argumentos
+    // Validación de argumentos
     if (argc < 3 ) {
         printf("Uso: %s [CONFIG] [ID_CPU]\n", argv[0]);
         return EXIT_FAILURE;
@@ -13,7 +13,6 @@ int main(int argc, char* argv[]) {
  
     int id_cpu = atoi(argv[2]);
 
-	
     t_config* config = config_create(argv[1]);
 	if(config == NULL){
     	printf("Error al cargar config\n");

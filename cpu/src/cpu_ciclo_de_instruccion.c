@@ -51,12 +51,27 @@ bool check_interrupt() {
    return false;
 }
 
-
 char* pedir_instruccion_a_memoria(int pid, int pc) {
+    // 1. Avisamos qué operación vamos a hacer
+    op_code operacion = FETCH_INSTRUCCION;
+    send(fd_kernel_memory, &operacion, sizeof(op_code), 0);
 
+    // 2. Enviamos los datos (como espera tu Kernel Memory)
+    t_fetch_req req;
+    req.pid = pid;
+    req.pc = pc;
+    send(fd_kernel_memory, &req, sizeof(t_fetch_req), 0);
 
+    // 3. Recibimos el tamaño de la cadena que nos manda Memoria
+    int size_instruccion;
+    recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL);
+
+    // 4. Recibimos el texto en sí
+    char* instruccion = malloc(size_instruccion);
+    recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
+
+    return instruccion; // La CPU ahora libera este malloc cuando termina de usarlo
 }
-
 
 
 

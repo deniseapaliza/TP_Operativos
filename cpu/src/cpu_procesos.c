@@ -1,9 +1,9 @@
 #include cpu_procesos.h
 
-void procesar() {
+void procesar(t_log* logger) {
 
 	while(1) {
-        // Esperar el ID del proceso
+        // esperamos el id del proceso
         int pid;
 
         if(recv(fd_scheduler, &pid, sizeof(int), MSG_WAITALL) <= 0){

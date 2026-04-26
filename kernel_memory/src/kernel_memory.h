@@ -19,11 +19,6 @@
 #include "utils/protocolos/protocolo.h"
 
 typedef struct {
-    int pid;
-    int pc;
-} t_fetch_req;
-
-typedef struct {
     char* ip;
     char* puerto;
 } t_info_stick;
@@ -34,7 +29,11 @@ extern t_config* config;
 extern t_list* lista_sticks_disponibles;
 extern t_list* procesos;
 
+
 void* atender_cliente(void* arg);
 
 
 #endif
+
+
+

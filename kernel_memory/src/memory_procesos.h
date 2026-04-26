@@ -4,9 +4,6 @@
 #include <commons/collections/list.h>
 
 
-// ================== FUNCIONES ==================
-
-
 typedef struct {
     int pid;
     char** instrucciones;
@@ -16,7 +13,9 @@ typedef struct {
 
 
 t_proceso_memoria* buscar_proceso(int pid);
+
 void iniciar_proceso(int pid, char* path_relativo);
+
 char* obtener_instruccion(int pid, int pc);
 
 #endif

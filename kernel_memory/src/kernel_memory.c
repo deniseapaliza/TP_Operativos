@@ -149,25 +149,32 @@ void* atender_cliente(void* arg){
             }
 
             case FETCH_INSTRUCCION: {
+                // esta es la estructura donde vamos a recibir el pid y el pc
                 t_fetch_req req;
 
+                // recibimos los bytes del socket
                 if (recv(socket, &req, sizeof(t_fetch_req), MSG_WAITALL) <= 0) {
                     log_error(logger, "Error fetch");
-                    break;
+                    break; // Si falla la recepción, salimos de este case
                 }
 
+                // buscamos la instruccion de la lista de procesos
                 char* instr = obtener_instruccion(req.pid, req.pc);
 
+                // (si devuelve null enviamos exit)
                 if (instr == NULL) instr = "EXIT";
-                    int size = strlen(instr) + 1;
 
+                // calculamos el tamaño. el +1 porque contamos el centinela
                 int size = strlen(instr) + 1;
 
+                // mandamos el tamaño paa que cpu sepa cuantoreservar
                 send(socket, &size, sizeof(int), 0);
+
+                // le madnamos el string de la isntruccicon
                 send(socket, instr, size, 0);
 
-                log_info(logger, "## PID: %d - Obtener instrucción: %d - %s",
-                         req.pid, req.pc, instr);
+
+                log_info(logger, "## PID: %d - Obtener instrucción: %d - %s", req.pid, req.pc, instr);
                 break;
             }
 

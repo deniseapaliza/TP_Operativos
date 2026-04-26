@@ -6,7 +6,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
         bool proceso_terminado = false;
 
         while (!proceso_terminado) {
-            // Se pide instruccion
+            // pedimos la instruccoin a la memoria
             char* instruccion = pedir_instruccion_a_memoria(ctx->pid, ctx->PC);
             log_info(logger, "## PID: %d - FETCH - PC: %d - %s", ctx->pid, ctx->PC, instruccion);
 
@@ -14,16 +14,30 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
             //divido la instruccion en tokens
             //ejemplo: SUM AX BX
             char** tokens = string_split(instruccion, " ");
-            
-            //Se analiza el valor de la instruccion
-            if (strcmp(tokens[0], "EXIT") == 0) {
-                proceso_terminado = true; 
-            } else {
-                // Llamamos a la función delegada
-                ejecutar_instruccion(ctx, tokens);
-                ctx->PC++; // Incrementamos PC solo si no fue EXIT
-            }
+        
+            tipo_de_accion accion = ejecutar_instruccion(ctx, tokens);
 
+            switch(accion) {
+                case CONTINUAR_EJECUCION:
+                    ctx->PC++;
+                    break;
+                    
+                case PAUSAR_POR_SYSCALL:
+                    //TODO  
+                case FINALIZAR_PROCESO:
+                    enviar_contexto_a_memoria(ctx);
+                    // hay que avisar al scheduler que paramos
+                    proceso_terminado = true;
+                    break;
+                        
+                case ERROR_SEGMENTACION:
+                    log_error(logger, "Instrucción no implementada: %s", tokens[0]);
+                    proceso_terminado = true;
+                    break;
+                }
+        }
+
+            //liberamos todo para que no haya fugas de memoria
             string_array_destroy(tokens);
             free(instruccion);
 
@@ -31,9 +45,91 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 enviar_contexto_a_memoria(ctx);
                 proceso_terminado = true;
             }
-        }
-    }
+        
+}
 
+
+
+char* pedir_instruccion_a_memoria(int pid, int pc) {
+    // la operacio que se va a hacer
+    op_code operacion = FETCH_INSTRUCCION;
+    send(fd_kernel_memory, &operacion, sizeof(op_code), 0);
+
+    // enviamos los datos como los espera el kernel memory
+    t_fetch_req req;
+    req.pid = pid;
+    req.pc = pc;
+    send(fd_kernel_memory, &req, sizeof(t_fetch_req), 0);
+
+    // se recibe el tamaño de la cadena que devuelve el kernel memory
+    int size_instruccion;
+    recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL);
+
+    // ahora si recibimos el texto de la instruccion
+    char* instruccion = malloc(size_instruccion);
+    recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
+
+    return instruccion;
+}
+
+
+
+tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
+    tipo_de_codigo_ins codigo = obtener_codigo(tokens[0]);
+    
+    switch (codigo) {
+        case INS_NOOP:
+            //TODO
+        case INS_MOV_IN:
+            //TODO
+        case INS_MOV_OUT:
+            //TODO
+        case INS_COPY_MEM:
+            //TODO
+        case INS_SET:   
+            //TODO
+            return CONTINUAR_EJECUCION;
+        case INS_SUM:
+            //TODO
+            return CONTINUAR_EJECUCION;
+
+        case INS_SUB: 
+            //ejecutar_sub(ctx, tokens[1], tokens[2]); 
+            return CONTINUAR_EJECUCION;
+
+        case INS_JNZ: 
+            //ejecutar_jnz(ctx, tokens[1], atoi(tokens[2])); 
+            return CONTINUAR_EJECUCION;
+
+        case INS_MUTEX_CREATE:
+            //TODO
+        case INS_MUTEX_UNLOCK:
+            //TODO
+        case INS_MEM_ALLOC:
+            //TODO
+        case INS_STDOUT:
+            //TODO
+        case INS_STDIN:
+            //TODO
+        case INS_INIT_PROC:
+            //TODO
+        case INS_MEM_FREE:
+            //TODO
+        case INS_MUTEX_LOCK:
+            //TODO
+            return PAUSAR_POR_SYSCALL;
+
+        case INS_SLEEP:
+            //TODO
+            return PAUSAR_POR_SYSCALL; // en las de este tipo el kernel nos debe bloquear
+
+        case INS_EXIT:
+            return FINALIZAR_PROCESO;
+
+        default:
+            return ERROR_SEGMENTACION;
+    }
+}
 
 
 bool check_interrupt() {
@@ -49,63 +145,6 @@ bool check_interrupt() {
     Si no, false.
     */
    return false;
-}
-
-char* pedir_instruccion_a_memoria(int pid, int pc) {
-    // 1. Avisamos qué operación vamos a hacer
-    op_code operacion = FETCH_INSTRUCCION;
-    send(fd_kernel_memory, &operacion, sizeof(op_code), 0);
-
-    // 2. Enviamos los datos (como espera tu Kernel Memory)
-    t_fetch_req req;
-    req.pid = pid;
-    req.pc = pc;
-    send(fd_kernel_memory, &req, sizeof(t_fetch_req), 0);
-
-    // 3. Recibimos el tamaño de la cadena que nos manda Memoria
-    int size_instruccion;
-    recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL);
-
-    // 4. Recibimos el texto en sí
-    char* instruccion = malloc(size_instruccion);
-    recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
-
-    return instruccion; // La CPU ahora libera este malloc cuando termina de usarlo
-}
-
-
-
-void ejecutar_instruccion(t_contexto* ctx, char** tokens) {
-    switch (obtener_codigo(tokens[0])) {
-        case INS_NOOP: 
-            // No hace nada, solo consume ciclo
-            break;
-        case INS_SET: 
-            ejecutar_set(ctx, tokens[1], atoi(tokens[2])); 
-            break;
-        case INS_SUM: 
-            ejecutar_sum(ctx, tokens[1], tokens[2]); 
-            break;
-        case INS_SUB: 
-            ejecutar_sub(ctx, tokens[1], tokens[2]); 
-            break;
-        case INS_JNZ: 
-            ejecutar_jnz(ctx, tokens[1], atoi(tokens[2])); 
-            break;
-        case INS_MOV_IN:
-            // Lógica: pedir a memoria contenido de dir lógica (SI)
-            // ejecutar_mov_in(ctx, tokens[1]); 
-            break;
-        case INS_MOV_OUT:
-            // Lógica: enviar a memoria valor de registro a dir física (DI)
-            // ejecutar_mov_out(ctx, tokens[1]); 
-            break;
-        case INS_COPY_MEM:
-            // Lógica: pedir a memoria bytes desde SI y escribir en DI
-            break;
-        default: 
-            log_error(logger, "Instrucción no implementada: %s", tokens[0]);
-    }
 }
 
 

@@ -5,6 +5,9 @@ t_config* config;
 t_list* lista_sticks_disponibles;
 t_list* procesos;
 
+pthread_mutex_t mutex_procesos;
+pthread_mutex_t mutex_sticks;
+
 void* atender_cliente(void* arg){
     int socket = *(int*) arg;
     free(arg);
@@ -38,6 +41,7 @@ void* atender_cliente(void* arg){
                 int len_puerto = strlen(stick->puerto) + 1;
                 send(socket, &len_ip, sizeof(int), 0);
                 send(socket, stick->ip, len_ip, 0);
+
                 send(socket, &len_puerto, sizeof(int), 0);
                 send(socket, stick->puerto, len_puerto, 0);
             }
@@ -50,7 +54,11 @@ void* atender_cliente(void* arg){
 		
 		case MOD_MEMORY_STICK:
             int tamanio;
-            recv(socket, &tamanio, sizeof(int), MSG_WAITALL);
+            if (recv(socket, &tamanio, sizeof(int), MSG_WAITALL) <= 0) {
+                log_error(logger, "Error recibiendo tamaño de memory stick");
+                close(socket);
+                return NULL;
+            }
 
             // Recibimos IP
             int len_ip;
@@ -70,52 +78,12 @@ void* atender_cliente(void* arg){
             info->puerto = puerto;
             list_add(lista_sticks_disponibles, info);
 
-            //log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio, ip, puerto);
-            log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio);
+            log_info(logger, "## Memory Stick de %d bytes Conectada (%s:%s)", tamanio, ip, puerto);
             break;
 		
 		case MOD_SWAP:
             log_info(logger, "## SWAP Conectado");
             break;
-
-        /*case FETCH_INSTRUCCION: 
-            t_fetch_req req;
-            
-            if (recv(socket, &req, sizeof(t_fetch_req), MSG_WAITALL) <= 0) {
-                log_error(logger, "Error al recibir petición de fetch de la CPU");
-                break;
-            }
-
-            log_info(logger, "Solicitud de instrucción - PID: %d - PC: %d", req.pid, req.pc);
-
-            // MOCK TEMPORAL (Para probar que la CPU funcione en ráfaga)
-            char* instruccion;
-            if (req.pc == 0) {
-                instruccion = "SET AX 1";
-            } else if (req.pc == 1) {
-                instruccion = "SET BX 2";
-            } else if (req.pc == 2) {
-                instruccion = "IO_GEN_SLEEP 1000";
-            } else {
-                instruccion = "EXIT";
-            }
-
-            //Calcular tamaño exacto de la cadena
-            int size_instruccion = strlen(instruccion) + 1;
-
-            //Enviar el tamaño a la CPU
-            if (send(socket, &size_instruccion, sizeof(int), 0) == -1) {
-                log_error(logger, "Error al enviar tamaño de instrucción a CPU");
-                break;
-            }
-
-            if (send(socket, instruccion, size_instruccion, 0) == -1) {
-                log_error(logger, "Error al enviar la instrucción a CPU");
-                break;
-            }
-
-            break;
-        */
         default:
             log_warning(logger, "Se conectó módulo desconocido");
             break;
@@ -172,6 +140,7 @@ void* atender_cliente(void* arg){
 
                 // le madnamos el string de la isntruccicon
                 send(socket, instr, size, 0);
+                free(instr);
 
 
                 log_info(logger, "## PID: %d - Obtener instrucción: %d - %s", req.pid, req.pc, instr);
@@ -185,14 +154,14 @@ void* atender_cliente(void* arg){
                 t_proceso_memoria* proceso = buscar_proceso(pid);
                 
                 if (proceso != NULL) {
-                    send(socket, &(p->contexto), sizeof(t_contexto), 0);
+                    send(socket, &(proceso->contexto), sizeof(t_contexto), 0);
                     log_info(logger, "## PID: %d - Contexto enviado a CPU", pid);
 
                 } else
                     log_error(logger, "Error: PID %d no encontrado al pedir contexto", pid);                }
                 
                 break;
-            }
+            
 
             case GUARDAR_CONTEXTO: {
                 t_contexto ctx_nuevo;
@@ -259,8 +228,7 @@ int main(int argc, char* argv[]) {
     t_log_level log_level = log_level_from_string(log_level_str);
 
     logger = log_create("memory.log", "MEMORY", 1, log_level);
-    //logger = log_create("memory.log", "MEMORY", 1, LOG_LEVEL_INFO); // HAY QUE SACAR DEL CONFIG
-    
+
 	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
     char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
 	

@@ -13,6 +13,7 @@
 #include "kernel_cpu.h"
 #include "utils/conexiones/conexiones.h"
 
+int fd_kernel_memory;
 extern t_log* logger;
 extern t_config* config;
 typedef struct {
@@ -43,5 +44,7 @@ void* timer_quantum(void* arg);
 void iniciar_quantum(t_pcb* pcb, int socket_cpu);
 void planificar_largo_plazo();
 void* hilo_planificador_corto_plazo(void* arg);
+void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones);
+
 
 #endif

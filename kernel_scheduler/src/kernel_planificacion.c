@@ -24,7 +24,7 @@ void iniciar_planificador(){
       
     // pongo para crear el hilo despues de inicializar las estructuras y creo que estaba alrevez tipo la funcion se llamaba hilo_planificador_corto_plazo abajo
     pthread_t hilo_planificador;
-    pthread_create(&hilo_planificador, NULL, hilo_planificador_corto_plazo NULL); 
+    pthread_create(&hilo_planificador, NULL, hilo_planificador_corto_plazo, NULL); 
     pthread_detach(hilo_planificador);
 
     log_info(logger, "Planificador inciliazado correctamente.");
@@ -51,8 +51,13 @@ void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad){
     pasar_a_ready(nuevo_proceso);
 }
 
+
 void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones) {
-    t_paquete* paquete = crear_paquete(INICIAR_ESTRUCTURAS_MEMORIA); 
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = INICIAR_ESTRUCTURAS_MEMORIA;
+    
+    agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
+
     int tamanio_path = strlen(path_instrucciones) + 1;
     agregar_a_paquete(paquete, path_instrucciones, tamanio_path);
     enviar_paquete(paquete, fd_kernel_memory);

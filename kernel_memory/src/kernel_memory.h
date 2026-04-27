@@ -29,6 +29,8 @@ extern t_config* config;
 extern t_list* lista_sticks_disponibles;
 extern t_list* procesos;
 
+extern pthread_mutex_t mutex_procesos;
+extern pthread_mutex_t mutex_sticks;
 
 void* atender_cliente(void* arg);
 

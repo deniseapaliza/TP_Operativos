@@ -2,7 +2,7 @@
 
 t_log* logger;
 t_config* config;
-int fd_kernel_memory;
+
 int fd_cpu;
 
 
@@ -33,7 +33,7 @@ void* atender_cliente(void* arg)
             log_info(logger, "## CPU %d Conectada", id_cpu);
             //log_info(logger, "## CPU Conectada");
              
-            // 
+            //
             
              
             // le mandamos el id del proceso a la CPU para que lo ejecute

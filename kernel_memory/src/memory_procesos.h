@@ -2,6 +2,7 @@
 #define PROCESOS_H
 
 #include <commons/collections/list.h>
+#include "utils/protocolos/protocolo.h"
 
 
 typedef struct {

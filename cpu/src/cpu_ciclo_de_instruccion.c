@@ -23,7 +23,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     break;
                     
                 case PAUSAR_POR_SYSCALL:
-                    //TODO  
+                    //TODO
                 case FINALIZAR_PROCESO:
                     enviar_contexto_a_memoria(ctx);
                     // hay que avisar al scheduler que paramos

@@ -26,6 +26,9 @@ void iniciar_proceso(int pid, char* path_relativo) {
     p->instrucciones = NULL;
     p->cantidad_instrucciones = 0;
 
+    memset(&(p->contexto), 0, sizeof(t_contexto));
+    p->contexto.pid = pid;
+
     char* line = NULL;
     size_t len = 0;
 
@@ -46,7 +49,9 @@ void iniciar_proceso(int pid, char* path_relativo) {
     free(full_path);
     if(line) free(line);
 
+    pthread_mutex_lock(&mutex_procesos);
     list_add(procesos, p);
+    pthread_mutex_unlock(&mutex_procesos);
 
     log_info(logger, "## PID: %d - Proceso Creado", pid);
 }
@@ -59,7 +64,7 @@ char* obtener_instruccion(int pid, int pc) {
         return strdup("EXIT"); // fallback
     }
 
-    return p->instrucciones[pc];
+    return strdup(p->instrucciones[pc]);
 }
 
 

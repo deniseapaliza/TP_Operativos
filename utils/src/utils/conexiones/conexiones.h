@@ -31,13 +31,14 @@ typedef enum
     DESALOJO_RR, 
     FIN_PROCESO, 
     
-    //para oedir contexto al kerney memory
+    //para pedir contexto al kerney memory
     INIT_PROC,
     FETCH_INSTRUCCION,
     PEDIR_ESPACIO_LIBRE,
     LEER_MEMORIA,
-    ESCRIBIR_MEMORIA
-
+    ESCRIBIR_MEMORIA,
+    PEDIR_CONTEXTO,
+    GUARDAR_CONTEXTO
 }op_code;
 
 typedef struct

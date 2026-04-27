@@ -1,4 +1,4 @@
-/*#include "handlers.h"
+#include "memory_handlers.h"
 
 int recibir_handshake(int socket){
     int modulo;
@@ -7,28 +7,22 @@ int recibir_handshake(int socket){
     return modulo;
 }
 
-void manejar_handshake(int socket, int modulo){
-
-    switch(modulo){
-
+void manejar_handshake(int socket, int modulo) {
+    switch (modulo) {
         case MOD_CPU:
             manejar_cpu(socket);
             break;
-
         case MOD_KERNEL:
-            log_info(logger, "## Kernel Scheduler Conectado - FD: %d", socket);
+            log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket);
             break;
-
         case MOD_MEMORY_STICK:
             manejar_memory_stick(socket);
             break;
-
         case MOD_SWAP:
             log_info(logger, "## SWAP Conectado");
             break;
-
         default:
-            log_warning(logger, "Modulo desconocido");
+            log_warning(logger, "Modulo desconocido: %d", modulo);
             break;
     }
 }
@@ -36,7 +30,10 @@ void manejar_handshake(int socket, int modulo){
 void manejar_cpu(int socket){
 
     int id_cpu;
-    recv(socket, &id_cpu, sizeof(int), MSG_WAITALL);
+    if (recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0) {
+        log_error(logger, "Error al recibir ID CPU");
+        return;
+    }
 
     log_info(logger, "## CPU %d Conectada", id_cpu);
 
@@ -59,12 +56,16 @@ void manejar_cpu(int socket){
     }
 
     pthread_mutex_unlock(&mutex_sticks);
+    log_info(logger, "Le envié a la CPU %d las ubicaciones de %d Memory Sticks", id_cpu, cant);
 }
 
 void manejar_memory_stick(int socket){
 
     int tamanio;
-    recv(socket,&tamanio,sizeof(int),MSG_WAITALL);
+    if (recv(socket, &tamanio, sizeof(int), MSG_WAITALL) <= 0) {
+        log_error(logger, "Error recibiendo tamaño de memory stick");
+        return;
+    }
 
     int len_ip;
     recv(socket,&len_ip,sizeof(int),MSG_WAITALL);
@@ -85,4 +86,49 @@ void manejar_memory_stick(int socket){
     pthread_mutex_unlock(&mutex_sticks);
 
     log_info(logger, "## Memory Stick de %d bytes Conectada (%s:%s)", tamanio, ip, puerto);
-}*/
+}
+
+void loop_peticiones(int socket) {
+    while (1) {
+        op_code op = recibir_operacion(socket);
+ 
+        if (op == -1) {
+            log_warning(logger, "Cliente desconectado (socket %d)", socket);
+            break;
+        }
+ 
+        manejar_operacion(socket, op);
+    }
+}
+
+/* ------------------------------------------------------------------ */
+/* atender_cliente                                                    */
+/* ------------------------------------------------------------------ */
+void* atender_cliente(void* arg) {
+    int socket = *(int*)arg;
+    free(arg);
+ 
+    int modulo = recibir_handshake(socket);
+    if (modulo == -1) {
+        log_error(logger, "Error al recibir handshake. Cortando conexión.");
+        close(socket);
+        return NULL;
+    }
+ 
+    manejar_handshake(socket, modulo);
+ 
+    /* si el módulo es desconocido, manejar_handshake ya logueó el warning;
+       cerramos igualmente para no dejar el socket colgado */
+    if (modulo != MOD_CPU    &&
+        modulo != MOD_KERNEL &&
+        modulo != MOD_MEMORY_STICK &&
+        modulo != MOD_SWAP) {
+        close(socket);
+        return NULL;
+    }
+ 
+    loop_peticiones(socket);
+ 
+    close(socket);
+    return NULL;
+}

@@ -20,27 +20,26 @@ void* atender_cliente(void* arg)
 	}
 
 	//Loggear
-    switch(modulo){
+    switch(modulo) {
         case MOD_CPU:
             int id_cpu;
 
-            if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0){
+            if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0) {
                 log_error(logger, "Error al recibir ID CPU");
                 close(socket);
                 return NULL;
             }
+
             fd_cpu = socket; // guardamos fd para poder enviarle procesos luego
             log_info(logger, "## CPU %d Conectada", id_cpu);
-            //log_info(logger, "## CPU Conectada");
-             
-            //
-            
-             
+            //log_info(logger, "## CPU Conectada");                
+                                
             // le mandamos el id del proceso a la CPU para que lo ejecute
-            enviar_pid_a_cpu(pid);
-            
+            enviar_proceso_a_cpu(id_cpu);
+                                
             break;
-
+        
+        
         case MOD_IO:
             log_info(logger, "## IO Conectado");
             break;
@@ -48,7 +47,9 @@ void* atender_cliente(void* arg)
         default:
             log_warning(logger, "Se conectó módulo desconocido");
             break;
+    
     }
+        
     
 	//ATIENDO PETICIONES
 	while (1) {
@@ -164,9 +165,9 @@ void conectar_a_kernel_memory(){
 }
 
 
-void despachar_proceso(PCB* pcb, int fd_cpu) {
+void despachar_proceso(t_pcb* pcb, int fd_cpu) {
     // 1. Cambiamos el estado del PCB administrativo
-    pcb->estadoProceso = EXEC;
+    pcb->estado = EXEC;
     log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
 
     // 2. Le enviamos SOLAMENTE el PID a la CPU [cite: 257]

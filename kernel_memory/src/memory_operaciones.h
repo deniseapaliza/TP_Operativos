@@ -2,14 +2,18 @@
 #define MEMORY_OPERACIONES_H
 
 #include "kernel_memory.h"
+#include "memory_procesos.h"
 
+/* Dispatcher principal — llamado desde loop_peticiones */
 void manejar_operacion(int socket, op_code op);
-
+ 
+/* Una función por operación */
 void op_init(int socket);
 void op_fetch(int socket);
 void op_pedir_contexto(int socket);
 void op_guardar_contexto(int socket);
 void op_espacio(int socket);
-void op_memoria(int socket);
+void op_leer_memoria(int socket);
+void op_escribir_memoria(int socket);
 
 #endif

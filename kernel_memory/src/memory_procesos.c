@@ -1,4 +1,4 @@
-#include "kernel_memory.h"
+#include "memory_procesos.h"
 
 t_proceso_memoria* buscar_proceso(int pid) {
     for(int i = 0; i < list_size(procesos); i++) {
@@ -57,14 +57,18 @@ void iniciar_proceso(int pid, char* path_relativo) {
 }
 
 char* obtener_instruccion(int pid, int pc) {
+    pthread_mutex_lock(&mutex_procesos);
+ 
     t_proceso_memoria* p = buscar_proceso(pid);
-
     if (!p || pc >= p->cantidad_instrucciones) {
+        pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PID %d o PC %d inválido", pid, pc);
-        return strdup("EXIT"); // fallback
+        return strdup("EXIT");
     }
-
-    return strdup(p->instrucciones[pc]);
+ 
+    char* instr = strdup(p->instrucciones[pc]);
+    pthread_mutex_unlock(&mutex_procesos);
+    return instr;
 }
 
 

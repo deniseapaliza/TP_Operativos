@@ -3,6 +3,12 @@
 
 #include "utils/protocolos/protocolo.h"
 #include "instrucciones.c"
+#include "instrucciones.h"
+
+
+extern int fd_scheduler;     
+extern int fd_kernel_memory; 
+extern t_log* logger;
 
 typedef enum {
     INS_NOOP,
@@ -21,7 +27,6 @@ typedef enum {
     INS_STDIN,
     INS_MEM_FREE,
     INS_INIT_PROC,
-    INS_MEM_FREE,
     INS_MUTEX_LOCK,
     INS_SLEEP
 } tipo_de_codigo_ins;
@@ -33,10 +38,9 @@ typedef enum {
     ERROR_SEGMENTACION 
 } tipo_de_accion; 
 
-
 char* pedir_instruccion_a_memoria(int pid, int pc);
 
-void check_interrupt();
+bool check_interrupt();
 
 
 /*

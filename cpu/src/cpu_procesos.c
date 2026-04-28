@@ -1,4 +1,4 @@
-#include cpu_procesos.h
+#include "cpu_procesos.h"
 
 void procesar(t_log* logger) {
 

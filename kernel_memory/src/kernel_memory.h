@@ -30,7 +30,15 @@ extern t_list* procesos;
 extern pthread_mutex_t mutex_procesos;
 extern pthread_mutex_t mutex_sticks;
 
-void* atender_cliente(void* arg);
+void iniciar_configuracion_memory(char* path);
+void iniciar_logger_memory();
+void iniciar_estructuras_memoria();
+void ejecutar_servidor_memory();
+void atender_cliente_memory(int* socket);
+void terminar_memory();
+void atender_creacion_proceso(int socket);
+void atender_pedido_instruccion(int socket);
+
 
 
 #endif

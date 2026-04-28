@@ -11,6 +11,7 @@
 // utils
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
+#include "instrucciones.h"
 
 typedef struct {
     int pid;

@@ -14,13 +14,15 @@
 extern t_log* logger;
 extern int fd_kernel_memory; 
 
-void* atender_cliente(void* arg);
-
 void conectar_a_kernel_memory();
-
-void enviar_proceso_a_cpu(t_contexto* ctx) ;
-
-
+void iniciar_configuracion(char* path);
+void iniciar_configuracion(char* path);
+void iniciar_logger();
+void iniciar_planificador();
+void ejecutar_servidor_kernel();
+void atender_cliente_scheduler(void* arg); // O el nombre que elijas
+void enviar_pid_cpu(int pid);
+void terminar_kernel();
 
 #endif
 

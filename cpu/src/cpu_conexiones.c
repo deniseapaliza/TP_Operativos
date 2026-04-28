@@ -1,4 +1,4 @@
-#include cpu_conexiones.h
+#include "cpu_conexiones.h"
 
 int fd_scheduler;
 int fd_kernel_memory;

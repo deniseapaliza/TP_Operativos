@@ -19,13 +19,14 @@ typedef struct {
     int prioridad_actual; // no se usa aún en CP2 -> desalojo de prioridades
     t_estado estado;
 
-    int program_counter;
+    t_contexto* contexto;
 
     // para RR
     int tiempo_ejecutado;
 
     // para IO / bloqueo
     char* recurso_esperando; // mutex o IO
+
 } t_pcb;
 
 t_pcb* crear_pcb(int pid);

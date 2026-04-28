@@ -120,7 +120,14 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             return PAUSAR_POR_SYSCALL;
 
         case INS_SLEEP:
-            //TODO
+            int tiempo_ms = atoi(tokens[1]);
+            // se le envia que es io sleep
+            int motivo = OP_IO_SLEEP;
+            send(fd_scheduler, &motivo, sizeof(int), 0);
+    
+            // mandamos el tiempo
+            send(fd_scheduler, &tiempo_ms, sizeof(int), 0);
+
             return PAUSAR_POR_SYSCALL; // en las de este tipo el kernel nos debe bloquear
 
         case INS_EXIT:

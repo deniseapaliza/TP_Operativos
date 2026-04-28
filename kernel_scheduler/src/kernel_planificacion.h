@@ -21,6 +21,14 @@ typedef struct {
     int socket_cpu;
 } t_args_quantum;
 
+typedef struct {
+    char* nombre;
+    int socket;
+    bool ocupado;
+    t_queue* cola_espera;
+}t_io_interfaz;
+
+
 // init
 void iniciar_planificador();
 
@@ -45,6 +53,10 @@ void iniciar_quantum(t_pcb* pcb, int socket_cpu);
 void planificar_largo_plazo();
 void* hilo_planificador_corto_plazo(void* arg);
 void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones);
-
+void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu);
+void marcar_cpu_libre(int socket_cpu);
+void planificador_bloquear_proceso(t_contexto* ctx, int tiempo_bloqueo, int socket_cpu);
+t_io_interfaz* buscar_interfaz(char* nombre_buscado);
+void planificador_desbloquear_proceso(int pid);
 
 #endif

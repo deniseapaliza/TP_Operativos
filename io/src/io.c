@@ -57,7 +57,7 @@ int main(int argc, char* argv[]) {
         continue;
     }
 
-    switch(op) {
+    switch(op) {  // ESTOS CASE NO SEE PUDIEERON PROBAR TODAVIA
         case OP_IO_SLEEP: {
             int tiempo_ms;
 
@@ -69,30 +69,36 @@ int main(int argc, char* argv[]) {
             
             usleep(tiempo_ms * 1000); // es como un sleep pero multiplicado por 1000 te cuenta en milisegundos
             
-            int ok = 1;
-            send(fd_scheduler, &ok, sizeof(int), 0);
+            //send(fd_scheduler, &pid, sizeof(int), 0); esto se tiene que poner para que reciba el scheduler que pid desbloquear
+            int ok = 1; 
+            send(fd_scheduler, &ok, sizeof(int), 0); // estos dos send los tiene que recibir el scheduler en el case mod_io
             break;
         }
-        /* esto a chequear no se puede ni probar todavia
+        
         case OP_IO_STDIN: {
             int cantidad;
 
-            if (recv(fd_scheduler, &cantidad, sizeof(int), MSG_WAITALL) <= 0) {
-                log_error(logger, "Error recibiendo tiempo de sleep");
+            if (recv(fd_scheduler, &cantidad, sizeof(int), MSG_WAITALL) <= 0) { // recibe la cantidad de bytes que va a leer
+                log_error(logger, "Error recibiendo cantidad de bytes a leer");
                 break;
             }
 
             log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, cantidad);
             
-            char* buffer = calloc(cantidad + 1, sizeof(char));
-            char input[256];
+            char* buffer = calloc(cantidad + 1, sizeof(char)); // calloc inicializa todo en 0 automaticamente, por si el usuario escribe menos caracteres que los pedidos
+            char input[256]; // 256 limite 
 
             fgets(input, 256, stdin);
             int len = strlen(input);
-            if(len > 0 && input[len-1] == '\n')
+            if(len > 0 && input[len-1] == '\n') // input = "hola\n" queda hola osea esto sirve para que termine con el enter
                 input[len-1] = '\0';
             strncpy(buffer, input, cantidad);
+            
+             // mandamos lo leido al scheduler para que lo escriba en memoria
             send(fd_scheduler, buffer, cantidad, 0);
+
+            int ok = 1; 
+            send(fd_scheduler, &ok, sizeof(int), 0); 
 
             free(buffer);
             break;
@@ -100,21 +106,23 @@ int main(int argc, char* argv[]) {
         case OP_IO_STDOUT: {
             int size;
 
-            if (recv(fd_scheduler, &size, sizeof(int), MSG_WAITALL) <= 0) {
+            if (recv(fd_scheduler, &size, sizeof(int), MSG_WAITALL) <= 0) { // recibe el tamaño del contenido que hay que imprimir
                 log_error(logger, "Error recibiendo tamaño STDOUT");
                 break;
             }
-
+            
             char* contenido = malloc(size + 1);
-
+            
+            // recibimos el contenido a imprimir
             if (recv(fd_scheduler, contenido, size, MSG_WAITALL) <= 0) {
                 log_error(logger, "Error recibiendo contenido STDOUT");
                 free(contenido);
                 break;
             }
             log_info(logger, "## PID: %d - %.*s", pid, size, contenido);
-            printf("%s\n", contenido);
-
+            printf("%s\n", contenido);  // lo imprimimos por pantalla
+            
+            // avisamos al scheduler que terminamos de imprimir
             int ok = 1;
             send(fd_scheduler, &ok, sizeof(int), 0);
 

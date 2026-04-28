@@ -1,16 +1,13 @@
 #ifndef MEMORY_STICK_H
 #define MEMORY_STICK_H
 
-#include <stdio.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <pthread.h>
-
-#include <commons/log.h>
-#include <commons/config.h>
 
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
+#include "memory_stick_conexiones.h"
+#include "memory_stick_servidor.h"
+
+
 
 extern t_log* logger;
 

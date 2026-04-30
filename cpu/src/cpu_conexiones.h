@@ -9,7 +9,7 @@ void conectar_a_memory_stick(int id_cpu, t_config* config);
 
 
 
-
+#endif
 
 
 

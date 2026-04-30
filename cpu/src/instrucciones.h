@@ -14,6 +14,7 @@
 
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
+#include "cpu_conexiones.h"
 
 tipo_de_codigo_ins obtener_codigo(char* operacion);
 
@@ -21,3 +22,4 @@ void ejecutar_set(t_contexto* ctx, char* registro, int valor);
 
 
 
+#endif

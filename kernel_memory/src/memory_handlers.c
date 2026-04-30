@@ -80,12 +80,15 @@ void manejar_memory_stick(int socket){
     t_info_stick* info = malloc(sizeof(t_info_stick));
     info->ip = ip;
     info->puerto = puerto;
+    info->tamanio = tamanio;
 
     pthread_mutex_lock(&mutex_sticks);
     list_add(lista_sticks_disponibles, info);
     pthread_mutex_unlock(&mutex_sticks);
 
     log_info(logger, "## Memory Stick de %d bytes Conectada (%s:%s)", tamanio, ip, puerto);
+
+    // TODO: notificar al Kernel Scheduler que hay más memoria disponible
 }
 
 void loop_peticiones(int socket) {

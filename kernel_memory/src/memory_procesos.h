@@ -1,7 +1,8 @@
-#ifndef PROCESOS_H
-#define PROCESOS_H
+#ifndef MEMORY_PROCESOS_H
+#define MEMORY_PROCESOS_H
 
 #include "kernel_memory.h"
+#include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
 typedef struct {

@@ -9,10 +9,7 @@ t_list* procesos;
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_sticks;
 
-void* espacio_usuario;     
-t_list* lista_de_procesos; 
-t_log* logger;
-t_config* config;
+void* espacio_usuario;
 
 int main(int argc, char* argv[]) {
     // 1. Validaciones iniciales
@@ -36,14 +33,36 @@ int main(int argc, char* argv[]) {
     return EXIT_SUCCESS;
 }
 
+void iniciar_configuracion_memory(char* path) {
+    config = config_create(path);
+    if (config == NULL) {
+        fprintf(stderr, "Error al leer config: %s\n", path);
+        exit(EXIT_FAILURE);
+    }
+}
+void iniciar_logger_memory() {
+    char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(log_level_str);
+
+    logger = log_create("kernel_memory.log", "MEMORY", 1, log_level);
+    if (logger == NULL) {
+        fprintf(stderr, "Error al crear logger\n");
+        exit(EXIT_FAILURE);
+    }
+}
+
 void iniciar_estructuras_memoria() {
     int tamanio_memoria = config_get_int_value(config, "TAMANIO_MEMORIA");
     
     espacio_usuario = malloc(tamanio_memoria);
     memset(espacio_usuario, 0, tamanio_memoria);
 
-    lista_de_procesos = list_create();
-    
+    procesos = list_create();
+    lista_sticks_disponibles = list_create();  // faltaba esto
+
+    pthread_mutex_init(&mutex_procesos, NULL);
+    pthread_mutex_init(&mutex_sticks, NULL);
+
     log_info(logger, "Memoria principal inicializada con %d bytes", tamanio_memoria);
 }
 
@@ -61,13 +80,13 @@ void ejecutar_servidor_memory() {
             int* socket_ptr = malloc(sizeof(int));
             *socket_ptr = socket_cliente;
             
-            pthread_create(&hilo, NULL, (void*)atender_cliente_memory, socket_ptr);
+            pthread_create(&hilo, NULL, atender_cliente, socket_ptr);
             pthread_detach(hilo);
         }
     }
 }
 
-void atender_cliente_memory(int* socket_ptr) {
+/*void atender_cliente_memory(int* socket_ptr) {
     int socket = *socket_ptr;
     free(socket_ptr);
 
@@ -88,11 +107,14 @@ void atender_cliente_memory(int* socket_ptr) {
                 break;
         }
     }
-}
+}*/
 
 void terminar_memory() {
+    pthread_mutex_destroy(&mutex_procesos);
+    pthread_mutex_destroy(&mutex_sticks);
     log_destroy(logger);
     config_destroy(config);
-    list_destroy(lista_de_procesos);
+    list_destroy(procesos);
+    list_destroy(lista_sticks_disponibles);
     free(espacio_usuario);
 }

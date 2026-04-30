@@ -1,8 +1,10 @@
 #ifndef MEMORY_OPERACIONES_H
 #define MEMORY_OPERACIONES_H
 
-#include "kernel_memory.h"
 #include "memory_procesos.h"
+
+#include "utils/conexiones/conexiones.h"
+#include "utils/protocolos/protocolo.h"
 
 /* Dispatcher principal — llamado desde loop_peticiones */
 void manejar_operacion(int socket, op_code op);

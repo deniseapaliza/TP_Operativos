@@ -13,12 +13,15 @@
 #include <commons/collections/list.h>
 #include <commons/string.h>
 
+#include "memory_handlers.h"
+
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
 typedef struct {
     char* ip;
     char* puerto;
+    int tamanio; //quizas haya que ponerlo
 } t_info_stick;
 
 
@@ -30,14 +33,15 @@ extern t_list* procesos;
 extern pthread_mutex_t mutex_procesos;
 extern pthread_mutex_t mutex_sticks;
 
-void iniciar_configuracion_memory(char* path);
-void iniciar_logger_memory();
+/* Funciones */
+void iniciar_configuracion_memory(char* path);   
+void iniciar_logger_memory();                   
 void iniciar_estructuras_memoria();
-void ejecutar_servidor_memory();
-void atender_cliente_memory(int* socket);
+void ejecutar_servidor_memory();                
 void terminar_memory();
-void atender_creacion_proceso(int socket);
+/*void atender_creacion_proceso(int socket);
 void atender_pedido_instruccion(int socket);
+void atender_cliente_memory(int* socket);*/
 
 
 

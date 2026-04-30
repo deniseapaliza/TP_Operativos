@@ -48,7 +48,6 @@ t_contexto* recibir_contexto(int socket) {
     recv(socket, &(ctx->DI), sizeof(uint32_t), MSG_WAITALL);
 
     return ctx;
-    return ctx;
 }
 
 void destruir_contexto(t_contexto* ctx) {

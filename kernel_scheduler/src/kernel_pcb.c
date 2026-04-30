@@ -9,6 +9,10 @@ t_pcb* crear_pcb(int pid) {
     pcb->estado = NEW;
     pcb->program_counter = 0;
     pcb ->tiempo_ejecutado = 0;
-    //pcb->esperando_recurso = NULL;
+    pcb->tiempo_bloqueo_pendiente = 0;
+
+    pcb->contexto = NULL; // FIX: evitar basura en puntero
+
+    pcb->recurso_esperando = NULL;
     return pcb;
 }

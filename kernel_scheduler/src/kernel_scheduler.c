@@ -17,6 +17,7 @@ pthread_mutex_t mutex_cola_exit;
 sem_t sem_multiprogramacion;
 sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
+sem_t sem_cpu_libre;
 
 t_list* lista_interfaces_io;
 t_list* lista_procesos_global;
@@ -76,6 +77,7 @@ void* atender_cliente_scheduler(void* arg)
             }
 
             fd_cpu = socket; // guardamos fd para poder enviarle procesos luego
+            agregar_cpu(socket); // FIX: si no, nunca tenés CPUs disponibles
             
             log_info(logger, "## CPU %d Conectada", id_cpu);             
                                 
@@ -126,13 +128,20 @@ void* atender_cliente_scheduler(void* arg)
                 char* nombre_io_solicitada = recibir_string(socket);
                 int tiempo_bloqueo = recibir_entero(socket); 
 
-                t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid); 
+                t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
+                if(pcb_desalojado == NULL){ // FIX: evitar dereferenciar NULL
+                    log_error(logger, "PCB no encontrado para PID %d", ctx->pid);
+                    destruir_contexto(ctx);
+                    free(nombre_io_solicitada);
+                    break;
+                } 
                 actualizar_contexto_en_pcb(pcb_desalojado, ctx);
 
                 t_io_interfaz* io_destino = buscar_interfaz_por_nombre(nombre_io_solicitada);
 
                 if (io_destino != NULL) {
                     pcb_desalojado->estado = BLOCK;
+                    pcb_desalojado->tiempo_bloqueo_pendiente = tiempo_bloqueo; // FIX
                     log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb_desalojado->pid);
                     log_info(logger, "PID: %d - Bloqueado por: %s", pcb_desalojado->pid, io_destino->nombre);
 
@@ -146,6 +155,7 @@ void* atender_cliente_scheduler(void* arg)
                      
                         enviar_io_sleep(io_destino->socket_cliente, pcb_desalojado->pid, tiempo_bloqueo);
                     }
+                    
                     pthread_mutex_unlock(&(io_destino->mutex_cola));
                     sem_post(&sem_cpu_libre);
                     } 
@@ -166,6 +176,11 @@ void* atender_cliente_scheduler(void* arg)
                 }
             case FIN_IO:{
                 int pid_terminado = recibir_entero(socket); 
+
+                if(io_conectada == NULL){ // FIX: evitar segfault si no es IO
+                    log_error(logger, "FIN_IO recibido pero no hay IO asociada");
+                    break;
+                }
 
                 log_info(logger, "La interfaz %s terminó de atender al PID %d", io_conectada->nombre, pid_terminado);
 

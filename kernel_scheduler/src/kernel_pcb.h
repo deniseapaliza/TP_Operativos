@@ -1,8 +1,10 @@
 #ifndef PCB_H
 #define PCB_H
 
-#include "/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/utils/src/utils/protocolos/protocolo.h"
+//#include "/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/utils/src/utils/protocolos/protocolo.h"
 #include <stdint.h> 
+#include "utils/protocolos/protocolo.h"
+#include "utils/conexiones/conexiones.h"
 
 typedef enum {
     NEW,

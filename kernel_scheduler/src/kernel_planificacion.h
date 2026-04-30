@@ -9,11 +9,11 @@
 #include <unistd.h>
 #include <commons/log.h>
 #include <commons/config.h>
-#include "utils/protocolos/protocolo.h"
+
 #include "kernel_pcb.h"
 #include "kernel_cpu.h"
 #include "utils/conexiones/conexiones.h"
-
+#include "utils/protocolos/protocolo.h"
 
 extern int fd_kernel_memory;
 extern t_log* logger;
@@ -52,5 +52,6 @@ void marcar_cpu_libre(int socket_cpu);
 void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx);
 void planificador_desalojar_proceso(t_contexto* ctx);
 t_pcb* buscar_pcb_por_pid(int pid_buscado);
+void destruir_contexto(t_contexto* ctx);
 
 #endif

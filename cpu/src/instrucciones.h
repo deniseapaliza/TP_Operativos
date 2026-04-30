@@ -14,7 +14,7 @@
 
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
-#include "cpu_conexiones.h"
+#include "cpu_ciclo_de_instruccion.h"
 
 tipo_de_codigo_ins obtener_codigo(char* operacion);
 

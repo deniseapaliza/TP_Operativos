@@ -4,7 +4,7 @@
 
 uint32_t generador_pid = 0;
 
-sem_t sem_cpu_libre;
+extern sem_t sem_cpu_libre;
  
 void iniciar_planificador(){
     
@@ -12,9 +12,17 @@ void iniciar_planificador(){
     cola_ready = queue_create();
     cola_exit = queue_create();
 
+    // FIX: faltaba inicializar lista global
+    lista_procesos_global = list_create();
+    pthread_mutex_init(&mutex_lista_global, NULL);
+
     pthread_mutex_init(&mutex_cola_new, NULL);
     pthread_mutex_init(&mutex_cola_ready, NULL);
     pthread_mutex_init(&mutex_cola_exit, NULL);
+
+    // FIX: inicializar lista de CPUs (antes faltaba → SEGFAULT)
+    cpus = list_create();
+    pthread_mutex_init(&mutex_cpus, NULL);
 
     int grado_multiprogramacion = config_get_int_value(config, "GRADO_MULTIPROGRAMACION");
 
@@ -46,9 +54,13 @@ void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad){
 
     solicitar_creacion_en_memoria(nuevo_proceso->pid, path_instrucciones);
 
-    pthread_mutex_lock(&mutex_cola_new);
-    queue_push(cola_new, nuevo_proceso);
-    pthread_mutex_unlock(&mutex_cola_new);
+    // FIX: faltaba agregarlo a lista global → rompía buscar_pcb
+    pthread_mutex_lock(&mutex_lista_global);
+    list_add(lista_procesos_global, nuevo_proceso);
+    pthread_mutex_unlock(&mutex_lista_global);
+
+    // FIX: faltaba respetar multiprogramación
+    sem_wait(&sem_multiprogramacion);
 
     pasar_a_ready(nuevo_proceso);
 }
@@ -107,7 +119,7 @@ void* hilo_planificador_corto_plazo(void* arg) {
     return NULL;
 }
 
-void pasar_a_exec(t_pcb* pcb) {
+/*void pasar_a_exec(t_pcb* pcb) {
     pcb->estado = EXEC;
     log_info(logger, "## PID: %d - Estado Anterior: READY - Estado Actual: EXEC", pcb->pid);
     
@@ -122,6 +134,36 @@ void pasar_a_exec(t_pcb* pcb) {
         //para RR
         iniciar_quantum(pcb, cpu_libre->socket);
     }
+}*/
+void pasar_a_exec(t_pcb* pcb){
+    pcb->estado = EXEC;
+    log_info(logger, "## PID: %d - Estado Anterior: READY - Estado Actual: EXEC", pcb->pid);
+
+    t_cpu* cpu = obtener_cpu_libre();
+
+    // FIX: antes perdías el proceso si no había CPU
+    if(cpu == NULL){
+        pthread_mutex_lock(&mutex_cola_ready);
+        queue_push(cola_ready, pcb);
+        pthread_mutex_unlock(&mutex_cola_ready);
+
+        sem_post(&sem_procesos_ready);
+        sem_post(&sem_cpu_libre);
+        return;
+    }
+    pthread_mutex_lock(&mutex_cpus); // FIX: proteger acceso
+    cpu->libre = false;
+    cpu->proceso_actual = pcb;
+
+    pcb->estado = EXEC;
+    pthread_mutex_unlock(&mutex_cpus);
+    
+    log_info(logger, "## (%d) READY -> EXEC", pcb->pid);
+
+    enviar_pid_cpu(cpu->socket, pcb->pid);
+
+    //para RR
+    iniciar_quantum(pcb, cpu->socket);
 }
 
 void enviar_interrupcion_cpu(int socket_cpu, int motivo_interrupcion) {
@@ -167,7 +209,8 @@ void iniciar_quantum(t_pcb* pcb, int socket_cpu) {
 void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu) {
     t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
 
-    pcb->contexto = ctx; 
+    // pcb->contexto = ctx; 
+    actualizar_contexto_en_pcb(pcb, ctx);
 
     pthread_mutex_lock(&mutex_cola_exit);
     queue_push(cola_exit, pcb);
@@ -195,26 +238,45 @@ t_pcb* buscar_pcb_por_pid(int pid_buscado) {
     return pcb_encontrado;
 }
 
+/*void marcar_cpu_libre(int socket_cpu){
+    sem_post(&sem_cpu_libre);
+}*/
 void marcar_cpu_libre(int socket_cpu){
+
+    pthread_mutex_lock(&mutex_cpus); // FIX: proteger lista
+
+    for(int i = 0; i < list_size(cpus); i++){
+        t_cpu* cpu = list_get(cpus, i);
+        if(cpu->socket == socket_cpu){
+            cpu->libre = true;              // FIX: faltaba
+            cpu->proceso_actual = NULL;     // FIX: faltaba
+            break;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_cpus);
+
     sem_post(&sem_cpu_libre);
 }
 
 void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx) {
     pcb->program_counter = ctx->PC; 
 
-    if (pcb->contexto != NULL) {
-        pcb->contexto->PC = ctx->PC;
-        pcb->contexto->AX = ctx->AX;
-        pcb->contexto->BX = ctx->BX;
-        pcb->contexto->CX = ctx->CX;
-        pcb->contexto->DX = ctx->DX;
-        pcb->contexto->EAX = ctx->EAX;
-        pcb->contexto->EBX = ctx->EBX;
-        pcb->contexto->ECX = ctx->ECX;
-        pcb->contexto->EDX = ctx->EDX;
-        pcb->contexto->SI = ctx->SI;
-        pcb->contexto->DI = ctx->DI;
+    if (pcb->contexto == NULL) { // FIX: inicializar si no existe
+        pcb->contexto = malloc(sizeof(t_contexto));
     }
+
+    pcb->contexto->PC = ctx->PC;
+    pcb->contexto->AX = ctx->AX;
+    pcb->contexto->BX = ctx->BX;
+    pcb->contexto->CX = ctx->CX;
+    pcb->contexto->DX = ctx->DX;
+    pcb->contexto->EAX = ctx->EAX;
+    pcb->contexto->EBX = ctx->EBX;
+    pcb->contexto->ECX = ctx->ECX;
+    pcb->contexto->EDX = ctx->EDX;
+    pcb->contexto->SI = ctx->SI;
+    pcb->contexto->DI = ctx->DI;
 }
 
 void pasar_a_exit(t_pcb* pcb) {

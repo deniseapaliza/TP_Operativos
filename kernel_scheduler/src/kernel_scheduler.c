@@ -4,6 +4,23 @@ t_log* logger;
 t_config* config;
 
 int fd_cpu;
+int fd_kernel_memory;
+
+t_queue* cola_new;
+t_queue* cola_ready;
+t_queue* cola_exit;
+
+pthread_mutex_t mutex_cola_new;
+pthread_mutex_t mutex_cola_ready;
+pthread_mutex_t mutex_cola_exit;
+
+sem_t sem_multiprogramacion;
+sem_t sem_procesos_new;
+sem_t sem_procesos_ready;
+
+t_list* lista_interfaces_io;
+t_list* lista_procesos_global;
+pthread_mutex_t mutex_lista_global;
 
 int main(int argc, char* argv[]) {
     // 1. Validaciones iniciales
@@ -45,6 +62,8 @@ void* atender_cliente_scheduler(void* arg)
         return NULL;
 	}
 
+    t_io_interfaz* io_conectada = NULL;
+
 	//Loggear
     switch(modulo) {
         case MOD_CPU:
@@ -61,15 +80,27 @@ void* atender_cliente_scheduler(void* arg)
             log_info(logger, "## CPU %d Conectada", id_cpu);             
                                 
             // le mandamos el id del proceso a la CPU para que lo ejecute
-            enviar_pid_cpu(id_cpu);
+            //enviar_pid_cpu(id_cpu);
                                 
             break;
         
         case MOD_IO:
-            log_info(logger, "## IO Conectado");
+            char* nombre_io_recibido = recibir_string(socket);
+            log_info(logger, "## IO Conectada: %s", nombre_io_recibido);
             
-            break;
+            io_conectada = malloc(sizeof(t_io_interfaz));
+            io_conectada->nombre = string_duplicate(nombre_io_recibido); 
+            io_conectada->socket_cliente = socket;
+            io_conectada->cola_espera = queue_create(); 
+            pthread_mutex_init(&(io_conectada->mutex_cola), NULL); 
 
+            pthread_mutex_lock(&mutex_lista_io);
+            list_add(lista_interfaces_io, io_conectada);
+            pthread_mutex_unlock(&mutex_lista_io);
+
+            free(nombre_io_recibido);
+            break;
+        
         default:
             log_warning(logger, "Se conectó módulo desconocido");
             break;
@@ -90,21 +121,86 @@ void* atender_cliente_scheduler(void* arg)
                 planificador_finalizar_proceso(ctx, socket);
                 break;
             }
-            case DEVOLUCION_IO: {
+            case DEVOLUCION_IO:{
                 t_contexto* ctx = recibir_contexto(socket);
+                char* nombre_io_solicitada = recibir_string(socket);
                 int tiempo_bloqueo = recibir_entero(socket); 
-                planificador_bloquear_proceso(ctx, tiempo_bloqueo, socket);
-                break;
+
+                t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid); 
+                actualizar_contexto_en_pcb(pcb_desalojado, ctx);
+
+                t_io_interfaz* io_destino = buscar_interfaz_por_nombre(nombre_io_solicitada);
+
+                if (io_destino != NULL) {
+                    pcb_desalojado->estado = BLOCK;
+                    log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb_desalojado->pid);
+                    log_info(logger, "PID: %d - Bloqueado por: %s", pcb_desalojado->pid, io_destino->nombre);
+
+                    //lo meto en la cola EXCLUSIVA de esa I/O
+                    pthread_mutex_lock(&(io_destino->mutex_cola));
+                    queue_push(io_destino->cola_espera, pcb_desalojado);
+
+                    if (queue_size(io_destino->cola_espera) == 1) {
+                        log_info(logger, "Enviando a I/O %s la petición del PID %d por %d unidades", 
+                        io_destino->nombre, pcb_desalojado->pid, tiempo_bloqueo);
+                     
+                        enviar_io_sleep(io_destino->socket_cliente, pcb_desalojado->pid, tiempo_bloqueo);
+                    }
+                    pthread_mutex_unlock(&(io_destino->mutex_cola));
+                    sem_post(&sem_cpu_libre);
+                    } 
+                    else {
+                        log_error(logger, "La interfaz '%s' no existe. Abortando proceso %d.", nombre_io_solicitada, pcb_desalojado->pid);
+                        pasar_a_exit(pcb_desalojado);
+                        sem_post(&sem_cpu_libre);
+                        }
+
+                    free(nombre_io_solicitada);
+                    destruir_contexto(ctx);
+                    break;
             }
             case DESALOJO_RR: {
                 t_contexto* ctx = recibir_contexto(socket);
                 planificador_desalojar_proceso(ctx);
                 break;
-            }
-            case MENSAJE:
+                }
+            case FIN_IO:{
+                int pid_terminado = recibir_entero(socket); 
+
+                log_info(logger, "La interfaz %s terminó de atender al PID %d", io_conectada->nombre, pid_terminado);
+
+                pthread_mutex_lock(&(io_conectada->mutex_cola));
+                t_pcb* pcb_a_despertar = queue_pop(io_conectada->cola_espera);
+
+                if (pcb_a_despertar != NULL && pcb_a_despertar->pid == pid_terminado) {
+                    pcb_a_despertar->estado = READY;
+                    log_info(logger, "PID: %d - Estado Anterior: BLOCK - Estado Actual: READY", pcb_a_despertar->pid);
+                    
+                    pthread_mutex_lock(&mutex_cola_ready);
+                    queue_push(cola_ready, pcb_a_despertar);
+                    pthread_mutex_unlock(&mutex_cola_ready);
+                    
+                    sem_post(&sem_procesos_ready); 
+                }
+
+                //verifico si quedo algo mas en la fila IO
+                if (!queue_is_empty(io_conectada->cola_espera)) {
+                    t_pcb* pcb_siguiente = queue_peek(io_conectada->cola_espera);
+                    
+                    int tiempo_siguiente = pcb_siguiente->tiempo_bloqueo_pendiente; 
+                    
+                    log_info(logger, "Enviando a I/O %s la petición encolada del PID %d", io_conectada->nombre, pcb_siguiente->pid);
+                    enviar_io_sleep(io_conectada->socket_cliente, pcb_siguiente->pid, tiempo_siguiente);
+                }
+
+                pthread_mutex_unlock(&(io_conectada->mutex_cola));
+                break;
+            }  
+            case MENSAJE:{
                 recibir_mensaje(socket);
                 break;
-            case PAQUETE:
+            }
+            case PAQUETE:{
                 t_list* lista = recibir_paquete(socket);
                 log_info(logger, "Me llegaron valores en paquete.");
                 
@@ -114,10 +210,11 @@ void* atender_cliente_scheduler(void* arg)
                 list_iterate(lista, (void*) iterator);
                 list_destroy_and_destroy_elements(lista, free);                
                 break;
-                
-            default:
+            }  
+            default:{
                 log_warning(logger, "Operacion desconocida.");
                 break;
+            }
         }
     }
 	close(socket); 
@@ -156,6 +253,7 @@ void despachar_proceso(t_pcb* pcb, int fd_cpu) {
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
 }*/
+
 void iniciar_configuracion(char* path) {
     config = config_create(path);
     if (config == NULL) {
@@ -170,7 +268,32 @@ void iniciar_logger() {
     logger = log_create("kernel.log", "KERNEL", 1, log_level);
 }
 
+void destruir_interfaz_io(void* elemento) {
+    t_io_interfaz* io = (t_io_interfaz*) elemento;
+    
+    free(io->nombre); 
+    queue_destroy_and_destroy_elements(io->cola_espera, free); 
+    pthread_mutex_destroy(&(io->mutex_cola)); 
+    free(io); 
+}
+
 void terminar_kernel() {
+    queue_destroy_and_destroy_elements(cola_new, free); 
+    queue_destroy_and_destroy_elements(cola_ready, free);
+    queue_destroy_and_destroy_elements(cola_exit, free);
+
+    pthread_mutex_destroy(&mutex_cola_new);
+    pthread_mutex_destroy(&mutex_cola_ready);
+    pthread_mutex_destroy(&mutex_cola_exit);
+
+    sem_destroy(&sem_multiprogramacion);
+    sem_destroy(&sem_procesos_new);
+    sem_destroy(&sem_procesos_ready);
+    sem_destroy(&sem_cpu_libre);
+
+    list_destroy_and_destroy_elements(lista_interfaces_io, destruir_interfaz_io);
+    pthread_mutex_destroy(&mutex_lista_io);
+
     config_destroy(config);
     log_destroy(logger);
 }
@@ -199,18 +322,40 @@ void ejecutar_servidor_kernel() {
     }
 }
 
-void enviar_pid_cpu(int pid) {
-    //un codigo para que cpu sepa como interpretar el id
+void enviar_pid_cpu(int socket_cpu, int pid) {
     op_code codigo = EJECUTAR_PROCESO;
-    //se lo mandamos a cpu uqe ahora esta bloqueada en un receive
-    send(socket_cpu, &codigo, sizeof(op_code), 0); 
-    //ahora si que esta preparada le mdandamos el id
+
+    send(socket_cpu, &codigo, sizeof(op_code), 0);
     send(socket_cpu, &pid, sizeof(int), 0);
     
     log_info(logger, "## Proceso PID %d enviado a CPU (Socket: %d)", pid, socket_cpu);
 
     //send(fd_cpu, &pid, sizeof(int), 0);
     //log_info(logger, "## Proceso PID %d enviado a CPU", pid);
+}
+
+t_io_interfaz* buscar_interfaz_por_nombre(char* nombre_buscado) {
+    bool coincide_nombre(void* elemento) {
+        t_io_interfaz* io = (t_io_interfaz*) elemento;
+        return string_equals_ignore_case(io->nombre, nombre_buscado);
+    }
+
+    pthread_mutex_lock(&mutex_lista_io);
+    t_io_interfaz* io_encontrada = list_find(lista_interfaces_io, coincide_nombre);
+    pthread_mutex_unlock(&mutex_lista_io);
+
+    return io_encontrada;
+}
+
+void enviar_io_sleep(int socket_io, int pid, int tiempo_bloqueo) {
+    t_paquete* paquete = crear_paquete();
+    paquete->codigo_operacion = PETICION_IO_SLEEP;
+    
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &tiempo_bloqueo, sizeof(int));
+    
+    enviar_paquete(paquete, socket_io);
+    eliminar_paquete(paquete);
 }
 
 

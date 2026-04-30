@@ -30,6 +30,11 @@ typedef enum
     OP_ESCRITURA, 
     DESALOJO_RR, 
     FIN_PROCESO, 
+    DEVOLUCION_EXIT,
+    DEVOLUCION_IO,
+    FIN_IO,
+    EJECUTAR_PROCESO,
+    PETICION_IO_SLEEP,
     
     //para pedir contexto al kerney memory
     INIT_PROC,
@@ -53,6 +58,11 @@ typedef struct
 	t_buffer* buffer;
 } t_paquete;
 
+
+char* recibir_string(int socket_cliente);
+int recibir_entero(int socket_cliente);
+t_contexto* recibir_contexto(int socket_cliente);
+void destruir_contexto(t_contexto* ctx);
 
 //FUNCIONES SERVIDOR
 

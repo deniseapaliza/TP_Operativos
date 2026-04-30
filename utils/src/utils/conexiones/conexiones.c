@@ -3,6 +3,60 @@
 
 extern t_log* logger; // arreglo del problema logger, figuraba indefinido  
 
+int recibir_entero(int socket) {
+    int valor;
+    if (recv(socket, &valor, sizeof(int), MSG_WAITALL) <= 0) {
+        return -1; 
+    }
+    return valor;
+}
+
+char* recibir_string(int socket) {
+    int tamanio;
+    
+    if (recv(socket, &tamanio, sizeof(int), MSG_WAITALL) <= 0) {
+        return NULL;
+    }
+
+    char* texto_recibido = malloc(tamanio + 1);
+    
+    if (recv(socket, texto_recibido, tamanio, MSG_WAITALL) <= 0) {
+        free(texto_recibido);
+        return NULL;
+    }
+
+    texto_recibido[tamanio] = '\0';
+    
+    return texto_recibido;
+}
+
+t_contexto* recibir_contexto(int socket) {
+    t_contexto* ctx = malloc(sizeof(t_contexto));
+
+    ctx->pid = recibir_entero(socket);
+	recv(socket, &(ctx->PC), sizeof(uint32_t), MSG_WAITALL);
+
+    recv(socket, &(ctx->AX), sizeof(uint8_t), MSG_WAITALL);
+    recv(socket, &(ctx->BX), sizeof(uint8_t), MSG_WAITALL);
+    recv(socket, &(ctx->CX), sizeof(uint8_t), MSG_WAITALL);
+    recv(socket, &(ctx->DX), sizeof(uint8_t), MSG_WAITALL);
+	recv(socket, &(ctx->EAX), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->EBX), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->ECX), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->EDX), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->SI), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->DI), sizeof(uint32_t), MSG_WAITALL);
+
+    return ctx;
+    return ctx;
+}
+
+void destruir_contexto(t_contexto* ctx) {
+    if (ctx != NULL) {
+        free(ctx);
+    }
+}
+
 //FUNCIONES CLIENTE
 
 int esperar_cliente(int socket_servidor)
@@ -68,7 +122,6 @@ void liberar_conexion(int socket_cliente)
 {
 	close(socket_cliente);
 }
-
 
 //FUNCIONES SERVIDOR
 

@@ -2,6 +2,7 @@
 #define CPU_H
 
 #include <stdbool.h>
+#include <stdlib.h>
 #include "kernel_pcb.h"
 
 typedef struct {

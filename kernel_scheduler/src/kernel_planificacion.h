@@ -1,5 +1,6 @@
 #ifndef PLANIFICADOR_H
 #define PLANIFICADOR_H
+#include "kernel_scheduler.h"
 #include <commons/collections/queue.h>
 #include <pthread.h>
 #include <semaphore.h>
@@ -13,21 +14,14 @@
 #include "kernel_cpu.h"
 #include "utils/conexiones/conexiones.h"
 
-int fd_kernel_memory;
+
+extern int fd_kernel_memory;
 extern t_log* logger;
 extern t_config* config;
 typedef struct {
     t_pcb* pcb;
     int socket_cpu;
 } t_args_quantum;
-
-typedef struct {
-    char* nombre;
-    int socket;
-    bool ocupado;
-    t_queue* cola_espera;
-}t_io_interfaz;
-
 
 // init
 void iniciar_planificador();
@@ -55,8 +49,8 @@ void* hilo_planificador_corto_plazo(void* arg);
 void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones);
 void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu);
 void marcar_cpu_libre(int socket_cpu);
-void planificador_bloquear_proceso(t_contexto* ctx, int tiempo_bloqueo, int socket_cpu);
-t_io_interfaz* buscar_interfaz(char* nombre_buscado);
-void planificador_desbloquear_proceso(int pid);
+void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx);
+void planificador_desalojar_proceso(t_contexto* ctx);
+t_pcb* buscar_pcb_por_pid(int pid_buscado);
 
 #endif

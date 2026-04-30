@@ -52,7 +52,7 @@ void iniciar_logger_memory() {
 }
 
 void iniciar_estructuras_memoria() {
-    int tamanio_memoria = config_get_int_value(config, "TAMANIO_MEMORIA");
+    int tamanio_memoria = config_get_int_value(config, "SEGMENT_MAX_SIZE");
     
     espacio_usuario = malloc(tamanio_memoria);
     memset(espacio_usuario, 0, tamanio_memoria);

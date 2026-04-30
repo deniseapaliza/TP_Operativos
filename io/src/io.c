@@ -129,7 +129,7 @@ int main(int argc, char* argv[]) {
             free(contenido);
             break;
         }
-        */
+        
         default:
             log_warning(logger, "Operacion desconocida.");
             break;

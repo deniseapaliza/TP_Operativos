@@ -1,7 +1,6 @@
 #include "cpu_ciclo_de_instruccion.h"
 
 
-
 void ejecutar_ciclo_instruccion(t_contexto* ctx) {
         bool proceso_terminado = false;
 
@@ -23,7 +22,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     break;
                     
                 case PAUSAR_POR_SYSCALL:
-                    //TODO
+                    proceso_terminado = true;
                 case FINALIZAR_PROCESO:
                     enviar_contexto_a_memoria(ctx);
                     // hay que avisar al scheduler que paramos
@@ -87,10 +86,10 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
         case INS_COPY_MEM:
             //TODO
         case INS_SET:   
-            //TODO
+            ejecutar_set(ctx, tokens[1], tokens[2]); // VER PARAMETROS
             return CONTINUAR_EJECUCION;
         case INS_SUM:
-            //TODO
+            ejecutar_sum(ctx, tokens[2], tokens[1]); //VER PARAMETROS
             return CONTINUAR_EJECUCION;
 
         case INS_SUB: 
@@ -101,10 +100,30 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             //ejecutar_jnz(ctx, tokens[1], atoi(tokens[2])); 
             return CONTINUAR_EJECUCION;
 
-        case INS_MUTEX_CREATE:
-            //TODO
-        case INS_MUTEX_UNLOCK:
-            //TODO
+        case INS_MUTEX_CREATE: {
+            ctx->PC++;
+            t_paquete* paquete_create = crear_paquete(OP_MUTEX_CREATE); 
+            agregar_contexto_a_paquete(paquete_create, ctx);
+            agregar_string_a_paquete(paquete_create, tokens[1]); // tokens[1] es el nombre del mutex
+            
+            enviar_paquete(paquete_create, fd_scheduler);
+            eliminar_paquete(paquete_create);
+            
+            return PAUSAR_POR_SYSCALL;
+        }
+        case INS_MUTEX_UNLOCK: {
+            ctx->PC++; 
+            
+            t_paquete* paquete_unlock = crear_paquete(OP_MUTEX_UNLOCK);
+            agregar_contexto_a_paquete(paquete_unlock, ctx);
+            agregar_string_a_paquete(paquete_unlock, tokens[1]); 
+            
+            enviar_paquete(paquete_unlock, fd_scheduler);
+            eliminar_paquete(paquete_unlock);
+            
+            return PAUSAR_POR_SYSCALL;
+        }
+            
         case INS_MEM_ALLOC:
             //TODO
         case INS_STDOUT:
@@ -115,10 +134,18 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             //TODO
         case INS_MEM_FREE:
             //TODO
-        case INS_MUTEX_LOCK:
-            //TODO
-            return PAUSAR_POR_SYSCALL;
+        case INS_MUTEX_LOCK: {
+            ctx->PC++; 
+            
+            t_paquete* paquete_lock = crear_paquete(OP_MUTEX_LOCK);
+            agregar_contexto_a_paquete(paquete_lock, ctx);
+            agregar_string_a_paquete(paquete_lock, tokens[1]); 
+            
+            enviar_paquete(paquete_lock, fd_scheduler);
+            eliminar_paquete(paquete_lock);
 
+            return PAUSAR_POR_SYSCALL;
+        }
         case INS_SLEEP:
             int tiempo_ms = atoi(tokens[1]);
             // se le envia que es io sleep

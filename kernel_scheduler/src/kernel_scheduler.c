@@ -34,6 +34,7 @@ int main(int argc, char* argv[]) {
     iniciar_configuracion(argv[1]);
     iniciar_logger();
     iniciar_planificador();
+    iniciar_lista_mutexes();
 
     // 3. Conexiones iniciales 
     conectar_a_kernel_memory(); 
@@ -68,22 +69,25 @@ void* atender_cliente_scheduler(void* arg)
 	//Loggear
     switch(modulo) {
         case MOD_CPU:
+            // recibimos el id
             int id_cpu;
-
             if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0) {
                 log_error(logger, "Error al recibir ID CPU");
                 close(socket);
                 return NULL;
             }
 
-            fd_cpu = socket; // guardamos fd para poder enviarle procesos luego
-            agregar_cpu(socket); // FIX: si no, nunca tenés CPUs disponibles
+            // registramos como disponible a la cpu
+            fd_cpu = socket;
+            agregar_cpu(socket); 
             
             log_info(logger, "## CPU %d Conectada", id_cpu);             
-                                
-            // le mandamos el id del proceso a la CPU para que lo ejecute
-            //enviar_pid_cpu(id_cpu);
-                                
+            
+
+            // 3. Avisar al planificador que hay una CPU nueva
+            
+            sem_post(&sem_cpu_libre);
+
             break;
         
         case MOD_IO:
@@ -118,8 +122,22 @@ void* atender_cliente_scheduler(void* arg)
             break; 
         }
 		switch (cod_op) {
+            case INIT_PROC:{
+                int pid_padre      = recibir_entero(socket);
+                char* path         = recibir_string(socket);
+                uint32_t prioridad = (uint32_t) recibir_entero(socket);
+
+                log_info(logger, "## (%d) - Solicitó syscall: INIT_PROC", pid_padre);
+
+                iniciar_nuevo_proceso(path, prioridad); // ✔ directo
+
+                free(path);
+                break;
+            }
             case DEVOLUCION_EXIT: {
                 t_contexto* ctx = recibir_contexto(socket);
+                // La CPU manda el motivo junto con el contexto
+                t_motivo_exit motivo = (t_motivo_exit) recibir_entero(socket);
                 planificador_finalizar_proceso(ctx, socket);
                 break;
             }
@@ -173,7 +191,7 @@ void* atender_cliente_scheduler(void* arg)
                 t_contexto* ctx = recibir_contexto(socket);
                 planificador_desalojar_proceso(ctx);
                 break;
-                }
+            }
             case FIN_IO:{
                 int pid_terminado = recibir_entero(socket); 
 
@@ -211,6 +229,51 @@ void* atender_cliente_scheduler(void* arg)
                 pthread_mutex_unlock(&(io_conectada->mutex_cola));
                 break;
             }  
+            case OP_MUTEX_CREATE: {
+                t_contexto* ctx = recibir_contexto(socket_cliente);
+                char* nombre_mutex = recibir_string(socket_cliente);
+
+                t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
+                actualizar_contexto_en_pcb(pcb, ctx);
+
+                crear_mutex(pcb, nombre_mutex);
+                enviar_contexto_a_cpu(pcb, socket_cliente); 
+
+                free(nombre_mutex);
+                destruir_contexto(ctx);
+                break;
+            }
+            case OP_MUTEX_LOCK:{
+                t_contexto* ctx = recibir_contexto(socket_cliente);
+                char* nombre_mutex = recibir_string(socket_cliente);
+        
+                t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
+                actualizar_contexto_en_pcb(pcb, ctx);
+
+                mutex_lock(pcb, nombre_mutex, socket_cliente);
+
+                if (pcb->estado == EXEC) {
+                enviar_contexto_a_cpu(pcb, socket_cliente);
+                }
+
+                free(nombre_mutex);
+                destruir_contexto(ctx);
+                break;
+            }
+            case OP_MUTEX_UNLOCK: {
+                t_contexto* ctx = recibir_contexto(socket_cliente);
+                char* nombre_mutex = recibir_string(socket_cliente);
+        
+                t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
+                actualizar_contexto_en_pcb(pcb, ctx);
+        
+                mutex_unlock(pcb, nombre_mutex, socket_cliente);
+                enviar_contexto_a_cpu(pcb, socket_cliente);
+
+                free(nombre_mutex);
+                destruir_contexto(ctx);
+                break;
+            }
             case MENSAJE:{
                 recibir_mensaje(socket);
                 break;

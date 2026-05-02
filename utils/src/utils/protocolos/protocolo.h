@@ -31,21 +31,17 @@ typedef enum {
 // ========================
 // REGISTROS DE LA CPU
 // ========================
+typedef struct {
+    uint8_t AX, BX, CX, DX;
+    uint32_t EAX, EBX, ECX, EDX, SI, DI;
+} t_registros;
 
 typedef struct {
     int pid;
     uint32_t PC;
-    uint8_t AX;
-    uint8_t BX;
-    uint8_t CX;
-    uint8_t DX;
-    uint32_t EAX;
-    uint32_t EBX;
-    uint32_t ECX;
-    uint32_t EDX;
-    uint32_t SI;
-    uint32_t DI;
+    t_registros registros; // <--- El "sub-componente"
 } t_contexto;
+
 
 
 //definición de un protocolo de comunicación
@@ -54,6 +50,11 @@ typedef struct {
     int pid;
     int pc;
 } t_fetch_req;
+
+
+
+
+
 
 
 #endif

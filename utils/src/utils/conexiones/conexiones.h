@@ -35,6 +35,9 @@ typedef enum
     FIN_IO,
     EJECUTAR_PROCESO,
     PETICION_IO_SLEEP,
+    OP_MUTEX_CREATE,
+    OP_MUTEX_LOCK,
+    OP_MUTEX_UNLOCK,
     
     //para pedir contexto al kerney memory
     INIT_PROC,

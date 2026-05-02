@@ -14,8 +14,10 @@ void iniciar_planificador(){
 
     // FIX: faltaba inicializar lista global
     lista_procesos_global = list_create();
+    lista_mutex_global = list_create();
+    
+    pthread_mutex_init(&mutex_lista_mutex, NULL);
     pthread_mutex_init(&mutex_lista_global, NULL);
-
     pthread_mutex_init(&mutex_cola_new, NULL);
     pthread_mutex_init(&mutex_cola_ready, NULL);
     pthread_mutex_init(&mutex_cola_exit, NULL);
@@ -42,16 +44,25 @@ void iniciar_planificador(){
     log_info(logger, "Planificador inciliazado correctamente.");
 }
 
+
 void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad){
     t_pcb* nuevo_proceso = malloc(sizeof(t_pcb));
 
-    nuevo_proceso->pid = generador_pid;
-    generador_pid++;
-    nuevo_proceso->estado = NEW;
-    nuevo_proceso->prioridad = prioridad;
+    nuevo_proceso->pid               = generador_pid++;
+    nuevo_proceso->estado            = NEW;
+    nuevo_proceso->prioridad         = prioridad;
+    nuevo_proceso->prioridad_actual  = prioridad;
+    nuevo_proceso->program_counter   = 0;
+    nuevo_proceso->tiempo_ejecutado  = 0;
+    nuevo_proceso->tiempo_bloqueo_pendiente = 0;
+    nuevo_proceso->contexto          = NULL;
+    nuevo_proceso->recurso_esperando = NULL;
 
     log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", nuevo_proceso->pid);
+    // 1. Esperar lugar antes de crear estructuras
+    sem_wait(&sem_multiprogramacion);
 
+    // 2. Crear en memoria y agregar a lista global
     solicitar_creacion_en_memoria(nuevo_proceso->pid, path_instrucciones);
 
     // FIX: faltaba agregarlo a lista global → rompía buscar_pcb
@@ -59,11 +70,11 @@ void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad){
     list_add(lista_procesos_global, nuevo_proceso);
     pthread_mutex_unlock(&mutex_lista_global);
 
-    // FIX: faltaba respetar multiprogramación
-    sem_wait(&sem_multiprogramacion);
-
+    // 3. Pasar a READY directamente (largo plazo sin restricciones)
     pasar_a_ready(nuevo_proceso);
+
 }
+
 
 void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones) {
     t_paquete* paquete = crear_paquete();
@@ -206,19 +217,42 @@ void iniciar_quantum(t_pcb* pcb, int socket_cpu) {
     }
 }
 
-void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu) {
+void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu, t_motivo_exit motivo) {
     t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
-
-    // pcb->contexto = ctx; 
+    if (pcb == NULL) {
+        log_error(logger, "PCB no encontrado para PID %d", ctx->pid);
+        destruir_contexto(ctx);
+        return;
+    }
+    // pcb->contexto = ctx; // 1. Actualizar contexto
     actualizar_contexto_en_pcb(pcb, ctx);
 
+    // 2. Cambiar estado
+    pcb->estado = EXIT;
+
+    // 3. Liberar recursos del proceso
+    liberar_mutex_por_fin_proceso(pcb); 
+    
+    // 4. Liberar CPU
+    marcar_cpu_libre(socket_cpu);
+
+    char* motivo_str;
+    switch (motivo) {
+        case MOTIVO_EXIT:      motivo_str = "EXIT";      break;
+        case MOTIVO_SEG_FAULT: motivo_str = "SEG_FAULT"; break;
+        case MOTIVO_BSOD:      motivo_str = "CORRUP_MEM";      break; //(corrupción de memoria)
+        default:               motivo_str = "DESCONOCIDO";   break;
+    }
+
+    log_info(logger, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->pid);
+    log_info(logger, "## (%d) finalizó su ejecución con motivo de %s", pcb->pid, motivo_str); //Respeta los logs
+
+    // 5. Pasar a cola EXIT
     pthread_mutex_lock(&mutex_cola_exit);
     queue_push(cola_exit, pcb);
     pthread_mutex_unlock(&mutex_cola_exit);
 
-    log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: EXIT", pcb->pid);
-
-    marcar_cpu_libre(socket_cpu);
+    //log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: EXIT", pcb->pid);
 
     sem_post(&sem_multiprogramacion); 
 }

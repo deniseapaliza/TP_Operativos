@@ -6,7 +6,7 @@ extern t_log* logger;
 
 void iniciar_lista_mutexes(void){
     lista_mutex = list_create();
-    pthread_mutex_init(&mutex_lista_mutexes, NULL);
+    pthread_mutex_init(&mutex_lista_mutex, NULL);
 }
 
 t_mutex* crear_mutex(t_pcb* pcb, char* nombre){

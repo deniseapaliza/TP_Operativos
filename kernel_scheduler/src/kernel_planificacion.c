@@ -300,17 +300,17 @@ void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx) {
         pcb->contexto = malloc(sizeof(t_contexto));
     }
 
-    pcb->contexto->PC = ctx->PC;
-    pcb->contexto->AX = ctx->AX;
-    pcb->contexto->BX = ctx->BX;
-    pcb->contexto->CX = ctx->CX;
-    pcb->contexto->DX = ctx->DX;
-    pcb->contexto->EAX = ctx->EAX;
-    pcb->contexto->EBX = ctx->EBX;
-    pcb->contexto->ECX = ctx->ECX;
-    pcb->contexto->EDX = ctx->EDX;
-    pcb->contexto->SI = ctx->SI;
-    pcb->contexto->DI = ctx->DI;
+    pcb->contexto->PC = ctx->registros.PC;
+    pcb->contexto->AX = ctx->registros.AX;
+    pcb->contexto->BX = ctx->registros.BX;
+    pcb->contexto->CX = ctx->registros.CX;
+    pcb->contexto->DX = ctx->registros.DX;
+    pcb->contexto->EAX = ctx->registros.EAX;
+    pcb->contexto->EBX = ctx->registros.EBX;
+    pcb->contexto->ECX = ctx->registros.ECX;
+    pcb->contexto->EDX = ctx->registros.EDX;
+    pcb->contexto->SI = ctx->registros.SI;
+    pcb->contexto->DI = ctx->registros.DI;
 }
 
 void pasar_a_exit(t_pcb* pcb) {

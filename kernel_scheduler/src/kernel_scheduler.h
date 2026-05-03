@@ -13,15 +13,8 @@
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 #include "kernel_planificacion.h"
-
-typedef struct {
-    char* nombre;    
-    int socket_cliente;     
-    t_queue* cola_espera;   
-    pthread_mutex_t mutex_cola; 
-    bool ocupado;
-} t_io_interfaz;
-
+#include "kernel_pcb.h"
+#include "kernel_io.h"
 
 extern t_list* lista_procesos_global;
 extern pthread_mutex_t mutex_lista_global;
@@ -35,6 +28,8 @@ extern t_queue* cola_exit;
 extern pthread_mutex_t mutex_cola_new;
 extern pthread_mutex_t mutex_cola_ready;
 extern pthread_mutex_t mutex_cola_exit;
+extern t_list* lista_mutex;
+extern pthread_mutex_t mutex_lista_mutex;
 
 // --- SEMÁFOROS DE PLANIFICACIÓN ---
 extern sem_t sem_procesos_new;
@@ -49,6 +44,8 @@ extern pthread_mutex_t mutex_lista_io;
 extern t_log* logger;
 extern int fd_kernel_memory; 
 
+
+
 void conectar_a_kernel_memory();
 void iniciar_configuracion(char* path);
 void iniciar_logger();
@@ -57,11 +54,15 @@ void ejecutar_servidor_kernel();
 void *atender_cliente_scheduler(void* arg);
 
 void enviar_pid_cpu(int socket_cpu, int pid);
-void enviar_io_sleep(int socket_io, int pid, int tiempo_bloqueo);
+//void enviar_io_sleep(int socket_io, int pid, int tiempo_bloqueo);
+void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu);
 
-t_io_interfaz* buscar_interfaz_por_nombre(char* nombre_buscado);
+//t_io_interfaz* buscar_interfaz_por_nombre(char* nombre_buscado);
 void destruir_interfaz_io(void* elemento);
 void terminar_kernel();
+
+//MUTEX
+void iniciar_lista_mutexes(void);
 
 
 

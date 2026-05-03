@@ -3,6 +3,7 @@
 
 //#include "/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/utils/src/utils/protocolos/protocolo.h"
 #include <stdint.h> 
+#include <commons/collections/queue.h>
 #include "utils/protocolos/protocolo.h"
 #include "utils/conexiones/conexiones.h"
 
@@ -17,6 +18,14 @@ typedef enum {
 } t_estado;
 
 typedef struct {
+    char* nombre;    
+    int socket_cliente;     
+    t_queue* cola_espera;   
+    pthread_mutex_t mutex_cola; 
+    bool ocupado;
+} t_io_interfaz;
+
+typedef struct {
     uint32_t pid;
     uint32_t prioridad;
     uint32_t program_counter;
@@ -24,7 +33,8 @@ typedef struct {
     int tiempo_bloqueo_pendiente;
     t_estado estado;
     t_contexto* contexto;
-
+    uint32_t io_dir_logica;
+    int      io_tamanio;
     // para RR
     int tiempo_ejecutado;
     // para IO / bloqueo

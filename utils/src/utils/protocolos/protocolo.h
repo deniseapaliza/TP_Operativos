@@ -20,13 +20,13 @@ typedef enum {
 // ========================
 // CODIGOS DE OPERACION DE LA IO
 // ========================
-typedef enum {
+/*typedef enum {
     OP_IO_SLEEP,
     OP_IO_STDIN,
     OP_IO_STDOUT,
     OP_IO_FIN
 } t_operacion;
-
+*/
 
 // ========================
 // REGISTROS DE LA CPU

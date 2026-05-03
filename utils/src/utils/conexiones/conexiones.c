@@ -36,16 +36,16 @@ t_contexto* recibir_contexto(int socket) {
     ctx->pid = recibir_entero(socket);
 	recv(socket, &(ctx->PC), sizeof(uint32_t), MSG_WAITALL);
 
-    recv(socket, &(ctx->AX), sizeof(uint8_t), MSG_WAITALL);
-    recv(socket, &(ctx->BX), sizeof(uint8_t), MSG_WAITALL);
-    recv(socket, &(ctx->CX), sizeof(uint8_t), MSG_WAITALL);
-    recv(socket, &(ctx->DX), sizeof(uint8_t), MSG_WAITALL);
-	recv(socket, &(ctx->EAX), sizeof(uint32_t), MSG_WAITALL);
-    recv(socket, &(ctx->EBX), sizeof(uint32_t), MSG_WAITALL);
-    recv(socket, &(ctx->ECX), sizeof(uint32_t), MSG_WAITALL);
-    recv(socket, &(ctx->EDX), sizeof(uint32_t), MSG_WAITALL);
-    recv(socket, &(ctx->SI), sizeof(uint32_t), MSG_WAITALL);
-    recv(socket, &(ctx->DI), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->registros.AX), sizeof(uint8_t), MSG_WAITALL);
+    recv(socket, &(ctx->registros.BX), sizeof(uint8_t), MSG_WAITALL);
+    recv(socket, &(ctx->registros.CX), sizeof(uint8_t), MSG_WAITALL);
+    recv(socket, &(ctx->registros.DX), sizeof(uint8_t), MSG_WAITALL);
+	recv(socket, &(ctx->registros.EAX), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->registros.EBX), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->registros.ECX), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->registros.EDX), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->registros.SI), sizeof(uint32_t), MSG_WAITALL);
+    recv(socket, &(ctx->registros.DI), sizeof(uint32_t), MSG_WAITALL);
 
     return ctx;
 }

@@ -14,7 +14,7 @@ void iniciar_planificador(){
 
     // FIX: faltaba inicializar lista global
     lista_procesos_global = list_create();
-    lista_mutex_global = list_create();
+    //lista_mutex_global = list_create(); tenemos lista_mutex
     
     pthread_mutex_init(&mutex_lista_mutex, NULL);
     pthread_mutex_init(&mutex_lista_global, NULL);
@@ -31,7 +31,7 @@ void iniciar_planificador(){
     sem_init(&sem_multiprogramacion, 0, grado_multiprogramacion);
     sem_init(&sem_procesos_new, 0, 0);
     sem_init(&sem_procesos_ready, 0, 0);
-    sem_init(&sem_cpu_libre, 0, 1);
+    sem_init(&sem_cpu_libre, 0, 0);
 
     lista_interfaces_io = list_create();
     pthread_mutex_init(&mutex_lista_io, NULL);
@@ -194,7 +194,7 @@ void* timer_quantum(void* arg) {
     
     // verificamos si el proceso sigue ejecutando
     if (args->pcb->estado == EXEC) {
-        log_info(logger, "## PID: %d - Fin de Quantum, solicitando desalojo", args->pcb->pid);
+        log_info(logger, "## (%d) - Desalojado por fin de quantum", args->pcb->pid);
         enviar_interrupcion_cpu(args->socket_cpu, DESALOJO_RR);
     }
 
@@ -238,10 +238,10 @@ void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu, t_motivo_ex
 
     char* motivo_str;
     switch (motivo) {
-        case MOTIVO_EXIT:      motivo_str = "EXIT";      break;
-        case MOTIVO_SEG_FAULT: motivo_str = "SEG_FAULT"; break;
-        case MOTIVO_BSOD:      motivo_str = "CORRUP_MEM";      break; //(corrupción de memoria)
-        default:               motivo_str = "DESCONOCIDO";   break;
+        case MOTIVO_EXIT:            motivo_str = "EXIT";       break;
+        case MOTIVO_SEG_FAULT:       motivo_str = "SEG_FAULT";  break;
+        case MOTIVO_CORRUP_MEM:      motivo_str = "CORRUP_MEM"; break; //(corrupción de memoria)
+        default:                     motivo_str = "DESCONOCIDO";break;
     }
 
     log_info(logger, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->pid);
@@ -300,17 +300,17 @@ void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx) {
         pcb->contexto = malloc(sizeof(t_contexto));
     }
 
-    pcb->contexto->PC = ctx->registros.PC;
-    pcb->contexto->AX = ctx->registros.AX;
-    pcb->contexto->BX = ctx->registros.BX;
-    pcb->contexto->CX = ctx->registros.CX;
-    pcb->contexto->DX = ctx->registros.DX;
-    pcb->contexto->EAX = ctx->registros.EAX;
-    pcb->contexto->EBX = ctx->registros.EBX;
-    pcb->contexto->ECX = ctx->registros.ECX;
-    pcb->contexto->EDX = ctx->registros.EDX;
-    pcb->contexto->SI = ctx->registros.SI;
-    pcb->contexto->DI = ctx->registros.DI;
+    pcb->contexto->PC = ctx->PC;
+    pcb->contexto->registros.AX = ctx->registros.AX;
+    pcb->contexto->registros.BX = ctx->registros.BX;
+    pcb->contexto->registros.CX = ctx->registros.CX;
+    pcb->contexto->registros.DX = ctx->registros.DX;
+    pcb->contexto->registros.EAX = ctx->registros.EAX;
+    pcb->contexto->registros.EBX = ctx->registros.EBX;
+    pcb->contexto->registros.ECX = ctx->registros.ECX;
+    pcb->contexto->registros.EDX = ctx->registros.EDX;
+    pcb->contexto->registros.SI = ctx->registros.SI;
+    pcb->contexto->registros.DI = ctx->registros.DI;
 }
 
 void pasar_a_exit(t_pcb* pcb) {
@@ -330,7 +330,7 @@ void planificador_desalojar_proceso(t_contexto* ctx) {
     if (pcb_desalojado != NULL) {
         actualizar_contexto_en_pcb(pcb_desalojado, ctx);
 
-        log_info(logger, "PID: %d - Desalojado por fin de Quantum", pcb_desalojado->pid);
+        log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
         log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: READY", pcb_desalojado->pid);
         
         pcb_desalojado->estado = READY;

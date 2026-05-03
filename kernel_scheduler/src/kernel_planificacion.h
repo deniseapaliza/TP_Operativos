@@ -10,6 +10,7 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
+#include "kernel_mutex.h"
 #include "kernel_pcb.h"
 #include "kernel_cpu.h"
 #include "utils/conexiones/conexiones.h"

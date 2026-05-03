@@ -35,9 +35,15 @@ typedef enum
     FIN_IO,
     EJECUTAR_PROCESO,
     PETICION_IO_SLEEP,
+    PETICION_IO_STDIN,   // <-- agregar
+    PETICION_IO_STDOUT,  // <-- agregar
+    OP_IO_SLEEP,         // <-- agregar (lo que manda la CPU al KS)
+    OP_IO_STDIN,         // <-- agregar
+    OP_IO_STDOUT,        // <-- agregar
     OP_MUTEX_CREATE,
     OP_MUTEX_LOCK,
     OP_MUTEX_UNLOCK,
+    
     
     //para pedir contexto al kerney memory
     INIT_PROC,
@@ -48,7 +54,8 @@ typedef enum
     PEDIR_CONTEXTO,
     GUARDAR_CONTEXTO
 }op_code;
-
+//OP_IO_SLEEP/STDIN/STDOUT son los códigos que la CPU manda al KS cuando ejecuta una syscall de IO. Son los que el switch de atender_cliente_scheduler recibe.
+//PETICION_IO_SLEEP/STDIN/STDOUT son los códigos que el KS manda al módulo IO para pedirle que ejecute la operación. Son los que el switch del módulo IO recibe.
 typedef struct
 {
 	int size;

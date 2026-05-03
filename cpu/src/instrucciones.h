@@ -22,8 +22,10 @@ tipo_de_codigo_ins obtener_codigo(char* operacion);
 // Función principal que el decode llamará
 void ejecutar_instruccion(t_contexto* ctx, char** tokens);
 
+//------------------ EJECUCION DE INSTRUCCIONES ----------------------------
+
 // Operaciones aritméticas
-void ejecutar_set(t_contexto* ctx, char* registro, int valor);
+void ejecutar_set(t_contexto* ctx, char* registro, int valorPasado);
 void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig);
 void ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig);
 
@@ -33,13 +35,18 @@ void ejecutar_mov_out(t_contexto* ctx, int direccion, char* reg);
 //copy_mem
 
 // Operaciones de flujo
-void ejecutar_jnz(t_contexto* ctx, char* reg, int direccion_pc);
+void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion);
 
 
 //FALTAN LAS SYSCALLS
+void ejecutar_mutex_create(t_contexto* ctx, char* registro);
+void ejecutar_mutex_unlock(t_contexto* ctx, char* registro);
+void ejecutar_mutex_lock(t_contexto* ctx, char* registro);
+void ejecutar_sleep(t_contexto* ctx, char* registro);
 
 
-
-
+//------------------ BUSQUEDA DE REGISTROS ----------------------------
+uint8_t* buscar_registro_8(t_contexto* ctx, char* nombre);
+uint32_t* buscar_registro_32(t_contexto* ctx, char* nombre);
 
 #endif

@@ -39,7 +39,7 @@ typedef struct {
 typedef struct {
     int pid;
     uint32_t PC;
-    t_registros registros; // <--- El "sub-componente"
+    t_registros registros;
 } t_contexto;
 
 

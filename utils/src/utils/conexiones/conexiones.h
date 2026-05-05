@@ -34,12 +34,16 @@ typedef enum
     DEVOLUCION_IO,
     FIN_IO,
     EJECUTAR_PROCESO,
+
+// CODIGOS DE OPERACION DE LA IO
     PETICION_IO_SLEEP,
-    PETICION_IO_STDIN,   // <-- agregar
-    PETICION_IO_STDOUT,  // <-- agregar
-    OP_IO_SLEEP,         // <-- agregar (lo que manda la CPU al KS)
-    OP_IO_STDIN,         // <-- agregar
-    OP_IO_STDOUT,        // <-- agregar
+    PETICION_IO_STDIN,   
+    PETICION_IO_STDOUT,  
+    OP_IO_SLEEP,         
+    OP_IO_STDIN,         
+    OP_IO_STDOUT,        
+
+// CODIGOS DE OPERACION DE MUTEX
     OP_MUTEX_CREATE,
     OP_MUTEX_LOCK,
     OP_MUTEX_UNLOCK,

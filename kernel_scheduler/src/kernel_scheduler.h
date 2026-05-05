@@ -23,10 +23,12 @@ extern pthread_mutex_t mutex_lista_global;
 extern t_queue* cola_new;
 extern t_queue* cola_ready;
 extern t_queue* cola_exit;
+extern t_queue* cola_block;
 
 // --- MUTEX PARA PROTEGER LAS COLAS ---
 extern pthread_mutex_t mutex_cola_new;
 extern pthread_mutex_t mutex_cola_ready;
+extern pthread_mutex_t mutex_cola_block;
 extern pthread_mutex_t mutex_cola_exit;
 extern t_list* lista_mutex;
 extern pthread_mutex_t mutex_lista_mutex;

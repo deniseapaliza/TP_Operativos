@@ -34,12 +34,15 @@ typedef struct {
     t_estado estado;
     t_contexto* contexto;
     uint32_t io_dir_logica;
-    int      io_tamanio;
+    int io_tamanio;
+    int io_op_pendiente;
+
     // para RR
     int tiempo_ejecutado;
+    int quantum_id;
+
     // para IO / bloqueo
     char* recurso_esperando; // mutex o IO
-
 } t_pcb;
 
 t_pcb* crear_pcb(int pid);

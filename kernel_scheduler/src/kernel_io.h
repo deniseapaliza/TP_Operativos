@@ -12,23 +12,23 @@
 #include "utils/protocolos/protocolo.h"
 #include "utils/conexiones/conexiones.h"
  
-extern t_log*    logger;
+extern t_log* logger;
 extern t_config* config;
-extern int       fd_kernel_memory;
+extern int fd_kernel_memory;
  
-extern t_list*          lista_interfaces_io;
-extern pthread_mutex_t  mutex_lista_io;
+extern t_list* lista_interfaces_io;
+extern pthread_mutex_t mutex_lista_io;
  
-extern t_queue*         cola_ready;
-extern pthread_mutex_t  mutex_cola_ready;
-extern sem_t            sem_procesos_ready;
-extern sem_t            sem_cpu_libre;
+extern t_queue* cola_ready;
+extern pthread_mutex_t mutex_cola_ready;
+extern sem_t sem_procesos_ready;
+extern sem_t sem_cpu_libre;
 
 // ─── Handlers de syscall (llamados desde el switch en atender_cliente_scheduler) ───
  
-void handle_io_sleep (int socket);
-void handle_io_stdin (int socket);
-void handle_io_stdout(int socket);
+void handle_io_sleep (int socket_io);
+void handle_io_stdin (int socket_io);
+void handle_io_stdout(int socket_io);
 void handle_io_fin   (int socket, t_io_interfaz* io_conectada);
  
 // ─── Envío de peticiones a los módulos IO ───────────────────────────────────────

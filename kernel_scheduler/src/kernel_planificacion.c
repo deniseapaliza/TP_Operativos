@@ -5,12 +5,14 @@
 uint32_t generador_pid = 0;
 
 extern sem_t sem_cpu_libre;
+sem_t sem_multiprogramacion;
  
 void iniciar_planificador(){
     
     cola_new = queue_create();
     cola_ready = queue_create();
     cola_exit = queue_create();
+    cola_block = queue_create();
 
     // FIX: faltaba inicializar lista global
     lista_procesos_global = list_create();
@@ -21,6 +23,8 @@ void iniciar_planificador(){
     pthread_mutex_init(&mutex_cola_new, NULL);
     pthread_mutex_init(&mutex_cola_ready, NULL);
     pthread_mutex_init(&mutex_cola_exit, NULL);
+    pthread_mutex_init(&mutex_cola_block, NULL);
+
 
     // FIX: inicializar lista de CPUs (antes faltaba → SEGFAULT)
     cpus = list_create();
@@ -41,9 +45,12 @@ void iniciar_planificador(){
     pthread_create(&hilo_planificador, NULL, hilo_planificador_corto_plazo, NULL); 
     pthread_detach(hilo_planificador);
 
+    pthread_t hilo_largo_plazo;
+    pthread_create(&hilo_largo_plazo, NULL, hilo_planificador_largo_plazo, NULL);
+    pthread_detach(hilo_largo_plazo);
+
     log_info(logger, "Planificador inciliazado correctamente.");
 }
-
 
 void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad){
     t_pcb* nuevo_proceso = malloc(sizeof(t_pcb));
@@ -59,22 +66,19 @@ void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad){
     nuevo_proceso->recurso_esperando = NULL;
 
     log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", nuevo_proceso->pid);
-    // 1. Esperar lugar antes de crear estructuras
-    sem_wait(&sem_multiprogramacion);
 
-    // 2. Crear en memoria y agregar a lista global
     solicitar_creacion_en_memoria(nuevo_proceso->pid, path_instrucciones);
 
-    // FIX: faltaba agregarlo a lista global → rompía buscar_pcb
     pthread_mutex_lock(&mutex_lista_global);
     list_add(lista_procesos_global, nuevo_proceso);
     pthread_mutex_unlock(&mutex_lista_global);
 
-    // 3. Pasar a READY directamente (largo plazo sin restricciones)
-    pasar_a_ready(nuevo_proceso);
+    pthread_mutex_lock(&mutex_cola_new);
+    queue_push(cola_new, nuevo_proceso);
+    pthread_mutex_unlock(&mutex_cola_new);
 
+    sem_post(&sem_procesos_new);
 }
-
 
 void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones) {
     t_paquete* paquete = crear_paquete();
@@ -97,7 +101,40 @@ void pasar_a_ready(t_pcb* pcb){
     log_info(logger, "## (%d) Pasa del estado NEW al estado READY", pcb->pid);
     pthread_mutex_unlock(&mutex_cola_ready);
 
+    loguear_cola_ready();
     sem_post(&sem_procesos_ready);
+}
+
+//funcion auxiliar para el list_map
+static uint32_t* extraer_pid(t_pcb* pcb) {
+    uint32_t* pid = malloc(sizeof(uint32_t));
+    *pid = pcb->pid;
+    return pid;
+}
+
+void loguear_cola_ready() {
+    char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
+    
+    pthread_mutex_lock(&mutex_cola_ready);
+    
+    t_list* pids_list = list_map(cola_ready->elements, (void*) extraer_pid);
+    
+    char* pids_string = string_from_format("%s", "[");
+    for(int i = 0; i < list_size(pids_list); i++) {
+        uint32_t* pid = list_get(pids_list, i);
+        string_append_with_format(&pids_string, "%d", *pid);
+        if (i < list_size(pids_list) - 1) {
+            string_append(&pids_string, ", ");
+        }
+    }
+    string_append(&pids_string, "]");
+
+    log_info(logger, "Cola Ready %s: %s", algoritmo, pids_string);
+
+    pthread_mutex_unlock(&mutex_cola_ready);
+
+    list_destroy_and_destroy_elements(pids_list, free);
+    free(pids_string);
 }
 
 void planificar_largo_plazo() {
@@ -130,6 +167,22 @@ void* hilo_planificador_corto_plazo(void* arg) {
     return NULL;
 }
 
+void* hilo_planificador_largo_plazo(void* arg) {
+    while(1) {
+        sem_wait(&sem_procesos_new);
+        sem_wait(&sem_multiprogramacion);
+
+        pthread_mutex_lock(&mutex_cola_new);
+        t_pcb* pcb = queue_pop(cola_new);
+        pthread_mutex_unlock(&mutex_cola_new);
+
+        log_info(logger, "## PID: %d - Sale de estado NEW", pcb->pid);
+
+        pasar_a_ready(pcb);
+    }
+    return NULL;
+}
+
 /*void pasar_a_exec(t_pcb* pcb) {
     pcb->estado = EXEC;
     log_info(logger, "## PID: %d - Estado Anterior: READY - Estado Actual: EXEC", pcb->pid);
@@ -146,6 +199,7 @@ void* hilo_planificador_corto_plazo(void* arg) {
         iniciar_quantum(pcb, cpu_libre->socket);
     }
 }*/
+
 void pasar_a_exec(t_pcb* pcb){
     pcb->estado = EXEC;
     log_info(logger, "## PID: %d - Estado Anterior: READY - Estado Actual: EXEC", pcb->pid);
@@ -187,16 +241,17 @@ void enviar_interrupcion_cpu(int socket_cpu, int motivo_interrupcion) {
 
 void* timer_quantum(void* arg) {
     t_args_quantum* args = (t_args_quantum*) arg;
-    
+    int q_id_inicio = args->pcb->quantum_id;
     int quantum_ms = config_get_int_value(config, "RR_QUANTUM");
     
     usleep(quantum_ms * 1000);
     
-    // verificamos si el proceso sigue ejecutando
-    if (args->pcb->estado == EXEC) {
+    pthread_mutex_lock(&mutex_lista_global);
+    if (args->pcb->estado == EXEC && args->pcb->quantum_id == q_id_inicio) {
         log_info(logger, "## (%d) - Desalojado por fin de quantum", args->pcb->pid);
         enviar_interrupcion_cpu(args->socket_cpu, DESALOJO_RR);
     }
+    pthread_mutex_unlock(&mutex_lista_global);
 
     free(args);
     return NULL;
@@ -206,12 +261,13 @@ void iniciar_quantum(t_pcb* pcb, int socket_cpu) {
     char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
     
     if (strcmp(algoritmo, "RR") == 0) {
-        pthread_t hilo_timer;
+        pcb->quantum_id++;
         
         t_args_quantum* args = malloc(sizeof(t_args_quantum));
         args->pcb = pcb;
         args->socket_cpu = socket_cpu;
         
+        pthread_t hilo_timer;
         pthread_create(&hilo_timer, NULL, timer_quantum, args);
         pthread_detach(hilo_timer); 
     }
@@ -244,7 +300,7 @@ void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu, t_motivo_ex
         default:                     motivo_str = "DESCONOCIDO";break;
     }
 
-    log_info(logger, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->pid);
+    log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: EXIT", pcb->pid);
     log_info(logger, "## (%d) finalizó su ejecución con motivo de %s", pcb->pid, motivo_str); //Respeta los logs
 
     // 5. Pasar a cola EXIT
@@ -272,9 +328,6 @@ t_pcb* buscar_pcb_por_pid(int pid_buscado) {
     return pcb_encontrado;
 }
 
-/*void marcar_cpu_libre(int socket_cpu){
-    sem_post(&sem_cpu_libre);
-}*/
 void marcar_cpu_libre(int socket_cpu){
 
     pthread_mutex_lock(&mutex_cpus); // FIX: proteger lista
@@ -339,9 +392,10 @@ void planificador_desalojar_proceso(t_contexto* ctx) {
         queue_push(cola_ready, pcb_desalojado);
         pthread_mutex_unlock(&mutex_cola_ready);
 
+        loguear_cola_ready();
         sem_post(&sem_procesos_ready);
-        
         sem_post(&sem_cpu_libre);
+
     } else {
         log_error(logger, "Se intentó desalojar un PID %d que no existe en el sistema.", ctx->pid);
     }
@@ -351,7 +405,7 @@ void planificador_desalojar_proceso(t_contexto* ctx) {
 t_list* lista_io_conectados; 
 pthread_mutex_t mutex_lista_io;
 
-/*void planificador_bloquear_proceso(t_contexto* ctx, int tiempo_bloqueo, int socket_cpu) {
+void planificador_bloquear_proceso(t_contexto* ctx, int tiempo_bloqueo, int socket_cpu) {
     t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
     pcb->contexto = ctx;
     
@@ -362,24 +416,24 @@ pthread_mutex_t mutex_lista_io;
     log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb->pid);
 
     
-   t_io_interfaz* io = buscar_interfaz(nombre_interfaz); 
+   t_io_interfaz* io = buscar_interfaz(pcb->recurso_esperando); 
     
     if (io != NULL) {
         t_paquete* paquete = crear_paquete();
-        paquete->codigo_operacion = IO_GEN_SLEEP; // Tu OpCode para I/O
+        paquete->codigo_operacion = OP_IO_SLEEP; // Tu OpCode para I/O
         
         // Empaquetamos PID y Tiempo
         agregar_a_paquete(paquete, &(pcb->pid), sizeof(int));
         agregar_a_paquete(paquete, &tiempo_bloqueo, sizeof(int));
         
-        enviar_paquete(paquete, io->socket);
+        enviar_paquete(paquete, io->socket_cliente);
         eliminar_paquete(paquete);
     } else {
-        log_error(logger, "No se encontró la interfaz %s", nombre_interfaz);
+        log_error(logger, "No se encontró la interfaz %s", pcb->recurso_esperando);
     }
-}*/
+}
 
-/*t_io_interfaz* buscar_interfaz(char* nombre_buscado) {
+t_io_interfaz* buscar_interfaz(char* nombre_buscado) {
     t_io_interfaz* interfaz_encontrada = NULL;
 
     pthread_mutex_lock(&mutex_lista_io);
@@ -392,9 +446,10 @@ pthread_mutex_t mutex_lista_io;
             break;
         }
     }
-}*/
+    return interfaz_encontrada;
+}
 
-/*void planificador_desbloquear_proceso(int pid) {
+void planificador_desbloquear_proceso(int pid) {
     t_pcb* pcb = buscar_pcb_por_pid(pid);
     
     pthread_mutex_lock(&mutex_cola_block);
@@ -410,5 +465,5 @@ pthread_mutex_t mutex_lista_io;
 
     log_info(logger, "PID: %d - Estado Anterior: BLOCK - Estado Actual: READY", pcb->pid);
 
-    sem_post(&sem_procesos_en_ready);
-}*/
+    sem_post(&sem_procesos_ready);
+}

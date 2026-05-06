@@ -17,6 +17,14 @@ typedef enum {
 } t_modulo;
 
 
+typedef enum {
+    MOTIVO_EXIT_SUCCESS,
+    MOTIVO_SEGMENTATION_FAULT,
+    MOTIVO_FIN_DE_QUANTUM,
+    MOTIVO_SYSCALL
+} t_motivo_desalojo;
+
+
 // ========================
 // REGISTROS DE LA CPU
 // ========================

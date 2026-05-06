@@ -19,6 +19,7 @@ pthread_mutex_t mutex_cola_block;
 sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
 sem_t sem_cpu_libre;
+sem_t sem_multiprogramacion;
 
 t_list* lista_interfaces_io;
 t_list* lista_procesos_global;
@@ -36,10 +37,10 @@ int main(int argc, char* argv[]) {
     iniciar_logger();
     iniciar_planificador();
     iniciar_lista_mutexes();
-    /*
-    crear proceso inicial con prioridad máxima
+    
+    //crear proceso inicial con prioridad máxima, CUALQUIER PROBLEMA COMENTAR!
     iniciar_nuevo_proceso(argv[2], 0);
-    */
+    
 
     // 3. Conexiones iniciales 
     conectar_a_kernel_memory(); 
@@ -51,10 +52,6 @@ int main(int argc, char* argv[]) {
     terminar_kernel();
     return EXIT_SUCCESS;
 }
-
-/*void iterator(char* value) {
-	log_info(logger,"%s", value);
-}*/
 
 void* atender_cliente_scheduler(void* arg)
 {
@@ -145,52 +142,6 @@ void* atender_cliente_scheduler(void* arg)
                 t_motivo_exit motivo = (t_motivo_exit) recibir_entero(socket);
                 planificador_finalizar_proceso(ctx, socket, motivo);
                 break;
-            }
-            case DEVOLUCION_IO:{
-                t_contexto* ctx = recibir_contexto(socket);
-                char* nombre_io_solicitada = recibir_string(socket);
-                int tiempo_bloqueo = recibir_entero(socket); 
-
-                t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
-                if(pcb_desalojado == NULL){ // FIX: evitar dereferenciar NULL
-                    log_error(logger, "PCB no encontrado para PID %d", ctx->pid);
-                    destruir_contexto(ctx);
-                    free(nombre_io_solicitada);
-                    break;
-                } 
-                actualizar_contexto_en_pcb(pcb_desalojado, ctx);
-
-                t_io_interfaz* io_destino = buscar_interfaz_por_nombre(nombre_io_solicitada);
-
-                if (io_destino != NULL) {
-                    pcb_desalojado->estado = BLOCK;
-                    pcb_desalojado->tiempo_bloqueo_pendiente = tiempo_bloqueo; // FIX
-                    log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb_desalojado->pid);
-                    log_info(logger, "PID: %d - Bloqueado por: %s", pcb_desalojado->pid, io_destino->nombre);
-
-                    //lo meto en la cola EXCLUSIVA de esa I/O
-                    pthread_mutex_lock(&(io_destino->mutex_cola));
-                    queue_push(io_destino->cola_espera, pcb_desalojado);
-
-                    if (queue_size(io_destino->cola_espera) == 1) {
-                        log_info(logger, "Enviando a I/O %s la petición del PID %d por %d unidades", 
-                        io_destino->nombre, pcb_desalojado->pid, tiempo_bloqueo);
-                     
-                        enviar_io_sleep(io_destino->socket_cliente, pcb_desalojado->pid, tiempo_bloqueo);
-                    }
-                    
-                    pthread_mutex_unlock(&(io_destino->mutex_cola));
-                    sem_post(&sem_cpu_libre);
-                    } 
-                    else {
-                        log_error(logger, "La interfaz '%s' no existe. Abortando proceso %d.", nombre_io_solicitada, pcb_desalojado->pid);
-                        pasar_a_exit(pcb_desalojado);
-                        sem_post(&sem_cpu_libre);
-                        }
-
-                    free(nombre_io_solicitada);
-                    destruir_contexto(ctx);
-                    break;
             }
             case DESALOJO_RR: {
                 t_contexto* ctx = recibir_contexto(socket);
@@ -380,8 +331,6 @@ void enviar_pid_cpu(int socket_cpu, int pid) {
     
     log_info(logger, "## Proceso PID %d enviado a CPU (Socket: %d)", pid, socket_cpu);
 
-    send(fd_cpu, &pid, sizeof(int), 0);
-    log_info(logger, "## Proceso PID %d enviado a CPU", pid);
 }
 
 void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu) {

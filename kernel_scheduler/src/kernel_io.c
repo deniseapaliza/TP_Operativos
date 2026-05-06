@@ -29,8 +29,8 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
     if (!queue_is_empty(io->cola_espera)) {
         t_pcb* siguiente = queue_peek(io->cola_espera);
  
-        switch (siguiente->io_op_pendiente) {
-            
+        switch (siguiente->io_op_pendiente) { // para que esto funcione l pcb tiene que tener el parametro io_op_pendiente 
+                                              // Para que el siguiente proceso tenga la informacion de si se conecta otro IO que tipo de IO es 
             case OP_IO_SLEEP:
                 log_info(logger, "Enviando a I/O %s petición de SLEEP (PID %d)", io->nombre, siguiente->pid);
                 enviar_io_sleep(io->socket_cliente, siguiente->pid, siguiente->tiempo_bloqueo_pendiente);
@@ -100,11 +100,11 @@ void handle_io_sleep(int socket) {
     queue_push(io->cola_espera, pcb);
     int size = queue_size(io->cola_espera);
     pthread_mutex_unlock(&io->mutex_cola);
- 
-    if (size == 1) {
+
+     if (size == 1) {
         despachar_siguiente_en_io(io);
     }
- 
+
     sem_post(&sem_cpu_libre);
     free(nombre_io);
     destruir_contexto(ctx);
@@ -163,9 +163,9 @@ void handle_io_stdout(int socket) {
     char* nombre_io = recibir_string(socket);
     uint32_t dir_logica = (uint32_t)recibir_entero(socket);
     int tamanio = recibir_entero(socket);
- 
+
     log_info(logger, "## (%d) - Solicitó syscall: STDOUT", ctx->pid);
- 
+
     t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
     if (pcb == NULL) {
         log_error(logger, "## (%d) PCB no encontrado", ctx->pid);
@@ -174,7 +174,7 @@ void handle_io_stdout(int socket) {
         return;
     }
     actualizar_contexto_en_pcb(pcb, ctx);
- 
+
     t_io_interfaz* io = buscar_interfaz_por_nombre(nombre_io);
     if (io == NULL) {
         log_error(logger, "## (%d) Interfaz '%s' no encontrada. Finalizando.", pcb->pid, nombre_io);
@@ -184,17 +184,20 @@ void handle_io_stdout(int socket) {
         destruir_contexto(ctx);
         return;
     }
- 
+
     pcb->estado = BLOCK;
     pcb->io_op_pendiente = OP_IO_STDOUT;
     pcb->io_tamanio = tamanio;
     pcb->io_dir_logica = dir_logica;
     log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
- 
+
     pthread_mutex_lock(&io->mutex_cola);
     queue_push(io->cola_espera, pcb);
-    if (queue_size(io->cola_espera) == 1){
+    int size = queue_size(io->cola_espera);
+    pthread_mutex_unlock(&io->mutex_cola);
+
+    if (size == 1) {
         despachar_siguiente_en_io(io);
     }
 

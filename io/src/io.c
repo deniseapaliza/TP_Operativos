@@ -149,10 +149,9 @@ void conectar_a_scheduler(){
     send(fd_scheduler, &mi_identidad, sizeof(t_modulo), 0);
 
     // mandamos el nombre (SLEEP, STDIN, STDOUT) para que el Scheduler sepa qué tipo somos
-    char* tipo = argv[2]; // ← necesitamos pasar esto
-    int len = strlen(tipo) + 1;
+    int len = strlen(tipo_io) + 1;
     send(fd_scheduler, &len, sizeof(int), 0);
-    send(fd_scheduler, tipo, len, 0);
+    send(fd_scheduler, tipo_io, len, 0);
 
 	log_info(logger, "## Conectado a Kernel Scheduler");
 

@@ -5,8 +5,9 @@
 uint32_t generador_pid = 0;
 
 extern sem_t sem_cpu_libre;
-sem_t sem_multiprogramacion;
- 
+extern sem_t sem_multiprogramacion;
+
+
 void iniciar_planificador(){
     
     cola_new = queue_create();
@@ -445,7 +446,9 @@ t_io_interfaz* buscar_interfaz(char* nombre_buscado) {
             interfaz_encontrada = interfaz_actual;
             break;
         }
+        
     }
+    pthread_mutex_unlock(&mutex_lista_io);
     return interfaz_encontrada;
 }
 

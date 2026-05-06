@@ -17,9 +17,12 @@
 #include "utils/protocolos/protocolo.h"
 
 extern int fd_kernel_memory;
-extern sem_t sem_multiprogramacion;
 extern t_log* logger;
 extern t_config* config;
+extern sem_t sem_cpu_libre;
+extern sem_t sem_multiprogramacion;
+
+
 typedef struct {
     t_pcb* pcb;
     int socket_cpu;

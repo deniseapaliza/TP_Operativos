@@ -38,8 +38,9 @@ typedef enum {
     ERROR_SEGMENTACION 
 } tipo_de_accion; 
 
-char* pedir_instruccion_a_memoria(int pid, int pc);
 
+char* pedir_instruccion_a_memoria(int pid, int pc);
+void enviar_contexto_a_memoria (t_contexto* ctx);
 bool check_interrupt();
 
 

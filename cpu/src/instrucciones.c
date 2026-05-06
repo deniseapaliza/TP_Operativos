@@ -124,7 +124,8 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
 void ejecutar_mutex_create(t_contexto* ctx, char* registro) {
     ctx->PC++;
 
-    t_paquete* paquete_create = crear_paquete(OP_MUTEX_CREATE); 
+    t_paquete* paquete_create = crear_paquete(); 
+    paquete_create->codigo_operacion = OP_MUTEX_CREATE;
     agregar_contexto_a_paquete(paquete_create, ctx);
     agregar_string_a_paquete(paquete_create, registro); // tokens[1] es el nombre del mutex
             
@@ -138,6 +139,7 @@ ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
     ctx->PC++; 
             
     t_paquete* paquete_unlock = crear_paquete(OP_MUTEX_UNLOCK);
+    paquete_create->codigo_operacion = OP_MUTEX_UNLOCK;
     agregar_contexto_a_paquete(paquete_unlock, ctx);
     agregar_string_a_paquete(paquete_unlock, registro); 
             
@@ -149,7 +151,8 @@ ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
 void ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
     ctx->PC++; 
             
-    t_paquete* paquete_lock = crear_paquete(OP_MUTEX_LOCK);
+    t_paquete* paquete_lock = crear_paquete();
+    paquete_create->codigo_operacion = OP_MUTEX_LOCK;
     agregar_contexto_a_paquete(paquete_lock, ctx);
     agregar_string_a_paquete(paquete_lock, registro); 
             
@@ -167,6 +170,20 @@ void ejecutar_sleep(t_contexto* ctx, char* registro) {
     // mandamos el tiempo
     send(fd_scheduler, &tiempo_ms, sizeof(int), 0);
 }
+
+
+/*void ejecutar_sleep(t_contexto* ctx, char* registro) {
+    ctx->PC++;
+
+    int tiempo_ms = atoi(registro);
+
+    t_paquete* paquete = crear_paquete(OP_IO_SLEEP);
+    agregar_contexto_a_paquete(paquete, ctx);
+    agregar_int_a_paquete(paquete, tiempo_ms);
+
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+}*/
 
 
 //------------------ BUSQUEDA DE REGISTROS ----------------------------

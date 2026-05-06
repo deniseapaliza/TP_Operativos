@@ -8,8 +8,12 @@ t_pcb* crear_pcb(int pid) {
     pcb->prioridad_actual = 0;
     pcb->estado = NEW;
     pcb->program_counter = 0;
-    pcb ->tiempo_ejecutado = 0;
+    pcb->tiempo_ejecutado = 0;
     pcb->tiempo_bloqueo_pendiente = 0;
+    pcb->io_op_pendiente = -1;
+    pcb->io_tamanio = 0;       
+    pcb->io_dir_logica = 0;    
+    pcb->quantum_id = 0; 
 
     pcb->contexto = NULL; // FIX: evitar basura en puntero
 

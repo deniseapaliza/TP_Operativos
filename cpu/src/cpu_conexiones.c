@@ -1,9 +1,5 @@
 #include "cpu_conexiones.h"
 
-int fd_scheduler;
-int fd_kernel_memory;
-int fd_memory_stick;
-
 
 void conectar_a_scheduler(int id_cpu, t_config* config){
 
@@ -61,7 +57,7 @@ void conectar_a_kernel_memory(int id_cpu, t_config* config){
 	//close(fd_kernel_memory);
 }
 
-void conectar_a_memory_stick(int id_cpu, t_config* config{
+void conectar_a_memory_stick(int id_cpu, t_config* config){
 	char *ip = config_get_string_value(config, "IP_MEMORY_STICK");
 	char *puerto = config_get_string_value(config, "PUERTO_MEMORY_STICK");
 
@@ -87,3 +83,103 @@ void conectar_a_memory_stick(int id_cpu, t_config* config{
 	
 	//close(fd_memory_stick);
 }
+
+
+
+
+
+void finalizar_ejecucion_en_cpu(int pid, t_motivo_desalojo motivo) {
+    t_paquete* paquete = crear_paquete(DESALOJO_PROCESO);
+
+    // Mandamos PID y Motivo
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
+
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
+}
+
+
+
+void solicitar_syscall_al_kernel(int pid, char** tokens) {
+    t_paquete* paquete = crear_paquete(PAUSAR_POR_SYSCALL);
+
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, tokens[0], strlen(tokens[0]) + 1);
+
+    //primer parametro
+    if (tokens[1] != NULL) {
+        agregar_a_paquete(paquete, tokens[1], strlen(tokens[1]) + 1);
+    }
+    
+    //segundo parametro si lo hay
+    if (tokens[2] != NULL) {
+        agregar_a_paquete(paquete, tokens[2], strlen(tokens[2]) + 1);
+    }
+
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
+}
+
+
+
+void enviar_contexto_a_memoria(t_contexto* ctx) {
+	t_paquete* paquete = crear_paquete(NUEVO_CONTEXTO);
+
+	agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+
+	enviar_paquete(paquete, fd_kernel_memory);
+
+	eliminar_paquete(paquete);
+    
+	log_debug(logger, "## PID: %d - Contexto actualizado en Memoria", ctx->pid);
+}
+
+
+
+
+char* pedir_instruccion_a_memoria(int pid, int pc) {
+    // la operacio que se va a hacer
+    op_code operacion = FETCH_INSTRUCCION;
+    send(fd_kernel_memory, &operacion, sizeof(op_code), 0);
+
+    // enviamos los datos como los espera el kernel memory
+    t_fetch_req req;
+    req.pid = pid;
+    req.pc = pc;
+    send(fd_kernel_memory, &req, sizeof(t_fetch_req), 0);
+
+    // se recibe el tamaño de la cadena que devuelve el kernel memory
+    int size_instruccion;
+    recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL);
+
+    // ahora si recibimos el texto de la instruccion
+    char* instruccion = malloc(size_instruccion);
+    recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
+
+    return instruccion;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

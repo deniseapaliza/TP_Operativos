@@ -28,14 +28,18 @@ typedef enum
     INICIAR_ESTRUCTURAS_MEMORIA, 
     OP_LECTURA, 
     OP_ESCRITURA, 
-    DESALOJO_RR, 
+    DESALOJO_RR,
     FIN_PROCESO, 
     DEVOLUCION_EXIT,
     DEVOLUCION_IO,
     FIN_IO,
     EJECUTAR_PROCESO,
 
-// CODIGOS DE OPERACION DE LA IO
+    //codigos que cpu le pasa al scheduler para finalizar / solicitar syscall
+    DESALOJO_PROCESO,
+    PAUSAR_POR_SYSCALL,
+
+    // CODIGOS DE OPERACION DE LA IO
     PETICION_IO_SLEEP,
     PETICION_IO_STDIN,   
     PETICION_IO_STDOUT,  
@@ -43,12 +47,13 @@ typedef enum
     OP_IO_STDIN,         
     OP_IO_STDOUT,        
 
-// CODIGOS DE OPERACION DE MUTEX
+    // CODIGOS DE OPERACION DE MUTEX
     OP_MUTEX_CREATE,
     OP_MUTEX_LOCK,
     OP_MUTEX_UNLOCK,
     
-    
+
+    NUEVO_CONTEXTO,
     //para pedir contexto al kerney memory
     INIT_PROC,
     FETCH_INSTRUCCION,
@@ -57,7 +62,12 @@ typedef enum
     ESCRIBIR_MEMORIA,
     PEDIR_CONTEXTO,
     GUARDAR_CONTEXTO
+
 }op_code;
+
+
+
+
 //OP_IO_SLEEP/STDIN/STDOUT son los códigos que la CPU manda al KS cuando ejecuta una syscall de IO. Son los que el switch de atender_cliente_scheduler recibe.
 //PETICION_IO_SLEEP/STDIN/STDOUT son los códigos que el KS manda al módulo IO para pedirle que ejecute la operación. Son los que el switch del módulo IO recibe.
 typedef struct
@@ -94,7 +104,7 @@ int recibir_operacion(int);
 int crear_conexion(char* ip, char* puerto);
 void enviar_mensaje(char* mensaje, int socket_cliente);
 void crear_buffer(t_paquete* paquete);
-t_paquete* crear_paquete(void);
+t_paquete* crear_paquete(op_code operacion);
 void agregar_a_paquete(t_paquete* paquete, void* valor, int tamanio);
 void enviar_paquete(t_paquete* paquete, int socket_cliente);
 void liberar_conexion(int socket_cliente);

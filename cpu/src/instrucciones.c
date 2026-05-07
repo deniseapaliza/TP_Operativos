@@ -6,6 +6,7 @@ por consigna se asume que los parametros que reciban las instrucciones van a ser
 y los tipos van a matchear con lo que esperen. no se contemplan casos de error.
 */
 
+
 tipo_de_codigo_ins obtener_codigo(char* operacion) {
     if (strcmp(operacion, "NOOP") == 0) return INS_NOOP;
     if (strcmp(operacion, "SET") == 0) return INS_SET;
@@ -16,6 +17,15 @@ tipo_de_codigo_ins obtener_codigo(char* operacion) {
     if (strcmp(operacion, "JNZ") == 0) return INS_JNZ;
     if (strcmp(operacion, "COPY_MEM") == 0) return INS_COPY_MEM;
     if (strcmp(operacion, "EXIT") == 0) return INS_EXIT;
+    if (strcmp (operacion, "MUTEX_CREATE")==0) return INS_INIT_PROC;
+    if (strcmp(operacion, "MUTEX_UNLOCK") == 0) return INS_MUTEX_UNLOCK;
+    if (strcmp(operacion, "STDOUT") == 0) return INS_STDOUT;
+    if (strcmp(operacion, "SLEEP") == 0) return INS_SLEEP;
+    if (strcmp(operacion, "STDIN") == 0) return INS_STDIN;
+    if (strcmp(operacion, "MUTEX_MEM_FREE") == 0) return INS_NOOP;
+    if (strcmp(operacion, "INIT_PROC") == 0) return INS_INIT_PROC;
+    if (strcmp(operacion, "MUTEX_LOCK") == 0) return INS_MUTEX_LOCK;
+    
 }
 
 //------------------ EJECUCION DE INSTRUCCIONES ----------------------------
@@ -34,7 +44,7 @@ void ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
     // si no estaba debe entrar si o si por aca. en ls vonsigna acallara que se llaman con paarametros validos
     uint32_t* reg32 = buscar_registro_32(ctx, nombre_reg);
     if (reg32 != NULL) {
-        uint32 valor = atoi(valorPasado);
+        uint32_t valor = atoi(valorPasado);
         *reg32 = valor;
         log_info(logger, "PID: %d - SET %s = %u", ctx->pid, nombre_reg, *reg32);
         return;
@@ -64,7 +74,7 @@ void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
         log_info(logger, "PID: %d - Ejecutando: SUM - Destino: %s, Origen: %s", ctx->pid, reg_dest, reg_orig);
         return;
     }
-    
+}
     
 //SUB (Registro Destino, Registro Origen): Resta al Registro Destino el Registro Origen
 // y deja el resultado en el Registro Destino.
@@ -82,12 +92,12 @@ void ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
 
     uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_dest);
     uint32_t* reg_dest_de_32 = buscar_registro_32 (ctx, reg_orig);
-    if(reg_orig_de_32g){
+    if(reg_orig_de_32){
         *reg_dest_de_32 -= *reg_orig_de_32;
         log_info(logger, "PID: %d - Ejecutando: SUB - Destino: %s, Origen: %s", ctx->pid, reg_dest, reg_orig);
         return;
     }    
-
+}
 
 //JNZ (Registro, Instrucción): Si el valor del registro es distinto de cero, 
 //actualiza el program counter al número de instrucción pasada por parámetro.
@@ -122,54 +132,54 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
 
 
 void ejecutar_mutex_create(t_contexto* ctx, char* registro) {
-    ctx->PC++;
+    /*ctx->PC++;
 
-    t_paquete* paquete_create = crear_paquete(); 
-    paquete_create->codigo_operacion = OP_MUTEX_CREATE;
+    t_paquete* paquete_create = crear_paquete(OP_MUTEX_CREATE); 
     agregar_contexto_a_paquete(paquete_create, ctx);
     agregar_string_a_paquete(paquete_create, registro); // tokens[1] es el nombre del mutex
             
     enviar_paquete(paquete_create, fd_scheduler);
     eliminar_paquete(paquete_create);
-    return;
+    return;*/
 }
 
 
-ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
-    ctx->PC++; 
+void ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
+    /*ctx->PC++; 
             
-    t_paquete* paquete_unlock = crear_paquete(OP_MUTEX_UNLOCK);
-    paquete_create->codigo_operacion = OP_MUTEX_UNLOCK;
+    t_paquete* paquete_unlock = crear_paquete(OP_MUTEX_UNLOCK);  
     agregar_contexto_a_paquete(paquete_unlock, ctx);
     agregar_string_a_paquete(paquete_unlock, registro); 
             
     enviar_paquete(paquete_unlock, fd_scheduler);
-    eliminar_paquete(paquete_unlock);
+    eliminar_paquete(paquete_unlock);*/
 }
 
 
 void ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
-    ctx->PC++; 
+    /*ctx->PC++; 
             
-    t_paquete* paquete_lock = crear_paquete();
-    paquete_create->codigo_operacion = OP_MUTEX_LOCK;
+    t_paquete* paquete_lock = crear_paquete(OP_MUTEX_LOCK);
     agregar_contexto_a_paquete(paquete_lock, ctx);
     agregar_string_a_paquete(paquete_lock, registro); 
             
     enviar_paquete(paquete_lock, fd_scheduler);
     eliminar_paquete(paquete_lock);
+    */
 }
             
 
 void ejecutar_sleep(t_contexto* ctx, char* registro) {
-    int tiempo_ms = atoi(registro);
+    /*int tiempo_ms = atoi(registro);
     // se le envia que es io sleep
     int motivo = OP_IO_SLEEP;
     send(fd_scheduler, &motivo, sizeof(int), 0);
     
     // mandamos el tiempo
     send(fd_scheduler, &tiempo_ms, sizeof(int), 0);
+    */
 }
+
 
 
 /*void ejecutar_sleep(t_contexto* ctx, char* registro) {
@@ -184,27 +194,4 @@ void ejecutar_sleep(t_contexto* ctx, char* registro) {
     enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
 }*/
-
-
-//------------------ BUSQUEDA DE REGISTROS ----------------------------
-
-uint8_t* buscar_registro_8(t_contexto* ctx, char* nombre) {
-    if (strcmp(nombre, "AX") == 0) return &(ctx->registro.AX);
-    if (strcmp(nombre, "BX") == 0) return &(ctx->registro.BX);
-    if (strcmp(nombre, "CX") == 0) return &(ctx->registro.CX);
-    if (strcmp(nombre, "DX") == 0) return &(ctx->registro.DX);
-    return NULL;
-}
-
-uint32_t* buscar_registro_32(t_contexto* ctx, char* nombre) {
-    if (strcmp(nombre, "EAX") == 0) return &(ctx->registro.EAX);
-    if (strcmp(nombre, "EBX") == 0) return &(ctx->registro.EBX);
-    if (strcmp(nombre, "ECX") == 0) return &(ctx->registro.ECX);
-    if (strcmp(nombre, "EDX") == 0) return &(ctx->registro.EDX);
-    if (strcmp(nombre, "SI") == 0) return &(ctx->registro.SI);
-    if (strcmp(nombre, "DI") == 0) return &(ctx->registro.DI);    
-    return NULL;
-}
-
-
 

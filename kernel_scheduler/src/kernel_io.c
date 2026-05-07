@@ -249,8 +249,7 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
 
 // Envío de peticiones a los módulos IO
 void enviar_io_sleep(int socket_io, int pid, int tiempo_ms) {
-    t_paquete* p = crear_paquete();
-    p->codigo_operacion = PETICION_IO_SLEEP;
+    t_paquete* p = crear_paquete(PETICION_IO_SLEEP);
     agregar_a_paquete(p, &pid,       sizeof(int));
     agregar_a_paquete(p, &tiempo_ms, sizeof(int));
     enviar_paquete(p, socket_io);
@@ -258,8 +257,7 @@ void enviar_io_sleep(int socket_io, int pid, int tiempo_ms) {
 }
  
 void enviar_io_stdin(int socket_io, int pid, int tamanio) {
-    t_paquete* p = crear_paquete();
-    p->codigo_operacion = PETICION_IO_STDIN;
+    t_paquete* p = crear_paquete(PETICION_IO_STDIN);
     agregar_a_paquete(p, &pid,     sizeof(int));
     agregar_a_paquete(p, &tamanio, sizeof(int));
     enviar_paquete(p, socket_io);
@@ -267,8 +265,7 @@ void enviar_io_stdin(int socket_io, int pid, int tamanio) {
 }
  
 void enviar_io_stdout(int socket_io, int pid, void* buffer, int tamanio) {
-    t_paquete* p = crear_paquete();
-    p->codigo_operacion = PETICION_IO_STDOUT;
+    t_paquete* p = crear_paquete(PETICION_IO_STDOUT);
     agregar_a_paquete(p, &pid,     sizeof(int));
     agregar_a_paquete(p, &tamanio, sizeof(int));
     agregar_a_paquete(p, buffer,   tamanio);
@@ -279,8 +276,7 @@ void enviar_io_stdout(int socket_io, int pid, void* buffer, int tamanio) {
 // Comunicación con Kernel Memory
 
 void* solicitar_lectura_kernel_memory(int pid, uint32_t dir_logica, int tamanio) {
-    t_paquete* p = crear_paquete();
-    p->codigo_operacion = LEER_MEMORIA;
+    t_paquete* p = crear_paquete(LEER_MEMORIA);
     agregar_a_paquete(p, &pid,        sizeof(int));
     agregar_a_paquete(p, &dir_logica, sizeof(uint32_t));
     agregar_a_paquete(p, &tamanio,    sizeof(int));
@@ -293,8 +289,7 @@ void* solicitar_lectura_kernel_memory(int pid, uint32_t dir_logica, int tamanio)
 }
  
 void solicitar_escritura_kernel_memory(int pid, uint32_t dir_logica, void* datos, int tamanio) {
-    t_paquete* p = crear_paquete();
-    p->codigo_operacion = ESCRIBIR_MEMORIA;
+    t_paquete* p = crear_paquete(ESCRIBIR_MEMORIA);
     agregar_a_paquete(p, &pid,        sizeof(int));
     agregar_a_paquete(p, &dir_logica, sizeof(uint32_t));
     agregar_a_paquete(p, &tamanio,    sizeof(int));

@@ -1,7 +1,4 @@
 #include "cpu.h"
-#include "cpu_ciclo_de_instruccion.c"
-#include "cpu_procesos.c"
-#include "cpu_conexiones.c"
 
 
 int main(int argc, char* argv[]) {

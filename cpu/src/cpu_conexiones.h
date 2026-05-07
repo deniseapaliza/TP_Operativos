@@ -1,10 +1,19 @@
 #ifndef CPU_CONEXIONES_H
 #define CPU_CONEXIONES_H
+
+
 #include "instrucciones.h"
+#include "cpu_utils.h"
 
 void conectar_a_scheduler(int id_cpu, t_config* config);
 void conectar_a_kernel_memory(int id_cpu, t_config* config);
 void conectar_a_memory_stick(int id_cpu, t_config* config);
+
+char* pedir_instruccion_a_memoria(int pid, int pc);
+void solicitar_syscall_al_kernel(int pid, char** tokens);
+void finalizar_ejecucion_en_cpu(int pid, t_motivo_desalojo motivo);
+void enviar_contexto_a_memoria(t_contexto* ctx);
+
 
 #endif
 

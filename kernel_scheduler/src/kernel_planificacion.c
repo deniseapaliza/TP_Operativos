@@ -82,9 +82,8 @@ void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad){
 }
 
 void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones) {
-    t_paquete* paquete = crear_paquete();
-    paquete->codigo_operacion = INICIAR_ESTRUCTURAS_MEMORIA;
-    
+    t_paquete* paquete = crear_paquete(INICIAR_ESTRUCTURAS_MEMORIA);
+   
     agregar_a_paquete(paquete, &pid, sizeof(uint32_t));
 
     int tamanio_path = strlen(path_instrucciones) + 1;
@@ -420,9 +419,8 @@ void planificador_bloquear_proceso(t_contexto* ctx, int tiempo_bloqueo, int sock
    t_io_interfaz* io = buscar_interfaz(pcb->recurso_esperando); 
     
     if (io != NULL) {
-        t_paquete* paquete = crear_paquete();
-        paquete->codigo_operacion = OP_IO_SLEEP; // Tu OpCode para I/O
-        
+        t_paquete* paquete = crear_paquete(OP_IO_SLEEP);
+
         // Empaquetamos PID y Tiempo
         agregar_a_paquete(paquete, &(pcb->pid), sizeof(int));
         agregar_a_paquete(paquete, &tiempo_bloqueo, sizeof(int));

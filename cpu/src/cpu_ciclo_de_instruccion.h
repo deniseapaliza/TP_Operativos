@@ -2,15 +2,17 @@
 #define CPU_CICLO_DE_INSTRUCCION_H_
 
 #include "utils/protocolos/protocolo.h"
-#include "instrucciones.c"
 #include "instrucciones.h"
+#include "cpu_conexiones.h"
+#include "cpu_utils.h"
+
 
 
 extern int fd_scheduler;     
 extern int fd_kernel_memory; 
 extern t_log* logger;
 
-typedef enum {
+/*typedef enum {
     INS_NOOP,
     INS_SET,
     INS_MOV_IN,
@@ -29,18 +31,17 @@ typedef enum {
     INS_INIT_PROC,
     INS_MUTEX_LOCK,
     INS_SLEEP
-} tipo_de_codigo_ins;
+} tipo_de_codigo_ins;*/
 
 typedef enum {
     CONTINUAR_EJECUCION,
-    PAUSAR_POR_SYSCALL,
+    LLEGADA_DE_SYSCALL,
     FINALIZAR_PROCESO,
     ERROR_SEGMENTACION 
 } tipo_de_accion; 
 
-
-char* pedir_instruccion_a_memoria(int pid, int pc);
-void enviar_contexto_a_memoria (t_contexto* ctx);
+tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens);
+void ejecutar_ciclo_instruccion(t_contexto* ctx);
 bool check_interrupt();
 
 

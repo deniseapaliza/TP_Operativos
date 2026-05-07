@@ -21,7 +21,7 @@ typedef enum {
     MOTIVO_EXIT_SUCCESS,
     MOTIVO_SEGMENTATION_FAULT,
     MOTIVO_FIN_DE_QUANTUM,
-    MOTIVO_SYSCALL
+    //MOTIVO_SYSCALL
 } t_motivo_desalojo;
 
 

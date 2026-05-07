@@ -1,0 +1,67 @@
+#ifndef CPU_UTILS_H
+#define CPU_UTILS_H
+
+#include <pthread.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <stdio.h>
+#include <string.h>
+
+#include <errno.h>
+#include <netdb.h>
+#include <sys/types.h>
+#include <sys/socket.h>
+#include <arpa/inet.h>
+
+#include<assert.h>
+
+#include <commons/log.h>
+#include <commons/config.h>
+#include <commons/collections/list.h>
+#include <commons/string.h>
+
+#include "utils/conexiones/conexiones.h"
+#include "utils/protocolos/protocolo.h"
+
+extern int fd_scheduler;
+extern int fd_kernel_memory;
+extern int fd_memory_stick;
+extern t_log* logger;
+
+
+typedef enum {
+    INS_NOOP,
+    INS_SET,
+    INS_MOV_IN,
+    INS_MOV_OUT,
+    INS_SUM,
+    INS_SUB,
+    INS_JNZ,
+    INS_COPY_MEM,
+    INS_EXIT,
+    INS_MUTEX_CREATE,
+    INS_MUTEX_UNLOCK,
+    INS_MEM_ALLOC,
+    INS_STDOUT,
+    INS_STDIN,
+    INS_MEM_FREE,
+    INS_INIT_PROC,
+    INS_MUTEX_LOCK,
+    INS_SLEEP
+} tipo_de_codigo_ins;
+
+
+
+//------------------ BUSQUEDA DE REGISTROS ----------------------------
+uint8_t* buscar_registro_8(t_contexto* ctx, char* nombre);
+uint32_t* buscar_registro_32(t_contexto* ctx, char* nombre);
+
+
+#endif
+
+
+
+
+
+
+

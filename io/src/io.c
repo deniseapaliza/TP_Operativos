@@ -55,8 +55,7 @@ int main(int argc, char* argv[]) {
                 usleep(tiempo_ms * 1000); // es como un sleep pero multiplicado por 1000 te cuenta en milisegundos
                 
                 // avisamos que terminamos mandando el pid para que el scheduler sepa qué proceso desbloquear
-                t_paquete* respuesta = crear_paquete();
-                respuesta->codigo_operacion = FIN_IO;
+                t_paquete* respuesta = crear_paquete(FIN_IO);
                 agregar_a_paquete(respuesta, &pid, sizeof(int));
                 enviar_paquete(respuesta, fd_scheduler);
                 eliminar_paquete(respuesta);
@@ -84,8 +83,7 @@ int main(int argc, char* argv[]) {
                 
                 // mandamos lo leido al scheduler para que lo escriba en memoria
                 // incluimos el pid para que el scheduler sepa a qué proceso corresponde
-                t_paquete* respuesta = crear_paquete();
-                respuesta->codigo_operacion = FIN_IO;
+                t_paquete* respuesta = crear_paquete(FIN_IO);
                 agregar_a_paquete(respuesta, &pid, sizeof(int));
                 agregar_a_paquete(respuesta, buffer, cantidad);
                 enviar_paquete(respuesta, fd_scheduler);
@@ -107,8 +105,7 @@ int main(int argc, char* argv[]) {
                 printf("%s\n", contenido);  // lo imprimimos por pantalla
                 
                 // avisamos al scheduler que terminamos de imprimir
-                t_paquete* respuesta = crear_paquete();
-                respuesta->codigo_operacion = FIN_IO;
+                t_paquete* respuesta = crear_paquete(FIN_IO);
                 agregar_a_paquete(respuesta, &pid, sizeof(int));
                 enviar_paquete(respuesta, fd_scheduler);
                 eliminar_paquete(respuesta);

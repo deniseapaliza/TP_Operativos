@@ -30,7 +30,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 case FINALIZAR_PROCESO:
                     log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
-                    finalizar_ejecucion_en_cpu(ctx->pid, MOTIVO_EXIT_SUCCESS),
+                    finalizar_ejecucion_en_cpu(ctx->pid, MOTIVO_EXIT_SUCCESS);
                     proceso_terminado = true;
                     break;
 
@@ -87,7 +87,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             break;
 
         case INS_SUM:
-            ejecutar_sum(ctx, tokens[2], tokens[1]); //VER PARAMETROS
+            ejecutar_sum(ctx, tokens[1], tokens[2]); //VER PARAMETROS
             return CONTINUAR_EJECUCION;
             break;
 

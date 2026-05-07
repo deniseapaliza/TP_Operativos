@@ -38,12 +38,13 @@ int main(int argc, char* argv[]) {
     iniciar_planificador();
     iniciar_lista_mutexes();
     
-    //crear proceso inicial con prioridad máxima, CUALQUIER PROBLEMA COMENTAR!
-    iniciar_nuevo_proceso(argv[2], 0);
-    
 
     // 3. Conexiones iniciales 
     conectar_a_kernel_memory(); 
+
+     //crear proceso inicial con prioridad máxima, CUALQUIER PROBLEMA COMENTAR!
+    iniciar_nuevo_proceso(argv[2], 0);
+    
 
     // 4. Puesta en marcha del servidor
     ejecutar_servidor_kernel(); 

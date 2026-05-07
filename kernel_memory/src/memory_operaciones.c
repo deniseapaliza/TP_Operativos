@@ -4,15 +4,18 @@
 /* manejar_operacion                                                    */
 /* ------------------------------------------------------------------ */
 void manejar_operacion(int socket, op_code op) {
+ 
+    log_info(logger, "Memoria recibió código de operación: %d", op);
+
     switch (op) {
-        case INIT_PROC:
+        case INICIAR_ESTRUCTURAS_MEMORIA:
             op_init(socket);
-            break;
-        case FETCH_INSTRUCCION:
-            op_fetch(socket);
             break;
         case PEDIR_CONTEXTO:
             op_pedir_contexto(socket);
+            break;
+        case FETCH_INSTRUCCION:
+            op_fetch(socket);
             break;
         case GUARDAR_CONTEXTO:
             op_guardar_contexto(socket);
@@ -31,6 +34,26 @@ void manejar_operacion(int socket, op_code op) {
             break;
     }
 }
+
+void op_init(int socket){
+    
+    t_list* valores = recibir_paquete(socket);
+
+    //este es el orden en el que kernel pone los datos
+    int* pid_ptr = list_get(valores, 0);
+    char* path   = list_get(valores, 1);
+
+    int pid = *pid_ptr;
+
+    log_info(logger, "## Memoria: Inicializando PID %d con path %s", pid, path);
+
+    iniciar_proceso(pid, path);
+
+    
+    list_destroy_and_destroy_elements(valores, free);
+}
+
+/*
 void op_init(int socket){
     int pid,len;
     recv(socket,&pid,sizeof(int),MSG_WAITALL);
@@ -42,6 +65,7 @@ void op_init(int socket){
     iniciar_proceso(pid,path);
     free(path);
 }
+*/
 
 void op_fetch(int socket){
     // esta es la estructura donde vamos a recibir el pid y el pc
@@ -52,6 +76,8 @@ void op_fetch(int socket){
         log_error(logger, "Error fetch");
         return; 
     }
+
+    log_info(logger, "DEBUG: Recibí pedido de FETCH. PID: %d, PC: %d", req.pid, req.pc);
 
     // buscamos la instruccion de la lista de procesos
     char* instr = obtener_instruccion(req.pid,req.pc);

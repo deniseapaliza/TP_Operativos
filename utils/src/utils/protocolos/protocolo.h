@@ -43,11 +43,18 @@ typedef struct {
 
 //definición de un protocolo de comunicación
 //debe ser enviada por la CPU mediante un socket cuando necesita realizar la etapa de FETCH
+/*
 typedef struct {
     int pid;
     int pc;
 } t_fetch_req;
+*/
 
+// En el .h que comparten o en ambos módulos
+typedef struct {
+    uint32_t pid;
+    uint32_t pc;
+} __attribute__((packed)) t_fetch_req;
 
 
 

@@ -23,9 +23,7 @@
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
-extern int fd_scheduler;
-extern int fd_kernel_memory;
-extern int fd_memory_stick;
+
 extern t_log* logger;
 
 

@@ -2,6 +2,10 @@
 #include "conexiones.h"
 
 extern t_log* logger; // arreglo del problema logger, figuraba indefinido  
+int fd_scheduler;
+int fd_kernel_memory;
+int fd_memory_stick;
+int fd_cpu;
 
 int recibir_entero(int socket) {
     int valor;

@@ -3,8 +3,8 @@
 t_log* logger;
 t_config* config;
 
-int fd_cpu;
-int fd_kernel_memory;
+extern int fd_cpu;
+extern int fd_kernel_memory;
 
 t_queue* cola_new;
 t_queue* cola_ready;

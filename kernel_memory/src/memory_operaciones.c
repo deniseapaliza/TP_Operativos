@@ -72,6 +72,7 @@ void op_fetch(int socket){
 void op_pedir_contexto(int socket) {
     int pid;
     recv(socket, &pid, sizeof(int), MSG_WAITALL);
+    log_info(logger, "Memoria recibió pedido de contexto para PID: %d", pid);
  
     pthread_mutex_lock(&mutex_procesos);
     t_proceso_memoria* p = buscar_proceso(pid);

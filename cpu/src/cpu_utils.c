@@ -1,8 +1,6 @@
 #include "cpu_utils.h"
 
-int fd_scheduler;
-int fd_kernel_memory;
-int fd_memory_stick;
+
 t_log* logger;
 
 //------------------ BUSQUEDA DE REGISTROS ----------------------------

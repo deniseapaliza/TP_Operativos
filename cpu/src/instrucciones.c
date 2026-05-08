@@ -55,7 +55,7 @@ void ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
 
 // SUM (Registro Destino, Registro Origen): Suma al Registro Destino el Registro Origen y
 // deja el resultado en el Registro Destino.  AX=1    BX= 2   ->   BX=3
-void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
+void ejecutar_sum(t_contexto* ctx, char* reg_orig, char* reg_dest) {
     
     //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
     //a continuacion en el condicional
@@ -78,7 +78,7 @@ void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     
 //SUB (Registro Destino, Registro Origen): Resta al Registro Destino el Registro Origen
 // y deja el resultado en el Registro Destino.
-void ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
+void ejecutar_sub(t_contexto* ctx, char* reg_orig, char* reg_dest) {
     
     //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
     //a continuacion en el condicional

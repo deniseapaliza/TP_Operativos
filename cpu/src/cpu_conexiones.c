@@ -122,7 +122,7 @@ void solicitar_syscall_al_kernel(int pid, char** tokens) {
         agregar_a_paquete(paquete, tokens[2], strlen(tokens[2]) + 1);
     }
 
-    enviar_paquete(paquete, fd_kernel_memory);
+    enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
 }
 
@@ -184,6 +184,20 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
     return instruccion;
 }
 
+ t_contexto pedir_contexto_a_memoria(int pid) {
+            int cod_pedir = PEDIR_CONTEXTO; 
+            send(fd_kernel_memory, &cod_pedir, sizeof(int), 0);
+            send(fd_kernel_memory, &pid, sizeof(int), 0);
+
+            t_contexto contexto_recibido; // Variable local para recibir
+    
+            // Recibimos los bytes y los volcamos en la variable local
+    recv(fd_kernel_memory, &contexto_recibido, sizeof(t_contexto), MSG_WAITALL);
+    
+    log_info(logger, "## PID: %d - Contexto recibido. PC inicial: %d", pid, contexto_recibido.PC);
+    
+    return contexto_recibido; // <--- IMPORTANTE: Devolver la copia
+}
 
 
 

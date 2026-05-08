@@ -5,6 +5,7 @@
 #include "instrucciones.h"
 #include "cpu_ciclo_de_instruccion.h"
 #include "cpu_utils.h"
+#include "cpu_conexiones.h"
 
 
 extern int fd_scheduler;

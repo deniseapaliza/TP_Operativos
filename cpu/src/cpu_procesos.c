@@ -19,14 +19,8 @@ void procesar(t_log* logger) {
         }
         log_info(logger, "## RECIBÍ PID: %d. Le pido contexto a Memoria.", pid);
         // le pedimos el contexto al kernel memory si recibe el pid
-        int cod_pedir = PEDIR_CONTEXTO; 
-        send(fd_kernel_memory, &cod_pedir, sizeof(int), 0);
-        send(fd_kernel_memory, &pid, sizeof(int), 0);
-
-        // recibimos el contexto
-        t_contexto ctx;
-        recv(fd_kernel_memory, &ctx, sizeof(t_contexto), MSG_WAITALL);
-        log_info(logger, "## PID: %d - Contexto recibido. PC inicial: %d", pid, ctx.PC);
+        
+        t_contexto ctx = pedir_contexto_a_memoria(pid);
 
         // Aquí adentro ocurre el FETCH-DECODE-EXECUTE
         // Esta función va a seguir corriendo hasta que llegue una interrupción

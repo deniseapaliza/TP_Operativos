@@ -163,7 +163,7 @@ void op_fetch(int socket){
 
 
 char* pedir_instruccion_a_memoria(int pid, int pc) {
-    // la operacio que se va a hacer
+    // la operacion que se va a hacer
     op_code operacion = FETCH_INSTRUCCION;
     send(fd_kernel_memory, &operacion, sizeof(op_code), 0);
 
@@ -171,18 +171,20 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
     t_fetch_req req;
     req.pid = pid;
     req.pc = pc;
-    send(fd_kernel_memory, &req, sizeof(t_fetch_req), 0);
+    send(fd_kernel_memory, &req, sizeof(int), 0);
 
     // se recibe el tamaño de la cadena que devuelve el kernel memory
     int size_instruccion;
     recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL);
-
+    log_info(logger, "El tamaño que recibí es %d", size_instruccion);
     // ahora si recibimos el texto de la instruccion
     char* instruccion = malloc(size_instruccion);
     recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
 
     return instruccion;
 }
+
+
 
  t_contexto pedir_contexto_a_memoria(int pid) {
             int cod_pedir = PEDIR_CONTEXTO; 

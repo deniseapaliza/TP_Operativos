@@ -72,7 +72,7 @@ void op_fetch(int socket){
     t_fetch_req req;
 
     // recibimos los bytes del socket
-    if (recv(socket, &req, sizeof(t_fetch_req), MSG_WAITALL) <= 0) {
+    if (recv(socket, &req, sizeof(int), MSG_WAITALL) <= 0) {
         log_error(logger, "Error fetch");
         return; 
     }

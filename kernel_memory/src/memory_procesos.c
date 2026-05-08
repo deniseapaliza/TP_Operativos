@@ -44,6 +44,7 @@ void iniciar_proceso(int pid, char* path_relativo) {
         p->instrucciones[p->cantidad_instrucciones] = strdup(line);
         p->cantidad_instrucciones++;
     }
+    log_info(logger, "Cantidad de instrucciones: %d ", p->cantidad_instrucciones);
 
     fclose(f);
     free(full_path);

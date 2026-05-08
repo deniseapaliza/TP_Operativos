@@ -127,9 +127,9 @@ void solicitar_syscall_al_kernel(int pid, char** tokens) {
 }
 
 
-
+//revisar
 void enviar_contexto_a_memoria(t_contexto* ctx) {
-	t_paquete* paquete = crear_paquete(NUEVO_CONTEXTO);
+	t_paquete* paquete = crear_paquete(GUARDAR_CONTEXTO);
 
 	agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
 
@@ -162,7 +162,7 @@ void op_fetch(int socket){
 */
 
 
-char* pedir_instruccion_a_memoria(int pid, int pc) {
+/*char* pedir_instruccion_a_memoria(int pid, int pc) {
     // la operacion que se va a hacer
     op_code operacion = FETCH_INSTRUCCION;
     send(fd_kernel_memory, &operacion, sizeof(op_code), 0);
@@ -171,22 +171,40 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
     t_fetch_req req;
     req.pid = pid;
     req.pc = pc;
-    send(fd_kernel_memory, &req, sizeof(int), 0);
+    send(fd_kernel_memory, &req, sizeof(t_fetch_req), 0);
 
     // se recibe el tamaño de la cadena que devuelve el kernel memory
     int size_instruccion;
     recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL);
     log_info(logger, "El tamaño que recibí es %d", size_instruccion);
     // ahora si recibimos el texto de la instruccion
-    char* instruccion = malloc(size_instruccion);
+    char* instruccion = malloc(size_instruccion + 1);
     recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
+    instruccion[size_instruccion] = '\0';
+
+    return instruccion;
+}*/
+char* pedir_instruccion_a_memoria(int pid, int pc) {
+    t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pc, sizeof(int));
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
+
+    int size_instruccion;
+    recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL);
+    log_info(logger, "El tamaño que recibí es %d", size_instruccion);
+
+    char* instruccion = malloc(size_instruccion + 1);
+    recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
+    instruccion[size_instruccion] = '\0';
 
     return instruccion;
 }
 
 
-
- t_contexto pedir_contexto_a_memoria(int pid) {
+//TIENE QUE RECIBIR PAQUETE 
+ /*t_contexto pedir_contexto_a_memoria(int pid) {
             int cod_pedir = PEDIR_CONTEXTO; 
             send(fd_kernel_memory, &cod_pedir, sizeof(int), 0);
             send(fd_kernel_memory, &pid, sizeof(int), 0);
@@ -199,6 +217,24 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
     log_info(logger, "## PID: %d - Contexto recibido. PC inicial: %d", pid, contexto_recibido.PC);
     
     return contexto_recibido; // <--- IMPORTANTE: Devolver la copia
+}*/
+
+//Algo asi, VERIFICAR
+t_contexto pedir_contexto_a_memoria(int pid) {
+    t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
+
+    t_contexto* ctx = recibir_contexto(fd_kernel_memory);
+    t_contexto contexto_recibido = *ctx;
+    free(ctx);
+    //t_contexto contexto_recibido;
+    //recv(fd_kernel_memory, &contexto_recibido, sizeof(t_contexto), MSG_WAITALL);
+
+    log_info(logger, "## PID: %d - Contexto recibido. PC inicial: %d", pid, contexto_recibido.PC);
+
+    return contexto_recibido;
 }
 
 

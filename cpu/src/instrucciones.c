@@ -17,7 +17,7 @@ tipo_de_codigo_ins obtener_codigo(char* operacion) {
     if (strcmp(operacion, "JNZ") == 0) return INS_JNZ;
     if (strcmp(operacion, "COPY_MEM") == 0) return INS_COPY_MEM;
     if (strcmp(operacion, "EXIT") == 0) return INS_EXIT;
-    if (strcmp (operacion, "MUTEX_CREATE")==0) return INS_INIT_PROC;
+    if (strcmp (operacion, "MUTEX_CREATE")==0) return INS_MUTEX_CREATE;
     if (strcmp(operacion, "MUTEX_UNLOCK") == 0) return INS_MUTEX_UNLOCK;
     if (strcmp(operacion, "STDOUT") == 0) return INS_STDOUT;
     if (strcmp(operacion, "SLEEP") == 0) return INS_SLEEP;
@@ -29,6 +29,8 @@ tipo_de_codigo_ins obtener_codigo(char* operacion) {
 }
 
 //------------------ EJECUCION DE INSTRUCCIONES ----------------------------
+
+
 
 //SET (Registro, Valor): Asigna al registro el valor pasado como parámetro.
 void ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
@@ -70,7 +72,7 @@ void ejecutar_sum(t_contexto* ctx, char* reg_orig, char* reg_dest) {
     uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_orig);
     uint32_t* reg_dest_de_32 = buscar_registro_32 (ctx, reg_dest);
     if(reg_orig_de_32 != NULL && reg_dest_de_32 != NULL){
-        *reg_orig_de_32 += *reg_dest_de_32;
+        *reg_dest_de_32 += *reg_orig_de_32;
         log_info(logger, "PID: %d - Ejecutando: SUM - Destino: %s, Origen: %s", ctx->pid, reg_dest, reg_orig);
         return;
     }
@@ -110,7 +112,7 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
     uint8_t* reg_de_8 = buscar_registro_8 (ctx, registro);
     if(reg_de_8 != NULL) {
         if(*reg_de_8 !=0) {
-            ctx->PC = nuevo_PC;
+            //ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1. (solucion momentanea)
             log_info(logger, "PID: %d - JNZ: Salto a %d (Reg %s era %d)", ctx->pid, nuevo_PC, registro, *reg_de_8);
             return;
         }
@@ -119,7 +121,7 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
     uint32_t* reg_de_32 = buscar_registro_32 (ctx, registro);
     if(reg_de_32 != NULL) {
         if(*reg_de_32 !=0) {
-            ctx->PC = nuevo_PC;
+            //ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1.
             log_info(logger, "PID: %d - JNZ: Salto a %d (Reg %s era %d)", ctx->pid, nuevo_PC, registro, *reg_de_32);
             return;
         }

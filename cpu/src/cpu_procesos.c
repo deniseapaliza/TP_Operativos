@@ -22,17 +22,19 @@ void procesar(t_log* logger) {
         
         t_contexto ctx = pedir_contexto_a_memoria(pid);
 
-        // Aquí adentro ocurre el FETCH-DECODE-EXECUTE
+        
+    
         // Esta función va a seguir corriendo hasta que llegue una interrupción
-        ejecutar_ciclo_instruccion(&ctx);
         log_info(logger, "## PID: %d - Proceso recibido, PC: %d", ctx.pid, ctx.PC);
 
+        
+        // Aquí adentro ocurre el FETCH-DECODE-EXECUTE
+        ejecutar_ciclo_instruccion(&ctx);
         // guardamos el contexto actualizado antes de liberar la CPU, cuando termina guardamos los cambios
-        int cod_guardar = GUARDAR_CONTEXTO;
-        send(fd_kernel_memory, &cod_guardar, sizeof(int), 0);
-        send(fd_kernel_memory, &ctx, sizeof(t_contexto), 0);
-
-
+        //int cod_guardar = GUARDAR_CONTEXTO;
+        //send(fd_kernel_memory, &cod_guardar, sizeof(int), 0);
+        //send(fd_kernel_memory, &ctx, sizeof(t_contexto), 0);
+        
         log_info(logger, "## CPU libre. Esperando próximo proceso.");
  
     }

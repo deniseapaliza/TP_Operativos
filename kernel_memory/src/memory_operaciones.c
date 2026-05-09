@@ -1,7 +1,7 @@
 #include "memory_operaciones.h"
  
 /* ------------------------------------------------------------------ */
-/* manejar_operacion                                                    */
+/* manejar_operacion                                                  */
 /* ------------------------------------------------------------------ */
 void manejar_operacion(int socket, op_code op) {
  
@@ -12,7 +12,7 @@ void manejar_operacion(int socket, op_code op) {
             op_init(socket);
             break;
         case PEDIR_CONTEXTO:
-            op_pedir_contexto(socket);
+            op_enviar_contexto(socket);
             break;
         case FETCH_INSTRUCCION:
             op_fetch(socket);
@@ -52,97 +52,70 @@ void op_init(int socket){
     
     list_destroy_and_destroy_elements(valores, free);
 }
-
 /*
-void op_init(int socket){
-    int pid,len;
-    recv(socket,&pid,sizeof(int),MSG_WAITALL);
-    recv(socket,&len,sizeof(int),MSG_WAITALL);
+void op_fetch(int socket) {
+    t_list* args = recibir_paquete(socket);
+    int pid = *(int*)list_get(args, 0);
+    int pc  = *(int*)list_get(args, 1);
+    list_destroy_and_destroy_elements(args, free);
 
-    char* path = malloc(len);
-    recv(socket,path,len,MSG_WAITALL);
-
-    iniciar_proceso(pid,path);
-    free(path);
-}
-*/
-
-/*void op_fetch(int socket){
-    // esta es la estructura donde vamos a recibir el pid y el pc
-    t_fetch_req req;
-
-    // recibimos los bytes del socket
-    if (recv(socket, &req, sizeof(t_fetch_req), MSG_WAITALL) <= 0) {
-        log_error(logger, "Error fetch");
-        return; 
+    char* instr = obtener_instruccion(pid, pc);
+    
+    if (instr == NULL) {
+        int error_size = 0;
+        send(socket, &error_size, sizeof(int), 0);
+        return;
     }
 
-    log_info(logger, "DEBUG: Recibí pedido de FETCH. PID: %d, PC: %d", req.pid, req.pc);
-
-    // buscamos la instruccion de la lista de procesos
-    char* instr = obtener_instruccion(req.pid,req.pc);
-
-    log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s",req.pid, req.pc, instr);
-
-    // calculamos el tamaño. el +1 porque contamos el centinela
-    int size = strlen(instr)+1;
-
-    // mandamos el tamaño paa que cpu sepa cuantoreservar
-    send(socket, &size, sizeof(int), 0);
-    // le madnamos el string de la isntruccicon
+    int size = strlen(instr) + 1; // Incluimos el \0
+    // Enviar el tamaño primero
+    if (send(socket, &size, sizeof(int), 0) <= 0) {
+        log_error(logger, "Error enviando tamaño de instrucción");
+    }
+    // Enviar la cadena después
     send(socket, instr, size, 0);
 
     free(instr);
 }
 
-void op_pedir_contexto(int socket) {
-    int pid;
-    recv(socket, &pid, sizeof(int), MSG_WAITALL);
-    log_info(logger, "Memoria recibió pedido de contexto para PID: %d", pid);
- 
-    pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria* p = buscar_proceso(pid);
- 
-    if (p == NULL) {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger, "Error: PID %d no encontrado al pedir contexto", pid);
-        return;
-    }
- 
-    t_contexto copia = p->contexto;
-    pthread_mutex_unlock(&mutex_procesos);
- 
-    send(socket, &copia, sizeof(t_contexto), 0);
-    log_info(logger, "## PID: %d - Contexto enviado a CPU", pid);
-}
-
-void op_guardar_contexto(t_contexto* ctx){
-
-    if (recv(socket, &ctx, sizeof(t_contexto), MSG_WAITALL) <= 0) {
-        log_error(logger, "Error al recibir contexto para guardar");
-        return;
-    }
-    pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria* p = buscar_proceso(ctx->pid);
-
-    if (p != NULL) {
-        p->contexto = ctx;
-        pthread_mutex_unlock(&mutex_procesos);
-        log_info(logger, "## PID: %d - Contexto guardado correctamente", ctx->pid);
-    } else {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger, "Error: intentando guardar contexto de PID inexistente: %d", ctx->pid);
-    }
-}
 */
+void op_fetch(int socket) {
+    // 1. Recibir los parámetros del pedido (PID y PC)
+    t_list* args = recibir_paquete(socket); 
+    if (args == NULL) {
+        log_error(logger, "Error al recibir el paquete de petición FETCH");
+        return;
+    }
+
+    int pid = *(int*)list_get(args, 0); 
+    int pc = *(int*)list_get(args, 1); 
+    list_destroy_and_destroy_elements(args, free); 
+    
+    log_info(logger, "DEBUG: Recibí pedido de FETCH. PID: %d, PC: %d", pid, pc);
+
+    // 2. Obtener la instrucción del proceso
+    char* instr = obtener_instruccion(pid, pc);
+    log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instr);
+
+    // 3. Empaquetar la instrucción y enviarla de vuelta
+    t_paquete* paquete_respuesta = crear_paquete(FETCH_INSTRUCCION);
+    
+    // Mandamos strlen + 1 para incluir el '\0' del final del string
+    agregar_a_paquete(paquete_respuesta, instr, strlen(instr) + 1);
+    
+    enviar_paquete(paquete_respuesta, fd_cpu);
+    eliminar_paquete(paquete_respuesta);
+
+    free(instr);
+}
+
+
+/*
 void op_fetch(int socket) {
     t_list* args = recibir_paquete(socket);
 
-    int* pid_ptr = list_get(args, 0);
-    int* pc_ptr  = list_get(args, 1);
-    int pid = *pid_ptr;
-    int pc  = *pc_ptr;
-
+    int pid = *(int*)list_get(args, 0);
+    int pc  = *(int*)list_get(args, 1);
     list_destroy_and_destroy_elements(args, free);
 
     log_info(logger, "DEBUG: Recibí pedido de FETCH. PID: %d, PC: %d", pid, pc);
@@ -156,10 +129,9 @@ void op_fetch(int socket) {
 
     free(instr);
 }
+*/
 
-
-
-void op_pedir_contexto(int socket) {
+void op_enviar_contexto(int socket) {
     t_list* args = recibir_paquete(socket);
 
     int* pid_ptr = list_get(args, 0);
@@ -180,7 +152,7 @@ void op_pedir_contexto(int socket) {
 
     t_contexto copia = p->contexto;
     pthread_mutex_unlock(&mutex_procesos);
-
+   
     send(socket, &copia, sizeof(t_contexto), 0);
     log_info(logger, "## PID: %d - Contexto enviado a CPU", pid);
 }
@@ -193,8 +165,9 @@ void op_guardar_contexto(int socket) {
         return;
     }
         
-    t_contexto* ctx_ptr = list_get(args, 0);
-    t_contexto ctx = *ctx_ptr;
+    t_contexto* ctx_ptr = (t_contexto*) list_get(args, 0);
+    t_contexto ctx = *ctx_ptr;  // copiamos antes de destruir
+    log_info(logger, "DEBUG: sizeof(t_contexto) es %ld", (long)sizeof(t_contexto));
 
     list_destroy_and_destroy_elements(args, free);
 
@@ -210,6 +183,8 @@ void op_guardar_contexto(int socket) {
         log_error(logger, "Error: intentando guardar contexto de PID inexistente: %d", ctx.pid);
     }
 }
+
+
 /* op_espacio  (mock check 2)                                           */
 void op_espacio(int socket){
     int espacio = 1024;

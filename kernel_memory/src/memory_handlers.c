@@ -130,6 +130,7 @@ void* atender_cliente(void* arg) {
         return NULL;
     }
  
+    
     loop_peticiones(socket);
  
     close(socket);

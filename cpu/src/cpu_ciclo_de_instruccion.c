@@ -7,12 +7,21 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
         while (!proceso_terminado) {
             //FETCH: pedimos la instrucción a memoria
             char* instruccion = pedir_instruccion_a_memoria(ctx->pid, ctx->PC);
+            if (instruccion == NULL) {
+                log_error(logger, "Error: No se pudo obtener la instrucción");
+                return; 
+            }
+
             log_info(logger, "## PID: %d - FETCH - PC: %d - %s", ctx->pid, ctx->PC, instruccion);
 
             
             //DECODE: dividimos en tokens la expresuin
             //ejemplo: SUM AX BX
             char** tokens = string_split(instruccion, " ");
+            if (tokens == NULL || tokens[0] == NULL) {
+                 free(instruccion);
+                return;
+            }
             
             //EXECUTE: se ejecuta la instruccion
             tipo_de_accion accion = ejecutar_instruccion(ctx, tokens);
@@ -30,14 +39,14 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 case FINALIZAR_PROCESO:
                     log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
-                    finalizar_ejecucion_en_cpu(ctx->pid, MOTIVO_EXIT_SUCCESS);
+                    finalizar_ejecucion_en_cpu(ctx, MOTIVO_EXIT_SUCCESS);
                     proceso_terminado = true;
                     break;
 
                 case ERROR_SEGMENTACION:
                     log_error(logger, "## PID: %d - Error de Segmentación", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
-                    finalizar_ejecucion_en_cpu(ctx->pid, MOTIVO_SEGMENTATION_FAULT);
+                    finalizar_ejecucion_en_cpu(ctx, MOTIVO_SEGMENTATION_FAULT);
                     proceso_terminado = true;
                     break;
 
@@ -54,7 +63,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
         if (!proceso_terminado /*&& check_interrupt()*/) {
             log_info(logger, "## PID: %d - Desalojado por interrupción", ctx->pid);
             enviar_contexto_a_memoria(ctx);
-            finalizar_ejecucion_en_cpu(ctx->pid, MOTIVO_FIN_DE_QUANTUM); //se abisa qe fue por quantum
+            finalizar_ejecucion_en_cpu(ctx, MOTIVO_FIN_DE_QUANTUM); //se abisa qe fue por quantum
             proceso_terminado = true;
         }
     }

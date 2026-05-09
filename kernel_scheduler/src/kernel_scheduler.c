@@ -137,11 +137,13 @@ void* atender_cliente_scheduler(void* arg)
                 free(path);
                 break;
             }
+            
             case DEVOLUCION_EXIT: {
-                t_contexto* ctx = recibir_contexto(socket);
-                // La CPU manda el motivo junto con el contexto
-                t_motivo_exit motivo = (t_motivo_exit) recibir_entero(socket);
+                t_list* datos = recibir_paquete(socket);
+                t_contexto* ctx = (t_contexto*) list_get(datos, 0);
+                t_motivo_exit motivo = *(t_motivo_exit*) list_get(datos, 1);
                 planificador_finalizar_proceso(ctx, socket, motivo);
+                list_destroy(datos); // no destroy_elements porque usamos ctx
                 break;
             }
             case DESALOJO_RR: {

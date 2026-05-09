@@ -90,9 +90,15 @@ void conectar_a_memory_stick(int id_cpu, t_config* config){
 }
 
 
+void finalizar_ejecucion_en_cpu(t_contexto* ctx, t_motivo_desalojo motivo) {
+    t_paquete* paquete = crear_paquete(DEVOLUCION_EXIT);
+    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    agregar_a_paquete(paquete, &motivo, sizeof(int));
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+}
 
-
-
+/*
 void finalizar_ejecucion_en_cpu(int pid, t_motivo_desalojo motivo) {
     t_paquete* paquete = crear_paquete(DESALOJO_PROCESO);
 
@@ -100,10 +106,10 @@ void finalizar_ejecucion_en_cpu(int pid, t_motivo_desalojo motivo) {
     agregar_a_paquete(paquete, &pid, sizeof(int));
     agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
 
-    enviar_paquete(paquete, fd_kernel_memory);
+    enviar_paquete(paquete, fd_scheduler); //fd_kernel_memory
     eliminar_paquete(paquete);
 }
-
+*/
 
 
 void solicitar_syscall_al_kernel(int pid, char** tokens) {
@@ -184,23 +190,30 @@ void op_fetch(int socket){
 
     return instruccion;
 }*/
-char* pedir_instruccion_a_memoria(int pid, int pc) {
-    t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION);
-    agregar_a_paquete(paquete, &pid, sizeof(int));
-    agregar_a_paquete(paquete, &pc, sizeof(int));
-    enviar_paquete(paquete, fd_kernel_memory);
-    eliminar_paquete(paquete);
 
-    int size_instruccion;
-    recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL);
-    log_info(logger, "El tamaño que recibí es %d", size_instruccion);
 
-    char* instruccion = malloc(size_instruccion + 1);
-    recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
-    instruccion[size_instruccion] = '\0';
 
-    return instruccion;
-}
+/*char* pedir_instruccion_a_memoria(int pid, int pc) {
+    // Enviar pedido (esto ya lo hacías bien)
+    t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION); 
+    agregar_a_paquete(paquete, &pid, sizeof(int)); 
+    agregar_a_paquete(paquete, &pc, sizeof(int)); 
+    enviar_paquete(paquete, fd_kernel_memory); 
+    eliminar_paquete(paquete); 
+
+    // RECIBIR RESPUESTA COMO PAQUETE
+    t_list* respuesta = recibir_paquete(fd_kernel_memory); 
+    if (respuesta == NULL) return NULL;
+    
+    char* instruccion_recibida = list_get(respuesta, 0); 
+    
+    // Hacemos un strdup porque vamos a destruir la lista
+    char* instruccion = strdup(instruccion_recibida);
+    
+    list_destroy_and_destroy_elements(respuesta, free); 
+    return instruccion; 
+}*/
+
 
 
 //TIENE QUE RECIBIR PAQUETE 
@@ -225,37 +238,138 @@ t_contexto pedir_contexto_a_memoria(int pid) {
     agregar_a_paquete(paquete, &pid, sizeof(int));
     enviar_paquete(paquete, fd_kernel_memory);
     eliminar_paquete(paquete);
-
-    t_contexto* ctx = recibir_contexto(fd_kernel_memory);
-    t_contexto contexto_recibido = *ctx;
-    free(ctx);
-    //t_contexto contexto_recibido;
-    //recv(fd_kernel_memory, &contexto_recibido, sizeof(t_contexto), MSG_WAITALL);
-
+    
+   
+    t_contexto contexto_recibido;
+    if (recv(fd_kernel_memory, &contexto_recibido, sizeof(t_contexto), MSG_WAITALL) <= 0) {
+        log_error(logger, "Error al recibir contexto de memoria");
+    }
+    
+    log_info(logger, "DEBUG: sizeof(t_contexto) es %ld", (long)sizeof(t_contexto));
     log_info(logger, "## PID: %d - Contexto recibido. PC inicial: %d", pid, contexto_recibido.PC);
 
     return contexto_recibido;
+
+}
+    /*
+char* pedir_instruccion_a_memoria(int pid, int pc) {
+    t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pc, sizeof(int));
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
+
+    int size_instruccion = 0;
+    
+    // USAMOS MSG_WAITALL para que se quede clavado esperando los 4 bytes del int
+    int bytes_recibidos = recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL);
+    
+    if (bytes_recibidos <= 0) {
+        log_error(logger, "La Memoria se desconectó o tiró error");
+        return NULL;
+    }
+
+    log_info(logger, "DEBUG: El tamaño real que llegó es %d", size_instruccion);
+
+    if (size_instruccion <= 0) {
+        log_error(logger, "Sigo recibiendo 0. El problema es el envío en Memoria.");
+        return NULL;
+    }
+
+    char* instruccion = malloc(size_instruccion);
+    recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
+    
+    return instruccion;
+}
+*/
+
+
+
+char* pedir_instruccion_a_memoria(int pid, int pc) {
+    t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pc, sizeof(int));
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
+    
+    
+    // No llames a recibir_operacion() acá si recibir_paquete ya lo gestiona
+    t_list* args = recibir_paquete(fd_kernel_memory); 
+    
+    if (args == NULL || list_size(args) == 0) {
+        log_error(logger, "Error al recibir la instrucción");
+        return NULL;
+    }
+
+    char* instruccion = strdup((char*)list_get(args, 0));
+    list_destroy_and_destroy_elements(args, free);
+
+    log_info(logger, "log de prueba. si llega aca, entra a pedir instruccion");
+
+    return instruccion;
 }
 
 
+/*
+char* pedir_instruccion_a_memoria(int pid, int pc) {
+    // 1. Armamos el paquete con la solicitud
+    t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pc, sizeof(int));
+    
+    // 2. Enviamos el paquete y liberamos memoria de la estructura
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
 
 
+    // 3. Esperamos el código de operación de la respuesta
+    int cod_op = recibir_operacion(fd_kernel_memory);
+    if (cod_op != FETCH_INSTRUCCION) { // Asumiendo que Memoria responde con el mismo código
+        log_error(logger, "Se esperaba respuesta de FETCH, pero llegó el cod_op: %d", cod_op);
+        return NULL;
+    }
 
+    // 4. Recibimos la lista con los datos (el payload)
+    t_list* args = recibir_paquete(fd_kernel_memory);
+    if (args == NULL || list_size(args) == 0) {
+        log_error(logger, "Error al recibir la instrucción desde Memoria");
+        if (args != NULL) list_destroy_and_destroy_elements(args, free);
+        return NULL;
+    }
 
+    // 5. Extraemos el string de la instrucción
+    // Hacemos strdup para copiar la cadena antes de destruir la lista
+    char* instruccion = strdup((char*)list_get(args, 0));
+    list_destroy_and_destroy_elements(args, free);
 
+    return instruccion;
+}
+*/
 
+/*
+char* pedir_instruccion_a_memoria(int pid, int pc) {
+    t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION);
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    agregar_a_paquete(paquete, &pc, sizeof(int));
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
 
+    int size_instruccion;
+    if (recv(fd_kernel_memory, &size_instruccion, sizeof(int), MSG_WAITALL) <= 0) {
+        log_error(logger, "Error de conexión con Memoria");
+        return NULL;
+    }
+ 
+    log_info(logger, "El tamaño que recibí es %d", size_instruccion);
 
+    char* instruccion = malloc(size_instruccion); 
+    recv(fd_kernel_memory, instruccion, size_instruccion, MSG_WAITALL);
+    
 
+    log_info(logger, "## FETCH: Recibida instrucción [%s] de tamaño %d", instruccion, size_instruccion);
+    return instruccion;
+}
 
-
-
-
-
-
-
-
-
-
+*/
 
 

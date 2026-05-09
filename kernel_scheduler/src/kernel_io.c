@@ -93,7 +93,7 @@ void handle_io_sleep(int socket) {
     pcb->estado = BLOCK;
     pcb->io_op_pendiente = OP_IO_SLEEP;
     pcb->tiempo_bloqueo_pendiente = tiempo_ms;
-    log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb->pid);
+    log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
  
     pthread_mutex_lock(&io->mutex_cola);
@@ -141,7 +141,7 @@ void handle_io_stdin(int socket) {
     pcb->io_op_pendiente = OP_IO_STDIN;
     pcb->io_tamanio = tamanio;
     pcb->io_dir_logica = dir_logica;
-    log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb->pid);
+    log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
  
     pthread_mutex_lock(&io->mutex_cola);
@@ -189,7 +189,7 @@ void handle_io_stdout(int socket) {
     pcb->io_op_pendiente = OP_IO_STDOUT;
     pcb->io_tamanio = tamanio;
     pcb->io_dir_logica = dir_logica;
-    log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: BLOCK", pcb->pid);
+    log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
     pthread_mutex_lock(&io->mutex_cola);
@@ -213,8 +213,7 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
     }
  
     int pid_terminado = recibir_entero(socket);
-    log_info(logger, "PID: %d - Estado Anterior: BLOCK - Estado Actual: READY", pid_terminado);
- 
+
     // Sacar el proceso que terminó la IO
     pthread_mutex_lock(&io_conectada->mutex_cola);
     t_pcb* pcb_despertado = queue_pop(io_conectada->cola_espera);

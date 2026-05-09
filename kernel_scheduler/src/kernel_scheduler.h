@@ -32,11 +32,11 @@ extern pthread_mutex_t mutex_cola_block;
 extern pthread_mutex_t mutex_cola_exit;
 extern t_list* lista_mutex;
 extern pthread_mutex_t mutex_lista_mutex;
+extern pthread_mutex_t mutex_lista_io;
 
 // --- SEMÁFOROS DE PLANIFICACIÓN ---
 extern sem_t sem_procesos_new;
 extern sem_t sem_procesos_ready;
-extern sem_t sem_multiprogramacion;
 extern sem_t sem_cpu_libre;
 
 // --- ESTRUCTURAS DE I/O ---
@@ -59,7 +59,6 @@ void enviar_pid_cpu(int socket_cpu, int pid);
 //void enviar_io_sleep(int socket_io, int pid, int tiempo_bloqueo);
 void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu);
 
-//t_io_interfaz* buscar_interfaz_por_nombre(char* nombre_buscado);
 void destruir_interfaz_io(void* elemento);
 void terminar_kernel();
 

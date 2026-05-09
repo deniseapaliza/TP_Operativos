@@ -20,7 +20,6 @@ extern int fd_kernel_memory;
 extern t_log* logger;
 extern t_config* config;
 extern sem_t sem_cpu_libre;
-extern sem_t sem_multiprogramacion;
 
 
 typedef struct {
@@ -53,11 +52,10 @@ void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad);
 void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones);
 void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu, t_motivo_exit motivo);
 void planificador_desalojar_proceso(t_contexto* ctx);
-void planificador_bloquear_proceso(t_contexto* ctx, int tiempo_bloqueo, int socket_cpu);
-void planificador_desbloquear_proceso(int pid);
+//void planificador_bloquear_proceso(t_contexto* ctx, int tiempo_bloqueo, int socket_cpu);
+//void planificador_desbloquear_proceso(int pid);
 
 //PLANIFICADORES
-void planificar_largo_plazo();
 void* hilo_planificador_corto_plazo(void* arg);
 void* hilo_planificador_largo_plazo(void* arg);
 
@@ -71,7 +69,6 @@ void iniciar_quantum(t_pcb* pcb, int socket_cpu);
 
 // BUSQUEDA
 t_pcb* buscar_pcb_por_pid(int pid_buscado);
-t_io_interfaz* buscar_interfaz(char* nombre_buscado);
 
 // CONTEXTO
 void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx);

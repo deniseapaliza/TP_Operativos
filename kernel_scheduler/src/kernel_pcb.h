@@ -47,4 +47,6 @@ typedef struct {
 
 t_pcb* crear_pcb(int pid);
 
+char* estado_a_string(t_estado e);
+
 #endif

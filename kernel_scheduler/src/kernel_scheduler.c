@@ -15,11 +15,12 @@ pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
 pthread_mutex_t mutex_cola_exit;
 pthread_mutex_t mutex_cola_block;
+pthread_mutex_t mutex_lista_io;
 
 sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
 sem_t sem_cpu_libre;
-sem_t sem_multiprogramacion;
+
 
 t_list* lista_interfaces_io;
 t_list* lista_procesos_global;
@@ -290,7 +291,6 @@ void terminar_kernel() {
     pthread_mutex_destroy(&mutex_cola_ready);
     pthread_mutex_destroy(&mutex_cola_exit);
 
-    sem_destroy(&sem_multiprogramacion);
     sem_destroy(&sem_procesos_new);
     sem_destroy(&sem_procesos_ready);
     sem_destroy(&sem_cpu_libre);

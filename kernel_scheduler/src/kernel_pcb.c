@@ -20,3 +20,16 @@ t_pcb* crear_pcb(int pid) {
     pcb->recurso_esperando = NULL;
     return pcb;
 }
+
+char* estado_a_string(t_estado e) {
+    switch(e) {
+        case NEW:        return "NEW";
+        case READY:      return "READY";
+        case EXEC:       return "EXEC";
+        case BLOCK:      return "BLOCK";
+        case SUSP_BLOCK: return "SUSP. BLOCK";
+        case SUSP_READY: return "SUSP. READY";
+        case EXIT:       return "EXIT";
+        default:         return "DESCONOCIDO";
+    }
+}

@@ -86,29 +86,6 @@ void ejecutar_servidor_memory() {
     }
 }
 
-/*void atender_cliente_memory(int* socket_ptr) {
-    int socket = *socket_ptr;
-    free(socket_ptr);
-
-    while (1) {
-        int cod_op = recibir_operacion(socket);
-        switch (cod_op) {
-            case INICIAR_ESTRUCTURAS_MEMORIA: // Pedido del Kernel
-                atender_creacion_proceso(socket);
-                break;
-            case FETCH_INSTRUCCION: // Pedido de la CPU
-                atender_pedido_instruccion(socket);
-                break;
-            case -1:
-                log_error(logger, "Cliente desconectado de Memoria");
-                return;
-            default:
-                log_warning(logger, "Operación desconocida");
-                break;
-        }
-    }
-}*/
-
 void terminar_memory() {
     pthread_mutex_destroy(&mutex_procesos);
     pthread_mutex_destroy(&mutex_sticks);

@@ -25,7 +25,7 @@ tipo_de_codigo_ins obtener_codigo(char* operacion) {
     if (strcmp(operacion, "MUTEX_MEM_FREE") == 0) return INS_NOOP;
     if (strcmp(operacion, "INIT_PROC") == 0) return INS_INIT_PROC;
     if (strcmp(operacion, "MUTEX_LOCK") == 0) return INS_MUTEX_LOCK;
-    
+    return -1;
 }
 
 //------------------ EJECUCION DE INSTRUCCIONES ----------------------------
@@ -61,8 +61,8 @@ void ejecutar_sum(t_contexto* ctx, char* reg_orig, char* reg_dest) {
     
     //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
     //a continuacion en el condicional
-    uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_orig);
-    uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_dest);
+    uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_dest);
+    uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_orig);
     if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
         *reg_dest_de_8 += *reg_orig_de_8;
         log_info(logger, "PID: %d - Ejecutando: SUM - Destino: %s, Origen: %s", ctx->pid, reg_dest, reg_orig);
@@ -92,8 +92,8 @@ void ejecutar_sub(t_contexto* ctx, char* reg_orig, char* reg_dest) {
         return;
     }
 
-    uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_dest);
-    uint32_t* reg_dest_de_32 = buscar_registro_32 (ctx, reg_orig);
+    uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_orig);
+    uint32_t* reg_dest_de_32 = buscar_registro_32 (ctx, reg_dest);
     if(reg_orig_de_32){
         *reg_dest_de_32 -= *reg_orig_de_32;
         log_info(logger, "PID: %d - Ejecutando: SUB - Destino: %s, Origen: %s", ctx->pid, reg_dest, reg_orig);
@@ -112,7 +112,7 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
     uint8_t* reg_de_8 = buscar_registro_8 (ctx, registro);
     if(reg_de_8 != NULL) {
         if(*reg_de_8 !=0) {
-            //ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1. (solucion momentanea)
+            ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1. (solucion momentanea)
             log_info(logger, "PID: %d - JNZ: Salto a %d (Reg %s era %d)", ctx->pid, nuevo_PC, registro, *reg_de_8);
             return;
         }
@@ -121,7 +121,7 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
     uint32_t* reg_de_32 = buscar_registro_32 (ctx, registro);
     if(reg_de_32 != NULL) {
         if(*reg_de_32 !=0) {
-            //ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1.
+            ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1.
             log_info(logger, "PID: %d - JNZ: Salto a %d (Reg %s era %d)", ctx->pid, nuevo_PC, registro, *reg_de_32);
             return;
         }

@@ -292,7 +292,13 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
     enviar_paquete(paquete, fd_kernel_memory);
     eliminar_paquete(paquete);
     
-    
+    int cod_op = recibir_operacion(fd_kernel_memory);
+    if(cod_op != FETCH_INSTRUCCION){
+        log_error(logger, "Cod op inesperado: %d", cod_op);
+        return NULL;
+    }
+    log_info(logger, "DEBUG FETCH cod_op=%d", cod_op);//debug
+
     // No llames a recibir_operacion() acá si recibir_paquete ya lo gestiona
     t_list* args = recibir_paquete(fd_kernel_memory); 
     

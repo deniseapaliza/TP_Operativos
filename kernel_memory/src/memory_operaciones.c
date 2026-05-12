@@ -103,7 +103,7 @@ void op_fetch(int socket) {
     // Mandamos strlen + 1 para incluir el '\0' del final del string
     agregar_a_paquete(paquete_respuesta, instr, strlen(instr) + 1);
     
-    enviar_paquete(paquete_respuesta, fd_cpu);
+    enviar_paquete(paquete_respuesta, socket);
     eliminar_paquete(paquete_respuesta);
 
     free(instr);

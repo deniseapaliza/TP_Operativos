@@ -37,7 +37,7 @@ void manejar_cpu(int socket){
 
     log_info(logger, "## CPU %d Conectada", id_cpu);
 
-    pthread_mutex_lock(&mutex_sticks);
+    /*pthread_mutex_lock(&mutex_sticks);
 
     int cant = list_size(lista_sticks_disponibles);
     send(socket, &cant, sizeof(int), 0);
@@ -56,7 +56,7 @@ void manejar_cpu(int socket){
     }
 
     pthread_mutex_unlock(&mutex_sticks);
-    log_info(logger, "Le envié a la CPU %d las ubicaciones de %d Memory Sticks", id_cpu, cant);
+    log_info(logger, "Le envié a la CPU %d las ubicaciones de %d Memory Sticks", id_cpu, cant);*/
 }
 
 void manejar_memory_stick(int socket){

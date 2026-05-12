@@ -57,11 +57,6 @@ typedef struct {
     uint32_t pc;
 } __attribute__((packed)) t_fetch_req;
 
-
-
-
-
-
 #endif
 
 

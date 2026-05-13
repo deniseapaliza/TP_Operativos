@@ -2,7 +2,7 @@
 
 t_log* logger;
 t_config* config;
-int fd_scheduler;
+extern int fd_scheduler;
 char* tipo_io; // variable global para acceder al tipo desde conectar_a_scheduler
 
 int main(int argc, char* argv[]) {

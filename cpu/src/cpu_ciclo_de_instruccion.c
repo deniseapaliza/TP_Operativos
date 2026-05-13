@@ -35,6 +35,10 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     solicitar_syscall_al_kernel(ctx->pid, tokens);
                     proceso_terminado = true; 
                     break;
+                case LLEGADA_DE_IO:
+                    enviar_contexto_a_memoria(ctx); // no estaria funcionando el llegada de syscall para el io asi que creo este case
+                    proceso_terminado = true;       
+                    break;
 
                 case FINALIZAR_PROCESO:
                     log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
@@ -137,7 +141,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
         
         case INS_SLEEP:
             ejecutar_sleep(ctx, tokens[1]);
-            return LLEGADA_DE_SYSCALL; // en las de este tipo el kernel nos debe bloquear
+            return LLEGADA_DE_IO; // FIJARSE si hay que hacer llegada de syscall
             break;
 
         case INS_EXIT:

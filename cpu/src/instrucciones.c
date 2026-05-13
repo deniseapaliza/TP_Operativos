@@ -171,29 +171,22 @@ void ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
 }
             
 
+
 void ejecutar_sleep(t_contexto* ctx, char* registro) {
-    /*int tiempo_ms = atoi(registro);
-    // se le envia que es io sleep
-    int motivo = OP_IO_SLEEP;
-    send(fd_scheduler, &motivo, sizeof(int), 0);
-    
-    // mandamos el tiempo
-    send(fd_scheduler, &tiempo_ms, sizeof(int), 0);
-    */
-}
-
-
-
-/*void ejecutar_sleep(t_contexto* ctx, char* registro) {
     ctx->PC++;
-
     int tiempo_ms = atoi(registro);
 
     t_paquete* paquete = crear_paquete(OP_IO_SLEEP);
-    agregar_contexto_a_paquete(paquete, ctx);
-    agregar_int_a_paquete(paquete, tiempo_ms);
+    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    
+    // mandamos el nombre de la interfaz (SLEEP)
+    char* nombre_io = "SLEEP";
+    agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
+    
+    // mandamos el tiempo
+    agregar_a_paquete(paquete, &tiempo_ms, sizeof(int));
 
     enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
-}*/
+}
 

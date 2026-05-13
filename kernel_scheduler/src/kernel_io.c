@@ -65,12 +65,20 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
 
 // Handlers de syscall
 void handle_io_sleep(int socket) {
-    t_contexto* ctx = recibir_contexto(socket);
-    char* nombre_io = recibir_string(socket);
-    int tiempo_ms = recibir_entero(socket);
- 
+    // recibimos el paquete con contexto, nombre_io y tiempo
+    t_list* datos = recibir_paquete(socket);
+
+    t_contexto* ctx_ptr = (t_contexto*) list_get(datos, 0);
+    t_contexto* ctx = malloc(sizeof(t_contexto));
+    *ctx = *ctx_ptr;
+
+    char* nombre_io = string_duplicate((char*) list_get(datos, 1));
+    int tiempo_ms = *(int*) list_get(datos, 2);
+
+    list_destroy_and_destroy_elements(datos, free);
+
     log_info(logger, "## (%d) - Solicitó syscall: SLEEP", ctx->pid);
- 
+
     t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
     if (pcb == NULL) {
         log_error(logger, "## (%d) PCB no encontrado", ctx->pid);
@@ -79,7 +87,7 @@ void handle_io_sleep(int socket) {
         return;
     }
     actualizar_contexto_en_pcb(pcb, ctx);
- 
+
     t_io_interfaz* io = buscar_interfaz_por_nombre(nombre_io);
     if (io == NULL) {
         log_error(logger, "## (%d) Interfaz '%s' no encontrada. Finalizando.", pcb->pid, nombre_io);
@@ -89,23 +97,23 @@ void handle_io_sleep(int socket) {
         destruir_contexto(ctx);
         return;
     }
- 
+
     pcb->estado = BLOCK;
     pcb->io_op_pendiente = OP_IO_SLEEP;
     pcb->tiempo_bloqueo_pendiente = tiempo_ms;
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
- 
+
     pthread_mutex_lock(&io->mutex_cola);
     queue_push(io->cola_espera, pcb);
     int size = queue_size(io->cola_espera);
     pthread_mutex_unlock(&io->mutex_cola);
 
-     if (size == 1) {
+    if (size == 1) {
         despachar_siguiente_en_io(io);
     }
 
-    sem_post(&sem_cpu_libre);
+    marcar_cpu_libre(socket);
     free(nombre_io);
     destruir_contexto(ctx);
 }
@@ -212,7 +220,9 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
         return;
     }
  
-    int pid_terminado = recibir_entero(socket);
+    t_list* datos = recibir_paquete(socket);
+    int pid_terminado = *(int*) list_get(datos, 0);
+    list_destroy_and_destroy_elements(datos, free);
 
     // Sacar el proceso que terminó la IO
     pthread_mutex_lock(&io_conectada->mutex_cola);

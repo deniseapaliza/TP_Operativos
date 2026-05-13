@@ -36,6 +36,7 @@ extern t_log* logger;
 typedef enum {
     CONTINUAR_EJECUCION,
     LLEGADA_DE_SYSCALL,
+    LLEGADA_DE_IO,
     FINALIZAR_PROCESO,
     ERROR_SEGMENTACION 
 } tipo_de_accion; 

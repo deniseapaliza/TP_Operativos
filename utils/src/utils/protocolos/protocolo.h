@@ -31,14 +31,14 @@ typedef enum {
 typedef struct {
     uint8_t AX, BX, CX, DX;
     uint32_t EAX, EBX, ECX, EDX, SI, DI;
-} __attribute__((packed)) t_registros;
+} t_registros;
 
 
 typedef struct {
     int pid;
     uint32_t PC;
     t_registros registros;
-} __attribute__((packed)) t_contexto;
+} t_contexto;
 
 
 

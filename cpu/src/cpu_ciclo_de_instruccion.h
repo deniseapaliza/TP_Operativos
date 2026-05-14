@@ -6,8 +6,6 @@
 #include "cpu_conexiones.h"
 #include "cpu_utils.h"
 
-
-
 extern int fd_scheduler;     
 extern int fd_kernel_memory; 
 extern t_log* logger;
@@ -38,7 +36,8 @@ typedef enum {
     LLEGADA_DE_SYSCALL,
     LLEGADA_DE_IO,
     FINALIZAR_PROCESO,
-    ERROR_SEGMENTACION 
+    ERROR_SEGMENTACION,
+    MUTEX_ENVIADO 
 } tipo_de_accion; 
 
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens);

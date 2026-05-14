@@ -52,8 +52,8 @@ void op_init(int socket){
     
     list_destroy_and_destroy_elements(valores, free);
 }
-/*
-void op_fetch(int socket) {
+
+/*void op_fetch(int socket) {
     t_list* args = recibir_paquete(socket);
     int pid = *(int*)list_get(args, 0);
     int pc  = *(int*)list_get(args, 1);
@@ -76,9 +76,8 @@ void op_fetch(int socket) {
     send(socket, instr, size, 0);
 
     free(instr);
-}
+}*/
 
-*/
 void op_fetch(int socket) {
     // 1. Recibir los parámetros del pedido (PID y PC)
     t_list* args = recibir_paquete(socket); 
@@ -110,8 +109,7 @@ void op_fetch(int socket) {
 }
 
 
-/*
-void op_fetch(int socket) {
+/*void op_fetch(int socket) {
     t_list* args = recibir_paquete(socket);
 
     int pid = *(int*)list_get(args, 0);
@@ -128,8 +126,7 @@ void op_fetch(int socket) {
     send(socket, instr, size, 0);
 
     free(instr);
-}
-*/
+}*/
 
 void op_enviar_contexto(int socket) {
     t_list* args = recibir_paquete(socket);
@@ -185,15 +182,24 @@ void op_guardar_contexto(int socket) {
 }
 
 
-/* op_espacio  (mock check 2)                                           */
+// op_espacio  (mock check 2)
 void op_espacio(int socket){
     int espacio = 1024;
     send(socket,&espacio,sizeof(int),0);
 }
-/* op_espacio  (mock check 2)                                           */
+
+// op_espacio  (mock check 2)
 void op_leer_memoria(int socket){
-    int ok = 1;
-    send(socket,&ok,sizeof(int),0);
+    t_list* args = recibir_paquete(socket);
+    // por ahora ignoramos pid, dir_logica y tamanio — es mock
+    list_destroy_and_destroy_elements(args, free);
+
+    // recibir_buffer espera: int tamanio + void* datos
+    // mandamos 1 byte de mock
+    int tamanio = 1;
+    char dato_mock = 0;
+    send(socket, &tamanio, sizeof(int), 0);
+    send(socket, &dato_mock, tamanio, 0);
     log_info(logger, "## Lectura de memoria (mock)");
 }
 

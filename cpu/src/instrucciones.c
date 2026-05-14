@@ -22,7 +22,7 @@ tipo_de_codigo_ins obtener_codigo(char* operacion) {
     if (strcmp(operacion, "STDOUT") == 0) return INS_STDOUT;
     if (strcmp(operacion, "SLEEP") == 0) return INS_SLEEP;
     if (strcmp(operacion, "STDIN") == 0) return INS_STDIN;
-    if (strcmp(operacion, "MUTEX_MEM_FREE") == 0) return INS_NOOP;
+    if (strcmp(operacion, "MEM_FREE") == 0) return INS_MEM_FREE;
     if (strcmp(operacion, "INIT_PROC") == 0) return INS_INIT_PROC;
     if (strcmp(operacion, "MUTEX_LOCK") == 0) return INS_MUTEX_LOCK;
     return -1;
@@ -39,7 +39,7 @@ void ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
     if (reg8 != NULL) {
         uint8_t valor = (uint8_t)atoi(valorPasado);
         *reg8 = valor; 
-        log_info(logger, "PID: %d - SET %s = %u", ctx->pid, nombre_reg, *reg8);
+        log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
         return;
     }
 
@@ -48,7 +48,7 @@ void ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
     if (reg32 != NULL) {
         uint32_t valor = atoi(valorPasado);
         *reg32 = valor;
-        log_info(logger, "PID: %d - SET %s = %u", ctx->pid, nombre_reg, *reg32);
+        log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
         return;
     }
 
@@ -57,7 +57,7 @@ void ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
 
 // SUM (Registro Destino, Registro Origen): Suma al Registro Destino el Registro Origen y
 // deja el resultado en el Registro Destino.  AX=1    BX= 2   ->   BX=3
-void ejecutar_sum(t_contexto* ctx, char* reg_orig, char* reg_dest) {
+void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     
     //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
     //a continuacion en el condicional
@@ -65,7 +65,7 @@ void ejecutar_sum(t_contexto* ctx, char* reg_orig, char* reg_dest) {
     uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_orig);
     if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
         *reg_dest_de_8 += *reg_orig_de_8;
-        log_info(logger, "PID: %d - Ejecutando: SUM - Destino: %s, Origen: %s", ctx->pid, reg_dest, reg_orig);
+        log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
         return;
     }
 
@@ -73,22 +73,22 @@ void ejecutar_sum(t_contexto* ctx, char* reg_orig, char* reg_dest) {
     uint32_t* reg_dest_de_32 = buscar_registro_32 (ctx, reg_dest);
     if(reg_orig_de_32 != NULL && reg_dest_de_32 != NULL){
         *reg_dest_de_32 += *reg_orig_de_32;
-        log_info(logger, "PID: %d - Ejecutando: SUM - Destino: %s, Origen: %s", ctx->pid, reg_dest, reg_orig);
+        log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
         return;
     }
 }
     
 //SUB (Registro Destino, Registro Origen): Resta al Registro Destino el Registro Origen
 // y deja el resultado en el Registro Destino.
-void ejecutar_sub(t_contexto* ctx, char* reg_orig, char* reg_dest) {
+void ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     
     //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
     //a continuacion en el condicional
-    uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_orig);
     uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_dest);
+     uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_orig);
     if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
         *reg_dest_de_8 -= *reg_orig_de_8;
-        log_info(logger, "PID: %d - Ejecutando: SUB - Destino: %s, Origen: %s", ctx->pid, reg_dest, reg_orig);
+        log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
         return;
     }
 
@@ -96,7 +96,7 @@ void ejecutar_sub(t_contexto* ctx, char* reg_orig, char* reg_dest) {
     uint32_t* reg_dest_de_32 = buscar_registro_32 (ctx, reg_dest);
     if(reg_orig_de_32){
         *reg_dest_de_32 -= *reg_orig_de_32;
-        log_info(logger, "PID: %d - Ejecutando: SUB - Destino: %s, Origen: %s", ctx->pid, reg_dest, reg_orig);
+        log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
         return;
     }    
 }
@@ -113,7 +113,7 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
     if(reg_de_8 != NULL) {
         if(*reg_de_8 !=0) {
             ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1. (solucion momentanea)
-            log_info(logger, "PID: %d - JNZ: Salto a %d (Reg %s era %d)", ctx->pid, nuevo_PC, registro, *reg_de_8);
+            log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
             return;
         }
     }
@@ -122,55 +122,79 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
     if(reg_de_32 != NULL) {
         if(*reg_de_32 !=0) {
             ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1.
-            log_info(logger, "PID: %d - JNZ: Salto a %d (Reg %s era %d)", ctx->pid, nuevo_PC, registro, *reg_de_32);
+            log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
             return;
         }
     }
     
     //si no entra en ningunn condicional entonces seguimos como si nada
-    log_info(logger, "PID: %d - JNZ: No se realiza salto", ctx->pid);
+    log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
 }
 
+/* NO LO USAMOS MAS AL ENVIAR COSAS POR PAQUETE
+void enviar_contexto_a_scheduler(t_contexto* ctx) {
+    // recibir_contexto del scheduler lee campo por campo
+    send(fd_scheduler, &(ctx->pid),           sizeof(int),      0);
+    send(fd_scheduler, &(ctx->PC),            sizeof(uint32_t), 0);
+    send(fd_scheduler, &(ctx->registros.AX),  sizeof(uint8_t),  0);
+    send(fd_scheduler, &(ctx->registros.BX),  sizeof(uint8_t),  0);
+    send(fd_scheduler, &(ctx->registros.CX),  sizeof(uint8_t),  0);
+    send(fd_scheduler, &(ctx->registros.DX),  sizeof(uint8_t),  0);
+    send(fd_scheduler, &(ctx->registros.EAX), sizeof(uint32_t), 0);
+    send(fd_scheduler, &(ctx->registros.EBX), sizeof(uint32_t), 0);
+    send(fd_scheduler, &(ctx->registros.ECX), sizeof(uint32_t), 0);
+    send(fd_scheduler, &(ctx->registros.EDX), sizeof(uint32_t), 0);
+    send(fd_scheduler, &(ctx->registros.SI),  sizeof(uint32_t), 0);
+    send(fd_scheduler, &(ctx->registros.DI),  sizeof(uint32_t), 0);
+}
+*/
 
+void enviar_nombre_mutex_a_scheduler(char* nombre) {
+    int len = strlen(nombre) + 1;
+    send(fd_scheduler, &len,   sizeof(int), 0);
+    send(fd_scheduler, nombre, len,         0);
+}
 
 void ejecutar_mutex_create(t_contexto* ctx, char* registro) {
-    /*ctx->PC++;
+    ctx->PC++;
+    enviar_contexto_a_memoria(ctx);
 
-    t_paquete* paquete_create = crear_paquete(OP_MUTEX_CREATE); 
-    agregar_contexto_a_paquete(paquete_create, ctx);
-    agregar_string_a_paquete(paquete_create, registro); // tokens[1] es el nombre del mutex
+    t_paquete* paquete = crear_paquete(OP_MUTEX_CREATE); 
+    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    agregar_a_paquete(paquete, registro, strlen(registro)+1);
             
-    enviar_paquete(paquete_create, fd_scheduler);
-    eliminar_paquete(paquete_create);
-    return;*/
-}
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
 
+    log_info(logger, "## PID: %d - Ejecutando: MUTEX_CREATE - %s", ctx->pid, registro);
+  
+}
 
 void ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
-    /*ctx->PC++; 
-            
-    t_paquete* paquete_unlock = crear_paquete(OP_MUTEX_UNLOCK);  
-    agregar_contexto_a_paquete(paquete_unlock, ctx);
-    agregar_string_a_paquete(paquete_unlock, registro); 
-            
-    enviar_paquete(paquete_unlock, fd_scheduler);
-    eliminar_paquete(paquete_unlock);*/
-}
+    ctx->PC++;
+    enviar_contexto_a_memoria(ctx);
 
+    t_paquete* paquete = crear_paquete(OP_MUTEX_UNLOCK);
+    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    agregar_a_paquete(paquete, registro, strlen(registro) + 1);
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "## PID: %d - Ejecutando: MUTEX_UNLOCK - %s", ctx->pid, registro);
+}
 
 void ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
-    /*ctx->PC++; 
-            
-    t_paquete* paquete_lock = crear_paquete(OP_MUTEX_LOCK);
-    agregar_contexto_a_paquete(paquete_lock, ctx);
-    agregar_string_a_paquete(paquete_lock, registro); 
-            
-    enviar_paquete(paquete_lock, fd_scheduler);
-    eliminar_paquete(paquete_lock);
-    */
-}
-            
+    ctx->PC++;
+    enviar_contexto_a_memoria(ctx);
 
+    t_paquete* paquete = crear_paquete(OP_MUTEX_LOCK);
+    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    agregar_a_paquete(paquete, registro, strlen(registro) + 1);
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "## PID: %d - Ejecutando: MUTEX_LOCK - %s", ctx->pid, registro);
+}
 
 void ejecutar_sleep(t_contexto* ctx, char* registro) {
     ctx->PC++;
@@ -187,6 +211,8 @@ void ejecutar_sleep(t_contexto* ctx, char* registro) {
     agregar_a_paquete(paquete, &tiempo_ms, sizeof(int));
 
     enviar_paquete(paquete, fd_scheduler);
+    log_info(logger, "## PID: %d - Ejecutando: SLEEP - %s", ctx->pid, registro);
+
     eliminar_paquete(paquete);
 }
 

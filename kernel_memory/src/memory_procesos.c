@@ -12,7 +12,8 @@ void iniciar_proceso(int pid, char* path_relativo) {
 
     char* base = config_get_string_value(config, "SCRIPTS_BASEPATH");
     char* full_path = string_from_format("%s/%s", base, path_relativo);
-
+    //char* full_path = strdup(path_relativo);
+    
     FILE* f = fopen(full_path, "r");
 
     if (!f) {

@@ -245,6 +245,7 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
  
     // Pasar a READY
     pcb_despertado->estado = READY;
+    log_info(logger, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pcb_despertado->pid);
     log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_despertado->pid);
  
     pthread_mutex_lock(&mutex_cola_ready);

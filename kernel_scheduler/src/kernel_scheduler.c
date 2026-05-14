@@ -157,48 +157,45 @@ void* atender_cliente_scheduler(void* arg)
             case OP_IO_STDOUT:  handle_io_stdout(socket);             break;
             case FIN_IO:        handle_io_fin(socket, io_conectada);  break;
             case OP_MUTEX_CREATE: {
-                t_contexto* ctx = recibir_contexto(socket); // socket_cliente
-                char* nombre_mutex = recibir_string(socket); 
+                t_list* datos = recibir_paquete(socket); // socket_cliente
+                t_contexto* ctx = (t_contexto*) list_get(datos, 0);
+                char* nombre_mutex = (char*)list_get(datos, 1); 
 
                 t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
                 actualizar_contexto_en_pcb(pcb, ctx);
-
                 crear_mutex(pcb, nombre_mutex);
                 enviar_contexto_a_cpu(pcb, socket); 
 
-                free(nombre_mutex);
-                destruir_contexto(ctx);
+                list_destroy_and_destroy_elements(datos, free);
                 break;
             }
             case OP_MUTEX_LOCK:{
-                t_contexto* ctx = recibir_contexto(socket); 
-                char* nombre_mutex = recibir_string(socket); 
+                t_list* datos = recibir_paquete(socket);
+                t_contexto* ctx = (t_contexto*) list_get(datos, 0);
+                char* nombre_mutex = (char*) list_get(datos, 1); 
         
                 t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
                 actualizar_contexto_en_pcb(pcb, ctx);
-
                 mutex_lock(pcb, nombre_mutex, socket); 
 
                 if (pcb->estado == EXEC) {
-                enviar_contexto_a_cpu(pcb, socket); 
+                    enviar_contexto_a_cpu(pcb, socket); 
                 }
 
-                free(nombre_mutex);
-                destruir_contexto(ctx);
+                list_destroy_and_destroy_elements(datos, free);
                 break;
             }
             case OP_MUTEX_UNLOCK: {
-                t_contexto* ctx = recibir_contexto(socket); 
-                char* nombre_mutex = recibir_string(socket); 
+                t_list* datos = recibir_paquete(socket);
+                t_contexto* ctx = (t_contexto*) list_get(datos, 0);
+                char* nombre_mutex = (char*) list_get(datos, 1);
         
                 t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
                 actualizar_contexto_en_pcb(pcb, ctx);
-        
                 mutex_unlock(pcb, nombre_mutex, socket); 
                 enviar_contexto_a_cpu(pcb, socket); 
 
-                free(nombre_mutex);
-                destruir_contexto(ctx);
+                list_destroy_and_destroy_elements(datos, free);
                 break;
             }
             case MENSAJE:{

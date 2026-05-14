@@ -1,6 +1,5 @@
 #include "cpu_ciclo_de_instruccion.h"
 
-
 void ejecutar_ciclo_instruccion(t_contexto* ctx) {
         bool proceso_terminado = false;
 
@@ -12,7 +11,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 return; 
             }
 
-            log_info(logger, "## PID: %d - FETCH - PC: %d - %s", ctx->pid, ctx->PC, instruccion);
+            log_info(logger, "## PID: %d - FETCH - Program Counter: %d", ctx->pid, ctx->PC);
 
             
             //DECODE: dividimos en tokens la expresuin
@@ -30,11 +29,17 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 case CONTINUAR_EJECUCION:
                     ctx->PC++;
                     break;
+
                 case LLEGADA_DE_SYSCALL:
                     enviar_contexto_a_memoria(ctx);
                     solicitar_syscall_al_kernel(ctx->pid, tokens);
                     proceso_terminado = true; 
                     break;
+
+                case MUTEX_ENVIADO:
+                    proceso_terminado=true;
+                    break;
+
                 case LLEGADA_DE_IO:
                     enviar_contexto_a_memoria(ctx); // no estaria funcionando el llegada de syscall para el io asi que creo este case
                     proceso_terminado = true;       
@@ -57,22 +62,21 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 }
 
         
-        
             //liberamos todo para que no haya fugas de memoria
             string_array_destroy(tokens);
             free(instruccion);
+
+            // 4. CHECK INTERRUPT (Solo si la instrucción anterior fue común como SET o SUM)
+            if (!proceso_terminado && check_interrupt()) {
+                log_info(logger, "## Interrupción recibida");
+                enviar_contexto_a_memoria(ctx);
+                finalizar_ejecucion_en_cpu(ctx, MOTIVO_FIN_DE_QUANTUM); 
+                proceso_terminado = true;
+         }
         }
         
-            // 4. CHECK INTERRUPT (Solo si la instrucción anterior fue común como SET o SUM)
-        if (!proceso_terminado /*&& check_interrupt()*/) {
-            log_info(logger, "## PID: %d - Desalojado por interrupción", ctx->pid);
-            enviar_contexto_a_memoria(ctx);
-            finalizar_ejecucion_en_cpu(ctx, MOTIVO_FIN_DE_QUANTUM); //se abisa qe fue por quantum
-            proceso_terminado = true;
-        }
-    }
-
-    
+            
+    }   
 
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     tipo_de_codigo_ins codigo = obtener_codigo(tokens[0]);
@@ -125,15 +129,15 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             break;
             
         case INS_MEM_ALLOC: //para check3
-            //TODO
+            return LLEGADA_DE_SYSCALL;
         case INS_STDOUT:
-            //TODO
+            return LLEGADA_DE_SYSCALL;
         case INS_STDIN:
-            //TODO
+            return LLEGADA_DE_SYSCALL;
         case INS_INIT_PROC:
-            //TODO
+            return LLEGADA_DE_SYSCALL;
         case INS_MEM_FREE: //para check3
-            //TODO
+            return LLEGADA_DE_SYSCALL;
         case INS_MUTEX_LOCK: 
             ejecutar_mutex_lock(ctx, tokens[1]);
             return LLEGADA_DE_SYSCALL;
@@ -150,22 +154,19 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
         default:
             return ERROR_SEGMENTACION;
     }
+    return ERROR_SEGMENTACION;
 }
 
-
 bool check_interrupt() {
-    /*
-    Vos la implementás. Normalmente, en el TP, la CPU tiene una conexión abierta con el Scheduler.
-    Cuando el Scheduler decide que tu proceso ya usó su tiempo (quantum) o que tiene que cambiar
-    de proceso, te manda un mensaje por un socket.
-
-
-    El truco: Esta función NO puede bloquearse. Si hacés un recv() adentro que se queda esperando,
-    la CPU se clava y no ejecuta más instrucciones. Tenés que usar select o poll
-    (o recv con MSG_DONTWAIT) para ver si hay algo en el socket. Si hay mensaje, devolvés true.
-    Si no, false.
-    */
-   return false;
+    int motivo;
+    int resultado = recv(fd_scheduler, &motivo, sizeof(int), MSG_DONTWAIT);
+    
+    if (resultado > 0) {
+        // Llegó una interrupción del scheduler
+        return true;
+    }
+    // Si no hay nada (EAGAIN/EWOULDBLOCK), retornamos false y seguimos ejecutando
+    return false;
 }
 
 

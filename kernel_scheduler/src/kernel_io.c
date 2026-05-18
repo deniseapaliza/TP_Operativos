@@ -117,15 +117,23 @@ void handle_io_sleep(int socket) {
     free(nombre_io);
     destruir_contexto(ctx);
 }
- 
+
 void handle_io_stdin(int socket) {
-    t_contexto* ctx = recibir_contexto(socket);
-    char* nombre_io  = recibir_string(socket);
-    int tamanio = recibir_entero(socket);
-    uint32_t dir_logica = (uint32_t)recibir_entero(socket);
- 
+    // recibimos el paquete con contexto, nombre_io, dir_logica y tamanio
+    t_list* datos = recibir_paquete(socket);
+
+    t_contexto* ctx_ptr = (t_contexto*) list_get(datos, 0);
+    t_contexto* ctx = malloc(sizeof(t_contexto));
+    *ctx = *ctx_ptr;
+
+    char* nombre_io = string_duplicate((char*) list_get(datos, 1));
+    uint32_t dir_logica = *(uint32_t*) list_get(datos, 2);
+    int tamanio = *(int*) list_get(datos, 3);
+
+    list_destroy_and_destroy_elements(datos, free);
+
     log_info(logger, "## (%d) - Solicitó syscall: STDIN", ctx->pid);
- 
+
     t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
     if (pcb == NULL) {
         log_error(logger, "## (%d) PCB no encontrado", ctx->pid);
@@ -134,24 +142,24 @@ void handle_io_stdin(int socket) {
         return;
     }
     actualizar_contexto_en_pcb(pcb, ctx);
- 
+
     t_io_interfaz* io = buscar_interfaz_por_nombre(nombre_io);
     if (io == NULL) {
         log_error(logger, "## (%d) Interfaz '%s' no encontrada. Finalizando.", pcb->pid, nombre_io);
         pasar_a_exit(pcb);
-        sem_post(&sem_cpu_libre);
+        marcar_cpu_libre(socket);
         free(nombre_io);
         destruir_contexto(ctx);
         return;
     }
- 
+
     pcb->estado = BLOCK;
     pcb->io_op_pendiente = OP_IO_STDIN;
     pcb->io_tamanio = tamanio;
     pcb->io_dir_logica = dir_logica;
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
- 
+
     pthread_mutex_lock(&io->mutex_cola);
     queue_push(io->cola_espera, pcb);
     int size = queue_size(io->cola_espera);
@@ -160,17 +168,25 @@ void handle_io_stdin(int socket) {
     if (size == 1) {
         despachar_siguiente_en_io(io);
     }
- 
-    sem_post(&sem_cpu_libre);
+
+    marcar_cpu_libre(socket);
     free(nombre_io);
     destruir_contexto(ctx);
 }
 
 void handle_io_stdout(int socket) {
-    t_contexto* ctx = recibir_contexto(socket);
-    char* nombre_io = recibir_string(socket);
-    uint32_t dir_logica = (uint32_t)recibir_entero(socket);
-    int tamanio = recibir_entero(socket);
+    // recibimos el paquete con contexto, nombre_io, dir_logica y tamanio
+    t_list* datos = recibir_paquete(socket);
+
+    t_contexto* ctx_ptr = (t_contexto*) list_get(datos, 0);
+    t_contexto* ctx = malloc(sizeof(t_contexto));
+    *ctx = *ctx_ptr;
+
+    char* nombre_io = string_duplicate((char*) list_get(datos, 1));
+    uint32_t dir_logica = *(uint32_t*) list_get(datos, 2);
+    int tamanio = *(int*) list_get(datos, 3);
+
+    list_destroy_and_destroy_elements(datos, free);
 
     log_info(logger, "## (%d) - Solicitó syscall: STDOUT", ctx->pid);
 
@@ -187,7 +203,7 @@ void handle_io_stdout(int socket) {
     if (io == NULL) {
         log_error(logger, "## (%d) Interfaz '%s' no encontrada. Finalizando.", pcb->pid, nombre_io);
         pasar_a_exit(pcb);
-        sem_post(&sem_cpu_libre);
+        marcar_cpu_libre(socket);
         free(nombre_io);
         destruir_contexto(ctx);
         return;
@@ -209,7 +225,7 @@ void handle_io_stdout(int socket) {
         despachar_siguiente_en_io(io);
     }
 
-    sem_post(&sem_cpu_libre);
+    marcar_cpu_libre(socket);
     free(nombre_io);
     destruir_contexto(ctx);
 }

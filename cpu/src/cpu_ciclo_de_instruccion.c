@@ -131,9 +131,13 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
         case INS_MEM_ALLOC: //para check3
             return LLEGADA_DE_SYSCALL;
         case INS_STDOUT:
-            return LLEGADA_DE_SYSCALL;
+            ejecutar_stdout(ctx, tokens[1], tokens[2]);
+            return LLEGADA_DE_IO;
+            break;
         case INS_STDIN:
-            return LLEGADA_DE_SYSCALL;
+            ejecutar_stdin(ctx, tokens[1], tokens[2]);
+            return LLEGADA_DE_IO;
+            break;
         case INS_INIT_PROC:
             return LLEGADA_DE_SYSCALL;
         case INS_MEM_FREE: //para check3

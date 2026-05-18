@@ -216,3 +216,39 @@ void ejecutar_sleep(t_contexto* ctx, char* registro) {
     eliminar_paquete(paquete);
 }
 
+void ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
+    ctx->PC++;
+
+    // leemos los valores de los registros 
+    uint32_t dir_logica = *buscar_registro_32(ctx, reg_dir);
+    int tamanio = (int)*buscar_registro_32(ctx, reg_tam);
+
+    t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
+    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    char* nombre_io = "STDOUT";
+    agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
+    agregar_a_paquete(paquete, &dir_logica, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", ctx->pid, reg_dir, reg_tam);
+}
+
+void ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
+    ctx->PC++;
+
+    uint32_t dir_logica = *buscar_registro_32(ctx, reg_dir);
+    int tamanio = (int)*buscar_registro_32(ctx, reg_tam);
+
+    t_paquete* paquete = crear_paquete(OP_IO_STDIN);
+    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    char* nombre_io = "STDIN";
+    agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
+    agregar_a_paquete(paquete, &dir_logica, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
+}

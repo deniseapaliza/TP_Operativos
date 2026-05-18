@@ -42,8 +42,12 @@ void enviar_nombre_mutex_a_scheduler(char* nombre);
 void ejecutar_mutex_create(t_contexto* ctx, char* registro);
 void ejecutar_mutex_unlock(t_contexto* ctx, char* registro);
 void ejecutar_mutex_lock(t_contexto* ctx, char* registro);
-void ejecutar_sleep(t_contexto* ctx, char* registro);
 
+
+// Funciones de IO
+void ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam);
+void ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam);
+void ejecutar_sleep(t_contexto* ctx, char* registro);
 
 #endif
 

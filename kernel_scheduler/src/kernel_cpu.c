@@ -1,6 +1,5 @@
 #include "kernel_cpu.h"
-#include <commons/collections/list.h>
-#include <pthread.h>
+
 
 t_list* cpus;
 pthread_mutex_t mutex_cpus;

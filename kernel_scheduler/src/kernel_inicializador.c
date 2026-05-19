@@ -1,0 +1,42 @@
+#include "kernel_inicializador.h"
+
+
+
+void iniciar_configuracion(char* path) {
+    config = config_create(path);
+    if (config == NULL) {
+        fprintf(stderr, "Error: No se pudo cargar el config\n");
+        exit(EXIT_FAILURE);
+    }
+}
+
+void iniciar_logger() {
+    char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
+    t_log_level log_level = log_level_from_string(log_level_str);
+    logger = log_create("kernel.log", "KERNEL", 1, log_level);
+}
+
+
+void terminar_kernel() {
+    queue_destroy_and_destroy_elements(cola_new, free); 
+    queue_destroy_and_destroy_elements(cola_ready, free);
+    queue_destroy_and_destroy_elements(cola_exit, free);
+
+    pthread_mutex_destroy(&mutex_cola_new);
+    pthread_mutex_destroy(&mutex_cola_ready);
+    pthread_mutex_destroy(&mutex_cola_exit);
+
+    sem_destroy(&sem_procesos_new);
+    sem_destroy(&sem_procesos_ready);
+    sem_destroy(&sem_cpu_libre);
+
+    list_destroy_and_destroy_elements(lista_interfaces_io, destruir_interfaz_io);
+    pthread_mutex_destroy(&mutex_lista_io);
+
+    config_destroy(config);
+    log_destroy(logger);
+}
+
+
+
+

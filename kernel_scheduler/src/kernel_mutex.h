@@ -1,17 +1,12 @@
 #ifndef KERNEL_MUTEX_H
 #define KERNEL_MUTEX_H
 
-#include <commons/collections/list.h>
-#include <commons/collections/queue.h>
-#include <pthread.h>
-#include <stdbool.h>
-#include <commons/log.h>
-#include <stdlib.h>
 
 #include "kernel_planificacion.h"
 //#include "utils/protocolos/protocolo.h"
 //#include "utils/conexiones/conexiones.h"
 #include "kernel_pcb.h"
+#include "kernel_utils.h"
 
 
 typedef struct{

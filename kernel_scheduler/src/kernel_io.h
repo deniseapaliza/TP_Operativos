@@ -1,16 +1,13 @@
 #ifndef KERNEL_IO_H
 #define KERNEL_IO_H
  
-#include <stdint.h>
-#include <commons/log.h>
-#include <commons/string.h>
-#include <commons/collections/queue.h>
+#include "kernel_utils.h"
+
  
 #include "kernel_pcb.h"
 //#include "kernel_scheduler.h"   // t_io_interfaz, lista_interfaces_io, mutex_lista_io
 #include "kernel_planificacion.h" // pasar_a_exit, pasar_a_ready, sem_cpu_libre, etc.
-#include "utils/protocolos/protocolo.h"
-#include "utils/conexiones/conexiones.h"
+
  
 extern t_log* logger;
 extern t_config* config;
@@ -45,6 +42,6 @@ void  solicitar_escritura_kernel_memory(int pid, uint32_t dir_logica, void* dato
 // ─── Helpers internos ────────────────────────────────────────────────────────────
  
 t_io_interfaz* buscar_interfaz_por_nombre(char* nombre);
-void           despachar_siguiente_en_io (t_io_interfaz* io);
+void despachar_siguiente_en_io (t_io_interfaz* io);
  
 #endif

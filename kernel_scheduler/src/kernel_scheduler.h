@@ -1,52 +1,15 @@
 #ifndef KERNEL_SCHEDULER_H
 #define KERNEL_SCHEDULER_H
 
-#include <commons/collections/queue.h>
-#include <commons/collections/list.h>
-#include <semaphore.h>
-#include <pthread.h>
 
-#include <pthread.h>
-#include <commons/log.h>
-#include <commons/string.h>
-
-#include "utils/conexiones/conexiones.h"
-#include "utils/protocolos/protocolo.h"
 #include "kernel_planificacion.h"
 #include "kernel_pcb.h"
 #include "kernel_io.h"
+#include "kernel_utils.h"
 
-extern t_list* lista_procesos_global;
-extern pthread_mutex_t mutex_lista_global;
-
-// --- COLAS DE ESTADOS ---
-extern t_queue* cola_new;
-extern t_queue* cola_ready;
-extern t_queue* cola_exit;
-extern t_queue* cola_block;
-
-// --- MUTEX PARA PROTEGER LAS COLAS ---
-extern pthread_mutex_t mutex_cola_new;
-extern pthread_mutex_t mutex_cola_ready;
-extern pthread_mutex_t mutex_cola_block;
-extern pthread_mutex_t mutex_cola_exit;
-extern t_list* lista_mutex;
-extern pthread_mutex_t mutex_lista_mutex;
-extern pthread_mutex_t mutex_lista_io;
-
-// --- SEMÁFOROS DE PLANIFICACIÓN ---
-extern sem_t sem_procesos_new;
-extern sem_t sem_procesos_ready;
-extern sem_t sem_cpu_libre;
-
-// --- ESTRUCTURAS DE I/O ---
-extern t_list* lista_interfaces_io;
-extern pthread_mutex_t mutex_lista_io;
-
-extern t_log* logger;
-extern int fd_kernel_memory; 
-
-
+#include "kernel_inicializador.h"
+#include "kernel_comunicaciones.h"
+#include "kernel_peticiones.h"
 
 void conectar_a_kernel_memory();
 void iniciar_configuracion(char* path);

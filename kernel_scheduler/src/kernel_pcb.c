@@ -1,5 +1,5 @@
 #include "kernel_pcb.h"
-#include <stdlib.h>
+
 
 t_pcb* crear_pcb(int pid) {
     t_pcb* pcb = malloc(sizeof(t_pcb));

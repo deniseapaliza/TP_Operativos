@@ -44,7 +44,14 @@ int main(int argc, char* argv[]) {
 
         switch(cod_op) {  
             case PETICION_IO_SLEEP: {
+                log_info(logger, "DEBUG: Llegó PETICION_IO_SLEEP. Tamaño de lista: %d", list_size(datos));
                 // datos[0] = pid, datos[1] = tiempo_ms
+
+                if (list_size(datos) < 2) {
+                    log_error(logger, "ERROR: La lista no tiene los elementos suficientes!");
+                    break;
+                }
+                
                 int pid       = *(int*) list_get(datos, 0);
                 int tiempo_ms = *(int*) list_get(datos, 1);
 

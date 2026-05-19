@@ -1,8 +1,8 @@
 #ifndef CPU_H
 #define CPU_H
 
-#include <stdbool.h>
-#include <stdlib.h>
+#include "kernel_utils.h"
+
 #include "kernel_pcb.h"
 
 typedef struct {

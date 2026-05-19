@@ -1,20 +1,14 @@
 #ifndef PLANIFICADOR_H
 #define PLANIFICADOR_H
 #include "kernel_scheduler.h"
-#include <commons/collections/queue.h>
-#include <pthread.h>
-#include <semaphore.h>
-#include <stdint.h>
-#include <string.h>
-#include <unistd.h>
-#include <commons/log.h>
-#include <commons/config.h>
+
 
 #include "kernel_mutex.h"
 #include "kernel_pcb.h"
 #include "kernel_cpu.h"
-#include "utils/conexiones/conexiones.h"
-#include "utils/protocolos/protocolo.h"
+
+#include "kernel_utils.h"
+
 
 extern int fd_kernel_memory;
 extern t_log* logger;

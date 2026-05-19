@@ -1,0 +1,109 @@
+#include "kernel_peticiones.h"
+
+
+void atender_peticiones(int socket, int modulo, t_io_interfaz* io_conectada){
+
+	while (1) {
+        int cod_op = recibir_operacion(socket);
+        
+        if (cod_op == -1) {
+            log_warning(logger, "El cliente %d se desconectó.", modulo);
+            break; 
+        }
+		switch (cod_op) {
+            case INIT_PROC:{
+                int pid_padre      = recibir_entero(socket);
+                char* path         = recibir_string(socket);
+                uint32_t prioridad = (uint32_t) recibir_entero(socket);
+
+                log_info(logger, "## (%d) - Solicitó syscall: INIT_PROC", pid_padre);
+
+                iniciar_nuevo_proceso(path, prioridad);
+
+                free(path);
+                break;
+            }
+            
+            case DEVOLUCION_EXIT: {
+                t_list* datos = recibir_paquete(socket);
+                t_contexto* ctx = (t_contexto*) list_get(datos, 0);
+                t_motivo_exit motivo = *(t_motivo_exit*) list_get(datos, 1);
+                planificador_finalizar_proceso(ctx, socket, motivo);
+                list_destroy(datos); // no destroy_elements porque usamos ctx
+                break;
+            }
+            case DESALOJO_RR: {
+                t_contexto* ctx = recibir_contexto(socket);
+                planificador_desalojar_proceso(ctx);
+                break;
+            }
+            case OP_IO_SLEEP:   handle_io_sleep(socket);              break;
+            case OP_IO_STDIN:   handle_io_stdin(socket);              break;
+            case OP_IO_STDOUT:  handle_io_stdout(socket);             break;
+            case FIN_IO:        handle_io_fin(socket, io_conectada);  break;
+            case OP_MUTEX_CREATE: {
+                t_list* datos = recibir_paquete(socket); // socket_cliente
+                t_contexto* ctx = (t_contexto*) list_get(datos, 0);
+                char* nombre_mutex = (char*)list_get(datos, 1); 
+
+                t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
+                actualizar_contexto_en_pcb(pcb, ctx);
+                crear_mutex(pcb, nombre_mutex);
+                enviar_contexto_a_cpu(pcb, socket); 
+
+                list_destroy_and_destroy_elements(datos, free);
+                break;
+            }
+            case OP_MUTEX_LOCK:{
+                t_list* datos = recibir_paquete(socket);
+                t_contexto* ctx = (t_contexto*) list_get(datos, 0);
+                char* nombre_mutex = (char*) list_get(datos, 1); 
+        
+                t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
+                actualizar_contexto_en_pcb(pcb, ctx);
+                mutex_lock(pcb, nombre_mutex, socket); 
+
+                if (pcb->estado == EXEC) {
+                    enviar_contexto_a_cpu(pcb, socket); 
+                }
+
+                list_destroy_and_destroy_elements(datos, free);
+                break;
+            }
+            case OP_MUTEX_UNLOCK: {
+                t_list* datos = recibir_paquete(socket);
+                t_contexto* ctx = (t_contexto*) list_get(datos, 0);
+                char* nombre_mutex = (char*) list_get(datos, 1);
+        
+                t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
+                actualizar_contexto_en_pcb(pcb, ctx);
+                mutex_unlock(pcb, nombre_mutex, socket); 
+                enviar_contexto_a_cpu(pcb, socket); 
+
+                list_destroy_and_destroy_elements(datos, free);
+                break;
+            }
+            case MENSAJE:{
+                recibir_mensaje(socket);
+                break;
+            }
+            case PAQUETE:{
+                t_list* lista = recibir_paquete(socket);
+                log_info(logger, "Me llegaron valores en paquete.");
+                
+                void iterator (char* value){
+                    log_info(logger, "%s", value);
+                }
+                list_iterate(lista, (void*) iterator);
+                list_destroy_and_destroy_elements(lista, free);                
+                break;
+            }  
+            default:{
+                log_warning(logger, "Operacion desconocida.");
+                break;
+            }
+        }
+    }
+	close(socket); 
+
+}

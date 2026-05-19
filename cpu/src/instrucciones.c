@@ -65,7 +65,8 @@ void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_orig);
     if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
         *reg_dest_de_8 += *reg_orig_de_8;
-        log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
+    /*    log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);*/
+        log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_8, reg_dest, *reg_dest_de_8 - *reg_orig_de_8, *reg_dest_de_8);
         return;
     }
 
@@ -73,7 +74,8 @@ void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     uint32_t* reg_dest_de_32 = buscar_registro_32 (ctx, reg_dest);
     if(reg_orig_de_32 != NULL && reg_dest_de_32 != NULL){
         *reg_dest_de_32 += *reg_orig_de_32;
-        log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
+     //   log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
+         log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_32, reg_dest, *reg_dest_de_32 - *reg_orig_de_32, *reg_dest_de_32);
         return;
     }
 }

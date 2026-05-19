@@ -22,7 +22,7 @@ t_io_interfaz* buscar_interfaz_por_nombre(char* nombre_buscado) {
         fn_enviar(io, pcb);
     pthread_mutex_unlock(&io->mutex_cola);
 }*/  //NO LA USAMOS EN NINGUNA PARTE
- 
+
 // Despacha la siguiente petición al módulo IO (se llama después de hacer pop en FIN_IO).
 void despachar_siguiente_en_io(t_io_interfaz* io) {
     pthread_mutex_lock(&io->mutex_cola);

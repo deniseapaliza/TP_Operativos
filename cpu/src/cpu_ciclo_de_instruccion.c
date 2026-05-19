@@ -105,6 +105,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
 
         case INS_SUM:
             ejecutar_sum(ctx, tokens[1], tokens[2]); //VER PARAMETROS
+            
             return CONTINUAR_EJECUCION;
             break;
 

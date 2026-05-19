@@ -18,8 +18,7 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-	char* tipo = argv[2];	//TIPOS ADMISIBLES: SLEEP, STDIN, STDOUT
-	tipo_io = tipo; // guardamos globalmente para usarlo en conectar_a_scheduler
+    tipo_io = argv[2];	//TIPOS ADMISIBLES: SLEEP, STDIN, STDOUT
 
     // 🔴 Logger desde config
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
@@ -43,7 +42,7 @@ int main(int argc, char* argv[]) {
         // recibimos el contenido del paquete (pid + parametros)
         t_list* datos = recibir_paquete(fd_scheduler);
 
-        switch(cod_op) {  // ESTOS CASE NO SE PUDIERON PROBAR TODAVIA
+        switch(cod_op) {  
             case PETICION_IO_SLEEP: {
                 // datos[0] = pid, datos[1] = tiempo_ms
                 int pid       = *(int*) list_get(datos, 0);

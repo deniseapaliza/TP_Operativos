@@ -7,6 +7,9 @@ int fd_kernel_memory;
 int fd_memory_stick;
 int fd_cpu;
 
+
+
+
 int recibir_entero(int socket) {
     int valor;
     if (recv(socket, &valor, sizeof(int), MSG_WAITALL) <= 0) {

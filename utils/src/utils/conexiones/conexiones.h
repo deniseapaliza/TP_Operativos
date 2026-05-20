@@ -66,7 +66,10 @@ typedef enum
     LEER_MEMORIA,
     ESCRIBIR_MEMORIA,
     PEDIR_CONTEXTO,
-    GUARDAR_CONTEXTO
+    GUARDAR_CONTEXTO, 
+
+    PEDIR_STICKS,
+    RESPUESTA_STICKS
 
 }op_code;
 
@@ -115,6 +118,5 @@ void enviar_paquete(t_paquete* paquete, int socket_cliente);
 void liberar_conexion(int socket_cliente);
 void eliminar_paquete(t_paquete* paquete);
 void* serializar_paquete(t_paquete* paquete, int bytes);
-
 
 #endif 

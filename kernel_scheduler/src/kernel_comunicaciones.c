@@ -16,6 +16,7 @@ void conectar_a_kernel_memory(){
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
     log_info(logger, "## Conectado a Kernel Memory");
+
 }
 
 /*void enviar_proceso_a_cpu(int socket_cpu, t_contexto* ctx) {

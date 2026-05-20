@@ -36,27 +36,6 @@ void manejar_cpu(int socket){
     }
 
     log_info(logger, "## CPU %d Conectada", id_cpu);
-
-    /*pthread_mutex_lock(&mutex_sticks);
-
-    int cant = list_size(lista_sticks_disponibles);
-    send(socket, &cant, sizeof(int), 0);
-
-    for(int i=0;i<cant;i++){
-        t_info_stick* s = list_get(lista_sticks_disponibles, i);
-
-        int l1 = strlen(s->ip)+1;
-        int l2 = strlen(s->puerto)+1;
-
-        send(socket,&l1,sizeof(int),0);
-        send(socket,s->ip,l1,0);
-
-        send(socket,&l2,sizeof(int),0);
-        send(socket,s->puerto,l2,0);
-    }
-
-    pthread_mutex_unlock(&mutex_sticks);
-    log_info(logger, "Le envié a la CPU %d las ubicaciones de %d Memory Sticks", id_cpu, cant);*/
 }
 
 void manejar_memory_stick(int socket){

@@ -17,5 +17,6 @@ void op_guardar_contexto(int socket);
 void op_espacio(int socket);
 void op_leer_memoria(int socket);
 void op_escribir_memoria(int socket);
+void op_enviar_sticks(int socket);
 
 #endif

@@ -29,6 +29,9 @@ void manejar_operacion(int socket, op_code op) {
         case ESCRIBIR_MEMORIA:
             op_escribir_memoria(socket);
             break;
+        case PEDIR_STICKS:
+            op_enviar_sticks(socket);
+            break;
         default:
             log_warning(logger, "Operacion desconocida: %d", op);
             break;
@@ -53,30 +56,6 @@ void op_init(int socket){
     list_destroy_and_destroy_elements(valores, free);
 }
 
-/*void op_fetch(int socket) {
-    t_list* args = recibir_paquete(socket);
-    int pid = *(int*)list_get(args, 0);
-    int pc  = *(int*)list_get(args, 1);
-    list_destroy_and_destroy_elements(args, free);
-
-    char* instr = obtener_instruccion(pid, pc);
-    
-    if (instr == NULL) {
-        int error_size = 0;
-        send(socket, &error_size, sizeof(int), 0);
-        return;
-    }
-
-    int size = strlen(instr) + 1; // Incluimos el \0
-    // Enviar el tamaño primero
-    if (send(socket, &size, sizeof(int), 0) <= 0) {
-        log_error(logger, "Error enviando tamaño de instrucción");
-    }
-    // Enviar la cadena después
-    send(socket, instr, size, 0);
-
-    free(instr);
-}*/
 
 void op_fetch(int socket) {
     // 1. Recibir los parámetros del pedido (PID y PC)
@@ -207,4 +186,38 @@ void op_escribir_memoria(int socket) {
     int ok = 1;
     send(socket, &ok, sizeof(int), 0);
     log_info(logger, "## Escritura de memoria (mock)");
+}
+
+void op_enviar_sticks(int socket) {
+
+    t_paquete* paquete = crear_paquete(RESPUESTA_STICKS);
+
+    pthread_mutex_lock(&mutex_sticks);
+
+    // ==========================================
+    // ENVIAMOS CANTIDAD
+    // ==========================================
+    int cant = list_size(lista_sticks_disponibles);
+
+    agregar_a_paquete(paquete, &cant, sizeof(int));
+
+    // ==========================================
+    // ENVIAMOS IP Y PUERTO DE CADA STICK
+    // ==========================================
+    for(int i = 0; i < cant; i++) {
+
+        t_info_stick* s = list_get(lista_sticks_disponibles, i);
+
+        agregar_a_paquete(paquete, s->ip, strlen(s->ip) + 1);
+
+        agregar_a_paquete(paquete, s->puerto, strlen(s->puerto) + 1);
+    }
+
+    pthread_mutex_unlock(&mutex_sticks);
+
+    enviar_paquete(paquete, socket);
+
+    eliminar_paquete(paquete);
+
+    log_info(logger, "Lista de memory sticks enviada");
 }

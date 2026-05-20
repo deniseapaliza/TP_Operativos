@@ -6,6 +6,51 @@ extern int fd_kernel_memory;
 extern int fd_memory_stick;
 
 
+
+void recibir_sticks(int socket) {
+
+    // RECIBIMOS EL CODIGO DE OPERACION
+    int cod_op = recibir_operacion(socket);
+
+    if(cod_op != RESPUESTA_STICKS) {
+        log_error(logger, "Esperaba RESPUESTA_STICKS y recibi %d", cod_op);
+        return;
+    }
+
+
+    // RECIBIMOS EL PAQUETE
+    t_list* lista = recibir_paquete(socket);
+
+    if(lista == NULL || list_size(lista) == 0) {
+        log_error(logger, "Error al recibir sticks");
+        return;
+    }
+
+
+    // PRIMER ELEMENTO = CANTIDAD
+    int cant = *(int*) list_get(lista, 0);
+
+    log_info(logger, "Recibi %d memory sticks", cant);
+
+
+    // RECORREMOS LOS STICKS
+    int indice = 1;
+
+    for(int i = 0; i < cant; i++) {
+
+        char* ip = list_get(lista, indice++);
+        char* puerto = list_get(lista, indice++);
+
+        log_info(logger, "Memory Stick %d -> %s:%s", i, ip, puerto);
+
+        //despues podriamos guardarlos en una lista (segun claudio, no se)
+    }
+
+    list_destroy_and_destroy_elements(lista, free);
+}
+
+
+
 void conectar_a_scheduler(int id_cpu, t_config* config){
 
 	char* ip = config_get_string_value(config, "IP_SCHEDULER");
@@ -52,14 +97,15 @@ void conectar_a_kernel_memory(int id_cpu, t_config* config){
     send(fd_kernel_memory, &id_cpu, sizeof(int), 0);
 	log_info(logger, "CPU %d conectada al Kernel Memory", id_cpu);
 
-	//SE QUEDA ESPERANDO ORDENES
-	/*
-    while(1) {
-        int cod_op = recibir_operacion(fd_kernel_memory);
-        if(cod_op == -1) break; // Se desconectó
-    }*/
-	
-	//close(fd_kernel_memory);
+    // NUEVO:
+	// LA CPU PIDE EXPLICITAMENTE LOS MEMORY STICKS
+	// =========================================================
+
+	t_paquete* paquete = crear_paquete(PEDIR_STICKS); // NUEVO
+	enviar_paquete(paquete, fd_kernel_memory);        // NUEVO
+	eliminar_paquete(paquete);                        // NUEVO
+
+	recibir_sticks(fd_kernel_memory);                 // NUEVO
 }
 
 void conectar_a_memory_stick(int id_cpu, t_config* config){

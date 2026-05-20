@@ -49,7 +49,8 @@ void despachar_proceso(t_pcb* pcb, int fd_cpu) {
 
     // 2. Le enviamos SOLAMENTE el PID a la CPU [cite: 257]
     // La CPU, al recibir esto, sabrá que debe pedirle el contexto al KM
-    send(fd_cpu, &(pcb->pid), sizeof(int), 0);
+    //send(fd_cpu, &(pcb->pid), sizeof(int), 0);
+    enviar_pid_cpu(fd_cpu, pcb->pid);
 }
 
 

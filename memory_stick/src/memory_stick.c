@@ -3,12 +3,12 @@
 
 t_log* logger;
 t_config* config;
-int fd_kernel_memory;
 
 void* memoria;
 int tamanio_memoria;
 int memory_delay;
 
+pthread_mutex_t mutex_memoria;
 
 int main(int argc, char* argv[]) {
     // Validación TP
@@ -34,7 +34,14 @@ int main(int argc, char* argv[]) {
     logger = log_create("memory_stick.log", "MEMORY_STICK", 1, log_level);
 
     tamanio_memoria = atoi(argv[2]);
+
     memoria = malloc(tamanio_memoria);
+    if(memoria == NULL){
+        log_error(logger, "Error reservando memoria");
+        return EXIT_FAILURE;
+    }
+
+    pthread_mutex_init(&mutex_memoria, NULL);
 
     memory_delay = config_get_int_value(config, "MEMORY_DELAY");
 
@@ -46,6 +53,8 @@ int main(int argc, char* argv[]) {
 	//INICIO EL MEMORY STICK COMO SERVIDOR
     iniciar_servidor_memory_stick();
 
+    free(memoria);
+    pthread_mutex_destroy(&mutex_memoria);
     config_destroy(config);
     log_destroy(logger);
 

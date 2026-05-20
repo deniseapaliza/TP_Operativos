@@ -130,6 +130,10 @@ void op_enviar_contexto(int socket) {
     pthread_mutex_unlock(&mutex_procesos);
    
     send(socket, &copia, sizeof(t_contexto), 0);
+    //t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
+    //agregar_a_paquete(paquete, &copia, sizeof(t_contexto));
+    //enviar_paquete(paquete, socket);
+    //eliminar_paquete(paquete);
     log_info(logger, "## PID: %d - Contexto enviado a CPU", pid);
 }
 

@@ -1,7 +1,5 @@
 #include "memory_stick_conexiones.h"
 
-
-
 void conectar_a_kernel_memory(t_config* config, int tamanio_memoria){
 
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
@@ -35,6 +33,75 @@ void conectar_a_kernel_memory(t_config* config, int tamanio_memoria){
     //log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_memoria, ip_escucha, puerto_escucha);
     log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_memoria);
 }
+
+void iniciar_servidor_memory_stick(){
+	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
+    char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
+	
+	int server = iniciar_servidor(ip_escucha, puerto_escucha);   
+
+    if(server == -1){
+        log_error(logger, "Error al iniciar servidor");
+        return;
+    }
+
+	log_info(logger, "Memory Stick listo para recibir conexiones");
+
+	while(1){
+		int cliente = esperar_cliente(server);
+	
+        if(cliente == -1){
+            log_error(logger, "Error al aceptar cliente");
+            continue;
+        }
+
+		log_info(logger, "Se conectó un cliente");
+
+        int* socket_cliente = malloc(sizeof(int));
+        if(socket_cliente == NULL){
+            close(cliente);
+            continue;
+        }
+        *socket_cliente = cliente;
+
+        pthread_t hilo;
+        pthread_create(&hilo, NULL, atender_cliente, socket_cliente);
+        pthread_detach(hilo);
+	}
+}
+
+
+
+void* atender_cliente(void* arg) {
+    int socket = *(int*) arg;
+    free(arg);
+
+    t_modulo modulo;
+
+    if(recv(socket, &modulo, sizeof(int), MSG_WAITALL) <= 0){
+        log_error(logger, "Error en handshake");
+        close(socket);
+        return NULL;
+    }
+    if(modulo == MOD_CPU){
+        int id_cpu;
+        if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0){
+            log_error(logger, "Error al recibir ID CPU");
+            close(socket);
+            return NULL;
+        }
+        log_info(logger, "## CPU %d Conectada", id_cpu);
+        atender_operaciones(socket);
+
+    } else {
+        close(socket);
+        log_warning(logger, "Modulo desconocido");
+    }
+
+    close(socket);
+    return NULL;
+}
+
 
 
 

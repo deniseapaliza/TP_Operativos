@@ -101,9 +101,11 @@ void conectar_a_kernel_memory(int id_cpu, t_config* config){
 	// LA CPU PIDE EXPLICITAMENTE LOS MEMORY STICKS
 	// =========================================================
 
-	t_paquete* paquete = crear_paquete(PEDIR_STICKS); // NUEVO
-	enviar_paquete(paquete, fd_kernel_memory);        // NUEVO
-	eliminar_paquete(paquete);                        // NUEVO
+	//t_paquete* paquete = crear_paquete(PEDIR_STICKS); // NUEVO
+	//enviar_paquete(paquete, fd_kernel_memory);        // NUEVO
+	//eliminar_paquete(paquete);                        // NUEVO
+    op_code op = PEDIR_STICKS;
+    send(fd_kernel_memory, &op, sizeof(op_code), 0);
 
 	recibir_sticks(fd_kernel_memory);                 // NUEVO
 }

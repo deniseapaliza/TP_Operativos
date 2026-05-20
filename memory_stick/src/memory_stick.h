@@ -1,19 +1,22 @@
 #ifndef MEMORY_STICK_H
 #define MEMORY_STICK_H
 
+#include <pthread.h>
 
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
+
 #include "memory_stick_conexiones.h"
-#include "memory_stick_servidor.h"
-
-
+#include "operaciones.h"
 
 extern t_log* logger;
+extern t_config* config;
 
-void conectar_a_kernel_memory(int tamanio_memoria);
-void* atender_cliente(void* arg);
-void iterator (char* value);
+extern void* memoria;
+extern int tamanio_memoria;
+extern int memory_delay;
+
+extern pthread_mutex_t mutex_memoria;
 
 #endif
 

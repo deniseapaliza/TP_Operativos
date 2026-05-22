@@ -13,7 +13,7 @@ void manejar_handshake(int socket, int modulo) {
             manejar_cpu(socket);
             break;
         case MOD_KERNEL:
-            log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket);
+            manejar_kernel_scheduler(socket);
             break;
         case MOD_MEMORY_STICK:
             manejar_memory_stick(socket);
@@ -36,6 +36,14 @@ void manejar_cpu(int socket){
     }
 
     log_info(logger, "## CPU %d Conectada", id_cpu);
+}
+/*
+ * Guarda el fd del Kernel Scheduler en la variable global para poder
+ * notificarle la necesidad de compactación desde op_crear_segmento.
+*/
+void manejar_kernel_scheduler(int socket) {
+    fd_kernel_scheduler = socket;
+    log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket);
 }
 
 void manejar_memory_stick(int socket){
@@ -61,13 +69,32 @@ void manejar_memory_stick(int socket){
     info->puerto = puerto;
     info->tamanio = tamanio;
 
+    /* NUEVO (check 3): calcular la base física global de este stick.
+     * Es la suma de los tamaños de todos los sticks ya conectados.
+     * Así la memoria se ve como un espacio contiguo:
+     *   stick 0: [0,        tam0)
+     *   stick 1: [tam0,     tam0+tam1)
+     *   stick 2: [tam0+tam1, tam0+tam1+tam2)   etc. */
     pthread_mutex_lock(&mutex_sticks);
+    int base_nueva = 0;
+    for (int i = 0; i < list_size(lista_sticks_disponibles); i++) {
+        t_info_stick* s = list_get(lista_sticks_disponibles, i);
+        base_nueva += s->tamanio;
+    }
     list_add(lista_sticks_disponibles, info);
     pthread_mutex_unlock(&mutex_sticks);
-
     log_info(logger, "## Memory Stick de %d bytes Conectada (%s:%s)", tamanio, ip, puerto);
 
+    /* NUEVO (check 3): registrar el espacio nuevo como hueco libre */
+    agregar_hueco(base_nueva, tamanio);
+
     // TODO: notificar al Kernel Scheduler que hay más memoria disponible
+    /* NUEVO (check 3): notificar al Kernel Scheduler que hay más memoria disponible */
+    if (fd_kernel_scheduler != -1) {
+        op_code codigo = NOTIF_MAS_MEMORIA;
+        send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0);
+    }
+
 }
 
 void loop_peticiones(int socket) {

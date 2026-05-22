@@ -32,6 +32,10 @@ extern t_list* procesos;
 
 extern pthread_mutex_t mutex_procesos;
 extern pthread_mutex_t mutex_sticks;
+extern pthread_mutex_t mutex_huecos;   /* NUEVO (check 3): protege huecos_libres */
+
+/* socket del Kernel Scheduler, necesario para notificarle compactación */
+extern int fd_kernel_scheduler; 
 
 /* Funciones */
 void iniciar_configuracion_memory(char* path);   

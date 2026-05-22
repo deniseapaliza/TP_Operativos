@@ -26,10 +26,11 @@ extern int fd_kernel_memory;
 extern int fd_memory_stick;
 extern int fd_cpu;
 
-typedef enum 
+/*typedef enum 
 {
 	MENSAJE,
     PAQUETE,
+
     INICIAR_ESTRUCTURAS_MEMORIA, 
     OP_LECTURA, 
     OP_ESCRITURA, 
@@ -69,9 +70,84 @@ typedef enum
     GUARDAR_CONTEXTO, 
 
     PEDIR_STICKS,
-    RESPUESTA_STICKS
+    RESPUESTA_STICKS,
+    RESP_OK,
+    RESP_ERROR,
+    RESP_SEG_FAULT,             
+    RESP_NECESITA_COMPACTAR, 
 
-}op_code;
+    // NUEVO (check 3): operaciones de segmentación
+    CREAR_SEGMENTO,
+    ELIMINAR_SEGMENTO,
+    COMPACTAR,
+
+    // ── Notificaciones Kernel Memory → Kernel Scheduler ──────
+    NOTIF_MAS_MEMORIA,           // se conectó un stick nuevo
+    NOTIF_FIN_COMPACTACION,      // compactación lista
+
+}op_code;*/
+typedef enum 
+{
+    // ── Genérico ─────────────────────────────────────────────
+    MENSAJE,
+    PAQUETE,
+
+    // ── CPU ↔ Scheduler ──────────────────────────────────────
+    EJECUTAR_PROCESO,
+    DESALOJO_RR,
+    DESALOJO_PROCESO,       // cpu le pasa al scheduler para finalizar / solicitar syscall
+    PAUSAR_POR_SYSCALL,     // cpu le pasa al scheduler para finalizar / solicitar syscall
+    FIN_PROCESO,
+    DEVOLUCION_EXIT,
+    DEVOLUCION_IO,
+    NUEVO_CONTEXTO,
+
+    // ── IO ───────────────────────────────────────────────────
+    FIN_IO,
+    PETICION_IO_SLEEP,
+    PETICION_IO_STDIN,
+    PETICION_IO_STDOUT,
+    OP_IO_SLEEP,
+    OP_IO_STDIN,
+    OP_IO_STDOUT,
+
+    // ── Mutex ────────────────────────────────────────────────
+    OP_MUTEX_CREATE,
+    OP_MUTEX_LOCK,
+    OP_MUTEX_UNLOCK,
+
+    // ── Kernel Memory: instrucciones y contexto ───────────────
+    INIT_PROC,
+    FETCH_INSTRUCCION,
+    PEDIR_CONTEXTO,
+    GUARDAR_CONTEXTO,
+
+    // ── Kernel Memory: espacio de usuario ────────────────────
+    INICIAR_ESTRUCTURAS_MEMORIA,
+    PEDIR_ESPACIO_LIBRE,
+    LEER_MEMORIA,
+    ESCRIBIR_MEMORIA,
+    OP_LECTURA,
+    OP_ESCRITURA,
+    CREAR_SEGMENTO,
+    ELIMINAR_SEGMENTO,
+    COMPACTAR,
+
+    // ── Memory Stick ─────────────────────────────────────────
+    PEDIR_STICKS,
+    RESPUESTA_STICKS,
+
+    // ── Respuestas ───────────────────────────────────────────
+    RESP_OK,
+    RESP_ERROR,
+    RESP_SEG_FAULT,
+    RESP_NECESITA_COMPACTAR,
+
+    // ── Notificaciones Kernel Memory → Kernel Scheduler ──────
+    NOTIF_MAS_MEMORIA,      // se conectó un stick nuevo
+    NOTIF_FIN_COMPACTACION, // compactación lista
+
+} op_code;
 
 
 

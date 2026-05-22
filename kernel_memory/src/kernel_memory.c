@@ -8,6 +8,7 @@ t_list* procesos;
 
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_sticks;
+pthread_mutex_t mutex_huecos; 
 
 void* espacio_usuario;
 
@@ -52,16 +53,18 @@ void iniciar_logger_memory() {
 }
 
 void iniciar_estructuras_memoria() {
-    int tamanio_memoria = config_get_int_value(config, "SEGMENT_MAX_SIZE");
-    
+    int tamanio_memoria = config_get_int_value(config, "SEGMENT_MAX_SIZE"); 
+
     espacio_usuario = malloc(tamanio_memoria);
     memset(espacio_usuario, 0, tamanio_memoria);
 
     procesos = list_create();
     lista_sticks_disponibles = list_create();  // faltaba esto
+    huecos_libres = list_create(); 
 
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_sticks, NULL);
+    pthread_mutex_init(&mutex_huecos,   NULL);
 
     log_info(logger, "Memoria principal inicializada con %d bytes", tamanio_memoria);
 }
@@ -89,9 +92,11 @@ void ejecutar_servidor_memory() {
 void terminar_memory() {
     pthread_mutex_destroy(&mutex_procesos);
     pthread_mutex_destroy(&mutex_sticks);
+    pthread_mutex_destroy(&mutex_huecos);
     log_destroy(logger);
     config_destroy(config);
     list_destroy(procesos);
     list_destroy(lista_sticks_disponibles);
+    list_destroy_and_destroy_elements(huecos_libres, free);
     free(espacio_usuario);
 }

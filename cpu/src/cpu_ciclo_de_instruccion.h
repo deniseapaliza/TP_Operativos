@@ -42,7 +42,7 @@ typedef enum {
 
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens);
 void ejecutar_ciclo_instruccion(t_contexto* ctx);
-bool check_interrupt();
+int check_interrupt();
 
 
 #endif

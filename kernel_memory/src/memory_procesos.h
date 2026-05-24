@@ -92,4 +92,5 @@ void compactar_memoria(void);
 t_segmento* buscar_segmento(t_proceso_memoria* p, int id_seg);
 
 
+
 #endif

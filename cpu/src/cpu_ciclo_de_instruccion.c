@@ -48,14 +48,15 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 case FINALIZAR_PROCESO:
                     log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
-                    finalizar_ejecucion_en_cpu(ctx, MOTIVO_EXIT_SUCCESS);
+                    devolver_proceso_al_kernel(ctx, MOTIVO_EXIT_SUCCESS);
+
                     proceso_terminado = true;
                     break;
 
                 case ERROR_SEGMENTACION:
                     log_error(logger, "## PID: %d - Error de Segmentación", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
-                    finalizar_ejecucion_en_cpu(ctx, MOTIVO_SEGMENTATION_FAULT);
+                    devolver_proceso_al_kernel(ctx, MOTIVO_SEGMENTATION_FAULT);
                     proceso_terminado = true;
                     break;
 
@@ -65,29 +66,38 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
             //liberamos todo para que no haya fugas de memoria
             string_array_destroy(tokens);
             free(instruccion);
-
+            
             // 4. CHECK INTERRUPT (Solo si la instrucción anterior fue común como SET o SUM)
-            if (!proceso_terminado && check_interrupt()) {
+            if (!proceso_terminado) {
+            int motivo_interrupcion = check_interrupt();
+            
+            // Si motivo_interrupcion NO ES -1, entonces hay una interrupción pendiente
+            if (motivo_interrupcion != -1) {
                 log_info(logger, "## Interrupción recibida");
+                
+                // Actualizamos el contexto en memoria
                 enviar_contexto_a_memoria(ctx);
-                finalizar_ejecucion_en_cpu(ctx, MOTIVO_FIN_DE_QUANTUM); 
+                
+                // Le pasamos la papa caliente al Kernel con el motivo (Quantum, Prioridad o Compactación)
+                devolver_proceso_al_kernel(ctx, (t_motivo_desalojo) motivo_interrupcion); 
+                
                 proceso_terminado = true;
-         }
+            }
         }
         
             
     }   
-
+}
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     tipo_de_codigo_ins codigo = obtener_codigo(tokens[0]);
     
     switch (codigo) {
         case INS_NOOP:
-            //TODO
+            return CONTINUAR_EJECUCION;
             break;
 
         case INS_MOV_IN: //para check3
-            //TODO
+            return CONTINUAR_EJECUCION;
             break;
 
         case INS_MOV_OUT: //para check3
@@ -162,6 +172,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     return ERROR_SEGMENTACION;
 }
 
+/*
 bool check_interrupt() {
     int motivo;
     int resultado = recv(fd_scheduler, &motivo, sizeof(int), MSG_DONTWAIT);
@@ -173,6 +184,63 @@ bool check_interrupt() {
     // Si no hay nada (EAGAIN/EWOULDBLOCK), retornamos false y seguimos ejecutando
     return false;
 }
+*/
+
+
+
+int check_interrupt() {
+    int motivo_interrupcion;
+    
+    // Leemos usando MSG_DONTWAIT para no bloquear la ejecución.
+    // OJO: Idealmente 'fd_interrupt' debería ser un socket distinto a 'fd_scheduler'
+    int bytes_recibidos = recv(fd_scheduler, &motivo_interrupcion, sizeof(int), MSG_DONTWAIT);
+    
+    if (bytes_recibidos > 0) {
+        // Recibimos una interrupción (ej. MOTIVO_FIN_DE_QUANTUM)
+        return motivo_interrupcion;
+    }
+    
+    // Si no hay nada en el socket, retornamos -1 indicando que no hay interrupciones
+    return -1;
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 

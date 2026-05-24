@@ -4,7 +4,7 @@
 void atender_peticiones(int socket, int modulo, t_io_interfaz* io_conectada){
 
 	while (1) {
-        int cod_op = recibir_operacion(socket);
+        op_code cod_op = recibir_operacion(socket);
         
         if (cod_op == -1) {
             log_warning(logger, "El cliente %d se desconectó.", modulo);
@@ -24,19 +24,45 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz* io_conectada){
                 break;
             }
             
-            case DEVOLUCION_EXIT: {
+            case DESALOJO_PROCESO: {
+                //primeor desepmaquetamos
                 t_list* datos = recibir_paquete(socket);
                 t_contexto* ctx = (t_contexto*) list_get(datos, 0);
-                t_motivo_exit motivo = *(t_motivo_exit*) list_get(datos, 1);
-                planificador_finalizar_proceso(ctx, socket, motivo);
-                list_destroy(datos); // no destroy_elements porque usamos ctx
-                break;
+                t_motivo_desalojo motivo = *(t_motivo_desalojo*) list_get(datos, 1);
+                
+                //recibimos el contexto de la cpu
+                t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
+                actualizar_contexto_en_pcb(pcb, ctx);
+                
+                //tommamos acciones en el planificador dependiendo el motivo del desalojo.
+                switch(motivo) {
+                    case MOTIVO_EXIT_SUCCESS:
+                        
+                        planificador_finalizar_proceso(ctx, socket, MOTIVO_EXIT); 
+                        break;
+                        
+                    case MOTIVO_SEGMENTATION_FAULT:
+                        planificador_finalizar_proceso(ctx, socket, MOTIVO_SEG_FAULT); 
+                        break;
+                        
+                    case MOTIVO_FIN_DE_QUANTUM:
+                    case MOTIVO_DESALOJO_PRIORIDAD:
+                        planificador_desalojar_proceso(ctx, socket); 
+                        break;
+                        
+                    case MOTIVO_DESALOJO_COMPACTACION:
+                      //  planificador_desalojar_por_compactacion(ctx, socket); //REVISAR ESA FUNCION
+                        break;
+                        
+                    default:
+                        log_error(logger, "Motivo de desalojo no reconocido: %d", motivo);
+                        break;
             }
-            case DESALOJO_RR: {
-                t_contexto* ctx = recibir_contexto(socket);
-                planificador_desalojar_proceso(ctx);
-                break;
+    
+            list_destroy_and_destroy_elements(datos, free);
+            break;
             }
+
             case OP_IO_SLEEP:   handle_io_sleep(socket);              break;
             case OP_IO_STDIN:   handle_io_stdin(socket);              break;
             case OP_IO_STDOUT:  handle_io_stdout(socket);             break;

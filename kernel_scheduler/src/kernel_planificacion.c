@@ -337,30 +337,55 @@ void pasar_a_exit(t_pcb* pcb) {
 
 }
 
-void planificador_desalojar_proceso(t_contexto* ctx) {
-    t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
 
+
+void planificador_desalojar_proceso(t_contexto* ctx, int socket_cpu) {
+    t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
     if (pcb_desalojado != NULL) {
         actualizar_contexto_en_pcb(pcb_desalojado, ctx);
-
-        log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
         log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
         
         pcb_desalojado->estado = READY;
-
         pthread_mutex_lock(&mutex_cola_ready);
         queue_push(cola_ready, pcb_desalojado);
         pthread_mutex_unlock(&mutex_cola_ready);
-
         loguear_cola_ready();
+        
         sem_post(&sem_procesos_ready);
-        sem_post(&sem_cpu_libre);
-
+        
+        // ¡ASÍ SE LIBERA LA CPU CORRECTAMENTE!
+        marcar_cpu_libre(socket_cpu); 
     } else {
-        log_error(logger, "Se intentó desalojar un PID %d que no existe en el sistema.", ctx->pid);
+        log_error(logger, "Se intentó desalojar un PID %d que no existe.", ctx->pid);
     }
     destruir_contexto(ctx);
 }
+
+
+/* REVISAR
+void planificador_desalojar_por_compactacion(t_contexto* ctx, int socket_cpu) {
+    t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
+    if (pcb_desalojado != NULL) {
+        actualizar_contexto_en_pcb(pcb_desalojado, ctx);
+        log_info(logger, "## (%d) Pasa del estado EXEC al estado READY (por compactación)", pcb_desalojado->pid);
+        
+        pcb_desalojado->estado = READY;
+        pthread_mutex_lock(&mutex_cola_ready);
+        // Excepción de la consigna: Va al PRINCIPIO de READY (índice 0)
+        list_add_in_index(cola_ready->elements, 0, pcb_desalojado);
+        pthread_mutex_unlock(&mutex_cola_ready);
+        loguear_cola_ready();
+        
+        sem_post(&sem_procesos_ready);
+        
+        // Liberamos la CPU
+        marcar_cpu_libre(socket_cpu);
+    } else {
+        log_error(logger, "Se intentó desalojar un PID %d que no existe.", ctx->pid);
+    }
+    destruir_contexto(ctx);
+}
+*/
 
 
 /*void planificador_bloquear_proceso(t_contexto* ctx, int tiempo_bloqueo, int socket_cpu) {

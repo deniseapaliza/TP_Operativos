@@ -123,7 +123,7 @@ void conectar_a_memory_stick(int id_cpu, t_config* config){
 	t_modulo mi_identidad = MOD_CPU;
 
     send(fd_memory_stick, &mi_identidad, sizeof(int), 0);
-    send(fd_memory_stick, &id_cpu, sizeof(int), 0); // 🔴 consistente
+    send(fd_memory_stick, &id_cpu, sizeof(int), 0);
 
     log_info(logger, "CPU %d conectada a Memory Stick", id_cpu);
 
@@ -138,6 +138,8 @@ void conectar_a_memory_stick(int id_cpu, t_config* config){
 }
 
 
+
+/*
 void finalizar_ejecucion_en_cpu(t_contexto* ctx, t_motivo_desalojo motivo) {
     t_paquete* paquete = crear_paquete(DEVOLUCION_EXIT);
     agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
@@ -145,6 +147,31 @@ void finalizar_ejecucion_en_cpu(t_contexto* ctx, t_motivo_desalojo motivo) {
     enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
 }
+
+
+void enviar_desalojo(t_contexto* ctx, t_motivo_desalojo motivo) {
+    t_paquete* paquete = crear_paquete(motivo);
+    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    agregar_a_paquete(paquete, &motivo, sizeof(int));
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+}
+*/
+
+
+
+void devolver_proceso_al_kernel(t_contexto* ctx, t_motivo_desalojo motivo) {
+    // Usamos DESALOJO_PROCESO (de op_code) como el header principal
+    t_paquete* paquete = crear_paquete(DESALOJO_PROCESO); 
+    
+    // Mandamos las 2 cosas en el payload:
+    agregar_a_paquete(paquete, ctx, sizeof(t_contexto)); 
+    agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
+    
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+}
+
 
 
 
@@ -216,6 +243,8 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
     int cod_op = recibir_operacion(fd_kernel_memory);
     if(cod_op != FETCH_INSTRUCCION){
         log_error(logger, "Cod op inesperado: %d", cod_op);
+        /*Si pedir_instruccion_a_memoria devuelve NULL, manden un desalojo al Kernel informando el error
+        y corten la ejecución de esa CPU, pero no hagan un return; que deje al Kernel esperando para siempre.*/
         return NULL;
     }
     log_info(logger, "DEBUG FETCH cod_op=%d", cod_op);//debug

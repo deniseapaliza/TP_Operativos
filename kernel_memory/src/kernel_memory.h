@@ -30,6 +30,8 @@ extern t_config* config;
 extern t_list* lista_sticks_disponibles;
 extern t_list* procesos;
 
+extern int fd_kernel_scheduler; 
+
 extern pthread_mutex_t mutex_procesos;
 extern pthread_mutex_t mutex_sticks;
 extern pthread_mutex_t mutex_huecos;   /* NUEVO (check 3): protege huecos_libres */

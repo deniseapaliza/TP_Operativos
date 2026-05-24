@@ -62,6 +62,26 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz* io_conectada){
             list_destroy_and_destroy_elements(datos, free);
             break;
             }
+            case PAUSAR_POR_SYSCALL: {
+                t_list* datos = recibir_paquete(socket);
+    
+                int pid          = *(int*)  list_get(datos, 0);
+                char* nombre_ins = (char*)  list_get(datos, 1);
+
+                log_info(logger, "## (%d) - Solicitó syscall: %s", pid, nombre_ins);
+
+                t_pcb* pcb = buscar_pcb_por_pid(pid);
+
+                if (strcmp(nombre_ins, "INIT_PROC") == 0) {
+                char* path    = (char*) list_get(datos, 2);
+                int prioridad = atoi((char*) list_get(datos, 3));
+                iniciar_nuevo_proceso(path, prioridad);
+                enviar_contexto_a_cpu(pcb, socket);  // padre sigue ejecutando
+                }
+
+                list_destroy_and_destroy_elements(datos, free);
+                break;
+            }
 
             case OP_IO_SLEEP:   handle_io_sleep(socket);              break;
             case OP_IO_STDIN:   handle_io_stdin(socket);              break;

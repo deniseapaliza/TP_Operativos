@@ -140,6 +140,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             break;
             
         case INS_MEM_ALLOC: //para check3
+            ctx->PC++;
             return LLEGADA_DE_SYSCALL;
         case INS_STDOUT:
             ejecutar_stdout(ctx, tokens[1], tokens[2]);
@@ -150,8 +151,10 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             return LLEGADA_DE_IO;
             break;
         case INS_INIT_PROC:
+            ctx->PC++;   // ENTRA EN UN BUCLE ETERNO SI NO SE CREARON 1100 PROCESOS CUANDO CORRI EL ARCHIVO NUEVO
             return LLEGADA_DE_SYSCALL;
         case INS_MEM_FREE: //para check3
+            ctx->PC++;
             return LLEGADA_DE_SYSCALL;
         case INS_MUTEX_LOCK: 
             ejecutar_mutex_lock(ctx, tokens[1]);

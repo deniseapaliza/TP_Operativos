@@ -1,6 +1,8 @@
 #include "memory_procesos.h"
 
 t_list* huecos_libres;
+static bool comparar_huecos_por_base(void* a, void* b);
+static void fusionar_huecos_adyacentes(void);
 
 t_proceso_memoria* buscar_proceso(int pid) {
     for(int i = 0; i < list_size(procesos); i++) {

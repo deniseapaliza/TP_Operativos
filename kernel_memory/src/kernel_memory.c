@@ -12,6 +12,8 @@ pthread_mutex_t mutex_huecos;
 
 void* espacio_usuario;
 
+int fd_kernel_scheduler;
+
 int main(int argc, char* argv[]) {
     // 1. Validaciones iniciales
     if (argc < 2) {

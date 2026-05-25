@@ -32,6 +32,15 @@ void manejar_operacion(int socket, op_code op) {
         case PEDIR_STICKS:
             op_enviar_sticks(socket);
             break;
+        case OP_MEM_ALLOC:
+            op_mem_alloc(socket);
+            break;
+        case OP_MEM_FREE:
+            op_mem_free(socket);
+            break;
+        case COMPACTAR_MEMORIA:
+            op_compactar(socket);
+            break;
         default:
             log_warning(logger, "Operacion desconocida: %d", op);
             break;
@@ -69,6 +78,10 @@ void op_fetch(int socket) {
     int pc = *(int*)list_get(args, 1); 
     list_destroy_and_destroy_elements(args, free); 
     
+    // Nos faltaba el delay as
+    int delay = config_get_int_value(config, "INSTRUCTION_DELAY");
+    usleep(delay * 1000);
+
     log_info(logger, "DEBUG: Recibí pedido de FETCH. PID: %d, PC: %d", pid, pc);
 
     // 2. Obtener la instrucción del proceso
@@ -224,4 +237,41 @@ void op_enviar_sticks(int socket) {
     eliminar_paquete(paquete);
 
     log_info(logger, "Lista de memory sticks enviada");
+}
+
+// ==========================================
+    //  FUNCIONES DE PARA MEMORIA
+    // ==========================================
+
+
+void op_mem_alloc(int socket) {
+    t_list* args = recibir_paquete(socket);
+    int pid     = *(int*) list_get(args, 0);
+    int id_seg  = *(int*) list_get(args, 1);
+    int tamanio = *(int*) list_get(args, 2);
+    list_destroy_and_destroy_elements(args, free);
+
+    int resultado = crear_segmento(pid, id_seg, tamanio);
+    send(socket, &resultado, sizeof(int), 0);
+
+    log_info(logger, "## PID: %d - MEM_ALLOC seg=%d tam=%d resultado=%d",
+             pid, id_seg, tamanio, resultado);
+}
+
+void op_mem_free(int socket) {
+    t_list* args = recibir_paquete(socket);
+    int pid    = *(int*) list_get(args, 0);
+    int id_seg = *(int*) list_get(args, 1);
+    list_destroy_and_destroy_elements(args, free);
+
+    int resultado = eliminar_segmento(pid, id_seg);
+    send(socket, &resultado, sizeof(int), 0);
+
+    log_info(logger, "## PID: %d - MEM_FREE seg=%d resultado=%d", pid, id_seg, resultado);
+}
+
+void op_compactar(int socket) {
+    compactar_memoria();
+    int ok = 0;
+    send(socket, &ok, sizeof(int), 0);
 }

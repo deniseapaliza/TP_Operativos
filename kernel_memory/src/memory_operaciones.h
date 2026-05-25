@@ -19,4 +19,7 @@ void op_leer_memoria(int socket);
 void op_escribir_memoria(int socket);
 void op_enviar_sticks(int socket);
 
+void op_mem_alloc(int socket);
+void op_mem_free(int socket);
+void op_compactar(int socket);
 #endif

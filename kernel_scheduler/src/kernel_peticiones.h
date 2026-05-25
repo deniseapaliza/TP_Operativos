@@ -9,6 +9,7 @@
 #include "kernel_planificacion.h"
 #include "kernel_io.h"
 #include "kernel_mutex.h"
+#include "kernel_memoria.h"
 
 void atender_peticiones(int socket, int modulo, t_io_interfaz* io_conectada);
 

@@ -73,11 +73,22 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz* io_conectada){
                 t_pcb* pcb = buscar_pcb_por_pid(pid);
 
                 if (strcmp(nombre_ins, "INIT_PROC") == 0) {
-                char* path    = (char*) list_get(datos, 2);
-                int prioridad = atoi((char*) list_get(datos, 3));
-                iniciar_nuevo_proceso(path, prioridad);
-                enviar_contexto_a_cpu(pcb, socket);  // padre sigue ejecutando
-                }
+                    char* path    = (char*) list_get(datos, 2);
+                    int prioridad = atoi((char*) list_get(datos, 3));
+                    iniciar_nuevo_proceso(path, prioridad);
+                    enviar_contexto_a_cpu(pcb, socket);  // padre sigue ejecutando
+                    }
+                else if (strcmp(nombre_ins, "MEM_ALLOC") == 0) {
+                    int id_seg  = atoi((char*) list_get(datos, 2));
+                    int tamanio = atoi((char*) list_get(datos, 3)); // tokens llegan como strings asi los manda la CPU
+                    log_info(logger, "## (%d) - Solicitó syscall: MEM_ALLOC", pid);
+                    handle_mem_alloc(pcb, id_seg, tamanio, socket);
+                 }
+                else if (strcmp(nombre_ins, "MEM_FREE") == 0) {
+                    int id_seg = atoi((char*) list_get(datos, 2));
+                    log_info(logger, "## (%d) - Solicitó syscall: MEM_FREE", pid);
+                    handle_mem_free(pcb, id_seg, socket);
+            }
 
                 list_destroy_and_destroy_elements(datos, free);
                 break;

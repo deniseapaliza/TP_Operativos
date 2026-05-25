@@ -10,6 +10,7 @@
 #include "kernel_inicializador.h"
 #include "kernel_comunicaciones.h"
 #include "kernel_peticiones.h"
+#include "kernel_memoria.h"
 
 void conectar_a_kernel_memory();
 void iniciar_configuracion(char* path);

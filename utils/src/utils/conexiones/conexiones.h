@@ -147,6 +147,10 @@ typedef enum
     NOTIF_MAS_MEMORIA,      // se conectó un stick nuevo
     NOTIF_FIN_COMPACTACION, // compactación lista
 
+    OP_MEM_ALLOC,
+    OP_MEM_FREE,
+    COMPACTAR_MEMORIA,
+
 } op_code;
 
 

@@ -86,7 +86,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
             }
             else if (strcmp(nombre_ins, "MEM_ALLOC") == 0){
                 int id_seg = atoi((char *)list_get(datos, 2));
-                int tamanio = atoi((char *)list_get(datos, 3)); // tokens llegan como strings asi los manda la CPU
+                int tamanio = atoi((char *)list_get(datos, 3)); // llegan como strings asi los manda la CPU
                 log_info(logger, "## (%d) - Solicitó syscall: MEM_ALLOC", pid);
                 handle_mem_alloc(pcb, id_seg, tamanio, socket);
             }
@@ -182,4 +182,13 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
         }
     }
     close(socket);
+}
+
+void enviar_interrupcion(int fd_interrupt, t_motivo_desalojo motivo) {
+    t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
+    agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
+    enviar_paquete(paquete, fd_interrupt);
+    eliminar_paquete(paquete);
+    
+    log_info(logger, "Interrupción enviada a CPU: Motivo %d", motivo);
 }

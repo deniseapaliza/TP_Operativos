@@ -21,7 +21,6 @@ typedef struct {
     uint32_t pid;
     uint32_t prioridad;
     uint32_t program_counter;
-    int prioridad_actual; // no se usa aún en CP2 -> desalojo de prioridades
     int tiempo_bloqueo_pendiente;
     t_estado estado;
     t_contexto* contexto;
@@ -35,6 +34,11 @@ typedef struct {
 
     // para IO / bloqueo
     char* recurso_esperando; // mutex o IO
+
+    // para herencia de prioridad
+    int prioridad_actual; // la que cambia al heredar
+    int prioridad_base;   //la original que nunca cambia
+    t_list* mutex_poseidos;
 } t_pcb;
 
 t_pcb* crear_pcb(int pid, uint32_t prioridad);

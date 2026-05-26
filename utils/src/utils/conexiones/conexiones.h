@@ -26,66 +26,6 @@ extern int fd_kernel_memory;
 extern int fd_memory_stick;
 extern int fd_cpu;
 
-/*typedef enum 
-{
-	MENSAJE,
-    PAQUETE,
-
-    INICIAR_ESTRUCTURAS_MEMORIA, 
-    OP_LECTURA, 
-    OP_ESCRITURA, 
-    DESALOJO_RR,
-    FIN_PROCESO, 
-    DEVOLUCION_EXIT,
-    DEVOLUCION_IO,
-    FIN_IO,
-    EJECUTAR_PROCESO,
-
-    //codigos que cpu le pasa al scheduler para finalizar / solicitar syscall
-    DESALOJO_PROCESO,
-    PAUSAR_POR_SYSCALL,
-
-    // CODIGOS DE OPERACION DE LA IO
-    PETICION_IO_SLEEP,
-    PETICION_IO_STDIN,   
-    PETICION_IO_STDOUT,  
-    OP_IO_SLEEP,         
-    OP_IO_STDIN,         
-    OP_IO_STDOUT,        
-
-    // CODIGOS DE OPERACION DE MUTEX
-    OP_MUTEX_CREATE,
-    OP_MUTEX_LOCK,
-    OP_MUTEX_UNLOCK,
-    
-
-    NUEVO_CONTEXTO,
-    //para pedir contexto al kerney memory
-    INIT_PROC,
-    FETCH_INSTRUCCION,
-    PEDIR_ESPACIO_LIBRE,
-    LEER_MEMORIA,
-    ESCRIBIR_MEMORIA,
-    PEDIR_CONTEXTO,
-    GUARDAR_CONTEXTO, 
-
-    PEDIR_STICKS,
-    RESPUESTA_STICKS,
-    RESP_OK,
-    RESP_ERROR,
-    RESP_SEG_FAULT,             
-    RESP_NECESITA_COMPACTAR, 
-
-    // NUEVO (check 3): operaciones de segmentación
-    CREAR_SEGMENTO,
-    ELIMINAR_SEGMENTO,
-    COMPACTAR,
-
-    // ── Notificaciones Kernel Memory → Kernel Scheduler ──────
-    NOTIF_MAS_MEMORIA,           // se conectó un stick nuevo
-    NOTIF_FIN_COMPACTACION,      // compactación lista
-
-}op_code;*/
 typedef enum 
 {
     // ── Genérico ─────────────────────────────────────────────
@@ -94,6 +34,7 @@ typedef enum
 
     // ── CPU ↔ Scheduler ──────────────────────────────────────
     EJECUTAR_PROCESO,
+    OP_INTERRUPCION,
     DESALOJO_RR,
     DESALOJO_PRIORIDAD,
     DESALOJO_PROCESO,       // cpu le pasa al scheduler para finalizar / solicitar syscall
@@ -130,9 +71,9 @@ typedef enum
     ESCRIBIR_MEMORIA,
     OP_LECTURA,
     OP_ESCRITURA,
-    CREAR_SEGMENTO,
-    ELIMINAR_SEGMENTO,
-    COMPACTAR,
+    OP_MEM_ALLOC,
+    OP_MEM_FREE,
+    COMPACTAR_MEMORIA,
 
     // ── Memory Stick ─────────────────────────────────────────
     PEDIR_STICKS,
@@ -146,11 +87,8 @@ typedef enum
 
     // ── Notificaciones Kernel Memory → Kernel Scheduler ──────
     NOTIF_MAS_MEMORIA,      // se conectó un stick nuevo
-    NOTIF_FIN_COMPACTACION, // compactación lista
+    NOTIF_FIN_COMPACTACION // compactación lista
 
-    OP_MEM_ALLOC,
-    OP_MEM_FREE,
-    COMPACTAR_MEMORIA,
 
 } op_code;
 

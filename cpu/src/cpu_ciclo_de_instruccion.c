@@ -88,6 +88,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
             
     }   
 }
+
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     tipo_de_codigo_ins codigo = obtener_codigo(tokens[0]);
     

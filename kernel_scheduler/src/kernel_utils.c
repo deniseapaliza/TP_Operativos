@@ -11,14 +11,16 @@ char** algoritmos_por_cola;
 
 
 
-t_queue* cola_new;
-t_queue** colas_ready;
-t_queue* cola_exit;
-t_queue* cola_block;
+t_list* cola_new;
+t_list* colas_ready;
+t_list* cola_exit;
+t_list* cola_exec;
+t_list* cola_block;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
 pthread_mutex_t mutex_cola_exit;
+pthread_mutex_t mutex_cola_exec;
 pthread_mutex_t mutex_cola_block;
 pthread_mutex_t mutex_lista_io;
 

@@ -6,6 +6,8 @@
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
+extern pthread_mutex_t mutex_memoria;
+
 /* Dispatcher principal — llamado desde loop_peticiones */
 void manejar_operacion(int socket, op_code op);
  

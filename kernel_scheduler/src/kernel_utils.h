@@ -37,10 +37,11 @@ extern t_list* lista_procesos_global;
 extern pthread_mutex_t mutex_lista_global;
 
 // --- COLAS DE ESTADOS ---
-extern t_queue* cola_new;
-extern t_queue** colas_ready;
-extern t_queue* cola_exit;
-extern t_queue* cola_block;
+extern t_list* cola_new;
+extern t_list* colas_ready;
+extern t_list* cola_exit;
+extern t_list* cola_exec;
+extern t_list* cola_block;
 
 
 extern int cantidad_colas;
@@ -52,10 +53,9 @@ extern pthread_mutex_t mutex_cola_new;
 extern pthread_mutex_t mutex_cola_ready;
 extern pthread_mutex_t mutex_cola_block;
 extern pthread_mutex_t mutex_cola_exit;
+extern pthread_mutex_t mutex_cola_exec;
 extern t_list* lista_mutex;
 extern pthread_mutex_t mutex_lista_mutex;
-
-
 
 // --- SEMÁFOROS DE PLANIFICACIÓN ---
 extern sem_t sem_procesos_new;

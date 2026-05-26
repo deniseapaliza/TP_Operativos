@@ -13,7 +13,7 @@
 
 void atender_peticiones(int socket, int modulo, t_io_interfaz* io_conectada);
 
-
+void enviar_interrupcion(int fd_interrupt, t_motivo_desalojo motivo);
 
 
 

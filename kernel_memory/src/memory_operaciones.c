@@ -1,4 +1,6 @@
 #include "memory_operaciones.h"
+
+pthread_mutex_t mutex_memoria;
  
 /* ------------------------------------------------------------------ */
 /* manejar_operacion                                                  */
@@ -181,9 +183,19 @@ void op_guardar_contexto(int socket) {
 
 
 // op_espacio  (mock check 2)
-void op_espacio(int socket){
+/*void op_espacio(int socket){
     int espacio = 1024;
     send(socket,&espacio,sizeof(int),0);
+}*/
+void op_espacio(int socket) {
+    pthread_mutex_lock(&mutex_huecos);
+    int espacio = 0;
+    for (int i = 0; i < list_size(huecos_libres); i++) {
+        t_hueco* h = list_get(huecos_libres, i);
+        espacio += h->tamanio;
+    }
+    pthread_mutex_unlock(&mutex_huecos);
+    send(socket, &espacio, sizeof(int), 0);
 }
 
 // op_espacio  (mock check 2)
@@ -206,6 +218,7 @@ void op_escribir_memoria(int socket) {
     send(socket, &ok, sizeof(int), 0);
     log_info(logger, "## Escritura de memoria (mock)");
 }
+
 
 void op_enviar_sticks(int socket) {
 
@@ -273,7 +286,16 @@ void op_mem_free(int socket) {
 }
 
 void op_compactar(int socket) {
+    pthread_mutex_lock(&mutex_memoria);
     compactar_memoria();
-    int ok = 0;
+    pthread_mutex_unlock(&mutex_memoria);
+
+    int delay = config_get_int_value(config, "COMPACTION_DELAY");
+    usleep(delay * 1000);
+
+    int ok = 1;
     send(socket, &ok, sizeof(int), 0);
+/*  // notificar al scheduler que terminó, no al caller
+    op_code codigo = NOTIF_FIN_COMPACTACION;
+    send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0);*/
 }

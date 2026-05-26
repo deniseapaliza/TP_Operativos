@@ -138,7 +138,8 @@ void* atender_cliente(void* arg) {
  
     
     loop_peticiones(socket);
- 
-    close(socket);
+    if(modulo != MOD_KERNEL)
+        close(socket);
+    
     return NULL;
 }

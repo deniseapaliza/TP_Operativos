@@ -20,9 +20,8 @@ typedef enum {
 typedef enum {
     MOTIVO_EXIT_SUCCESS,
     MOTIVO_SEGMENTATION_FAULT,
-    MOTIVO_FIN_DE_QUANTUM,
-
     MOTIVO_DESALOJO_COMPACTACION,  //este es nuevo
+    MOTIVO_FIN_DE_QUANTUM,
     MOTIVO_DESALOJO_PRIORIDAD      //este tambiene s nuevo, para los de la cola multinivel
     
     //MOTIVO_SYSCALL

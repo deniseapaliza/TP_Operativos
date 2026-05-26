@@ -432,6 +432,7 @@ void pasar_a_exit(t_pcb* pcb) {
 
 
 
+/*
 void planificador_desalojar_proceso(t_contexto* ctx) {
     t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
 
@@ -463,12 +464,48 @@ void planificador_desalojar_proceso(t_contexto* ctx) {
     }
     destruir_contexto(ctx);
 }
+*/
 
 
 
 
+// 1. Agregamos int socket_cpu a los parámetros (¡Acuérdate de cambiarlo en el .h también!)
+void planificador_desalojar_proceso(t_contexto* ctx, int socket_cpu) {
+    t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
 
+    if (pcb_desalojado != NULL) {
+        actualizar_contexto_en_pcb(pcb_desalojado, ctx);
 
+        log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
+        log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
+        
+        pcb_desalojado->estado = READY;
+
+        pthread_mutex_lock(&mutex_cola_ready);
+        char* alg = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
+        
+        // ESTO ESTÁ PERFECTO PARA colas_ready **
+        if (strcmp(alg, "CMN") == 0) {
+            int prio = pcb_desalojado->prioridad_actual;
+            if (prio >= 0 && prio < cantidad_colas)
+                queue_push(colas_ready[prio], pcb_desalojado);
+        } else {
+            queue_push(colas_ready[0], pcb_desalojado);
+        }
+        pthread_mutex_unlock(&mutex_cola_ready);
+
+        loguear_cola_ready();
+        
+        sem_post(&sem_procesos_ready); // Avisamos que hay un nuevo proceso en ready
+        
+        // 2. AHORA SÍ: Actualizamos la lista de CPUs y liberamos el semáforo correctamente
+        marcar_cpu_libre(socket_cpu);
+
+    } else {
+        log_error(logger, "Se intentó desalojar un PID %d que no existe en el sistema.", ctx->pid);
+    }
+    destruir_contexto(ctx);
+}
 
 
 

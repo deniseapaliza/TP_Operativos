@@ -160,6 +160,8 @@ void op_guardar_contexto(int socket) {
         
     t_contexto* ctx_ptr = (t_contexto*) list_get(args, 0);
     t_contexto ctx = *ctx_ptr;  // copiamos antes de destruir
+
+    log_info(logger, "DEBUG GUARDAR: Recibí PID: %d, PC: %d, AX: %d, BX: %d", ctx.pid, ctx.PC, ctx.registros.AX, ctx.registros.BX);
     log_info(logger, "DEBUG: sizeof(t_contexto) es %ld", (long)sizeof(t_contexto));
 
     list_destroy_and_destroy_elements(args, free);

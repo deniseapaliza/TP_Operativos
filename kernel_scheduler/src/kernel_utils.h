@@ -32,14 +32,20 @@ extern t_config* config;
 extern int fd_kernel_memory; 
 extern int fd_cpu; 
 
+
 extern t_list* lista_procesos_global;
 extern pthread_mutex_t mutex_lista_global;
 
 // --- COLAS DE ESTADOS ---
 extern t_queue* cola_new;
-extern t_queue* cola_ready;
+extern t_queue** colas_ready;
 extern t_queue* cola_exit;
 extern t_queue* cola_block;
+
+
+extern int cantidad_colas;
+extern char** algoritmos_por_cola;
+
 
 // --- MUTEX PARA PROTEGER LAS COLAS ---
 extern pthread_mutex_t mutex_cola_new;

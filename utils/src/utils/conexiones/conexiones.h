@@ -95,6 +95,7 @@ typedef enum
     // ── CPU ↔ Scheduler ──────────────────────────────────────
     EJECUTAR_PROCESO,
     DESALOJO_RR,
+    DESALOJO_PRIORIDAD,
     DESALOJO_PROCESO,       // cpu le pasa al scheduler para finalizar / solicitar syscall
     PAUSAR_POR_SYSCALL,     // cpu le pasa al scheduler para finalizar / solicitar syscall
     FIN_PROCESO,

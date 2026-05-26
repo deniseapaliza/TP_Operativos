@@ -16,7 +16,9 @@ extern int fd_kernel_memory;
 extern t_list* lista_interfaces_io;
 extern pthread_mutex_t mutex_lista_io;
  
-extern t_queue* cola_ready;
+
+
+
 extern pthread_mutex_t mutex_cola_ready;
 extern sem_t sem_procesos_ready;
 extern sem_t sem_cpu_libre;

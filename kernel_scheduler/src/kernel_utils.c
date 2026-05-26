@@ -4,11 +4,15 @@
 t_log* logger;
 t_config* config;
 
-extern int fd_cpu;
-extern int fd_kernel_memory;
+
+int cantidad_colas;
+char** algoritmos_por_cola;
+
+
+
 
 t_queue* cola_new;
-t_queue* cola_ready;
+t_queue** colas_ready;
 t_queue* cola_exit;
 t_queue* cola_block;
 

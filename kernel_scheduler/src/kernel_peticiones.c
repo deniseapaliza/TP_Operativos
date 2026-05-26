@@ -47,7 +47,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz* io_conectada){
                         
                     case MOTIVO_FIN_DE_QUANTUM:
                     case MOTIVO_DESALOJO_PRIORIDAD:
-                        planificador_desalojar_proceso(ctx, socket); 
+                        planificador_desalojar_proceso(ctx); 
                         break;
                         
                     case MOTIVO_DESALOJO_COMPACTACION:
@@ -91,6 +91,12 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz* io_conectada){
             }
 
                 list_destroy_and_destroy_elements(datos, free);
+                break;
+            }
+            
+            case DESALOJO_PRIORIDAD: {
+                t_contexto* ctx = recibir_contexto(socket);
+                planificador_desalojar_proceso(ctx);  // misma lógica de reencolar
                 break;
             }
 

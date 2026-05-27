@@ -80,7 +80,7 @@ void ejecutar_signal_mutex(t_mutex* mutex) {
         siguiente_pcb->estado = READY;
         
         pthread_mutex_lock(&mutex_cola_ready);
-        list_add(colas_ready, siguiente_pcb);
+        list_add(colas_ready[siguiente_pcb->prioridad_actual], siguiente_pcb);
         reordenar_cola_ready();
         pthread_mutex_unlock(&mutex_cola_ready);
 

@@ -1,5 +1,6 @@
 #ifndef KERNEL_UTILS_H
 #define KERNEL_UTILS_H
+#define cantidad_colas 5
 
 // 1. Librerías estándar de C
 #include <stdbool.h>
@@ -38,13 +39,11 @@ extern pthread_mutex_t mutex_lista_global;
 
 // --- COLAS DE ESTADOS ---
 extern t_list* cola_new;
-extern t_list* colas_ready;
+extern t_list** colas_ready;
 extern t_list* cola_exit;
 extern t_list* cola_exec;
 extern t_list* cola_block;
 
-
-extern int cantidad_colas;
 extern char** algoritmos_por_cola;
 
 

@@ -1,18 +1,12 @@
 #include "kernel_utils.h"
 
-
 t_log* logger;
 t_config* config;
 
-
-int cantidad_colas;
 char** algoritmos_por_cola;
 
-
-
-
 t_list* cola_new;
-t_list* colas_ready;
+t_list** colas_ready;
 t_list* cola_exit;
 t_list* cola_exec;
 t_list* cola_block;

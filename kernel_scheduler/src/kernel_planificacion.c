@@ -90,23 +90,15 @@ void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones) {
 }
 
 void  crear_cola_ready(){
-    char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
+    colas_ready = malloc(sizeof(t_list*) * cantidad_colas);
 
+    for (int i = 0; i < cantidad_colas; i++) {
+        colas_ready[i] = list_create();
+    }
+
+    char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
     if (strcmp(algoritmo, "CMN") == 0) {
         algoritmos_por_cola = config_get_array_value(config, "QUEUES_ALGORITHMS");
-    
-        cantidad_colas = 0;
-        while (algoritmos_por_cola[cantidad_colas] != NULL)
-            cantidad_colas++;
-
-        colas_ready = malloc(sizeof(t_list*) * cantidad_colas);
-        for (int i = 0; i < cantidad_colas; i++)
-            colas_ready[i] = list_create();
-
-    } else {
-        cantidad_colas = 1;
-        colas_ready = malloc(sizeof(t_list*));
-        colas_ready[0] = list_create();
     }
 }
 
@@ -150,19 +142,22 @@ void pasar_a_ready(t_pcb* pcb){
     if (strcmp(algoritmo, "CMN") == 0) {
         int prio = pcb->prioridad_actual;
 
-        // Validar que la prioridad esté en rango
-        if (prio < 0 || prio >= cantidad_colas) {
-            log_error(logger, "## (%d) Prioridad %d fuera de rango. Proceso ignorado.", pcb->pid, prio);
-            pthread_mutex_unlock(&mutex_cola_ready);
-            return;
-        }
+        // Validar contra la constante fija
+        if (prio < 0) prio = 0;
+        if (prio >= cantidad_colas) prio = cantidad_colas - 1;
+
         list_add(colas_ready[prio], pcb);
+        log_info(logger, "## (%d) Encolado en cola READY prioridad %d", pcb->pid, prio);
     } else {
         list_add(colas_ready[0], pcb);
     }
 
     pcb->estado = READY;
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_anterior);
+    if (strcmp(algoritmo, "CMN") == 0) {
+        reordenar_cola_ready();
+    }
+   
     pthread_mutex_unlock(&mutex_cola_ready);
 
     loguear_cola_ready();
@@ -178,7 +173,9 @@ void pasar_a_ready(t_pcb* pcb){
 void reordenar_cola_ready() {
     pthread_mutex_lock(&mutex_cola_ready); 
 
-    list_sort(colas_ready, (void*)comparar_prioridad);
+    for (int i = 0; i < cantidad_colas; i++) {
+        list_sort(colas_ready[i], comparar_prioridad);
+    }
 
     pthread_mutex_unlock(&mutex_cola_ready);
     log_info(logger, "Cola READY reordenada por prioridad.");

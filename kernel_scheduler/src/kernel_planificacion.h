@@ -43,7 +43,7 @@ void pasar_a_exec(t_pcb* pcb);// t_cpu* cpu);
 void pasar_a_block(t_pcb* pcb);
 void pasar_a_exit(t_pcb* pcb);
 
-void  crear_cola_ready();
+void crear_cola_ready();
 void reordenar_cola_ready();
 
 // PROCESOS

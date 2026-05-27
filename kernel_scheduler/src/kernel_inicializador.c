@@ -18,13 +18,13 @@ void iniciar_logger() {
 
 
 void terminar_kernel() {
-    queue_destroy_and_destroy_elements(cola_new, free); 
+    list_destroy_and_destroy_elements(cola_new, free); 
     for(int i = 0; i < cantidad_colas; i++) {
-    queue_destroy_and_destroy_elements(colas_ready[i], free);
+    list_destroy_and_destroy_elements(colas_ready[i], free);
     }
     free(colas_ready);
     free(algoritmos_por_cola);
-    queue_destroy_and_destroy_elements(cola_exit, free);
+    list_destroy_and_destroy_elements(cola_exit, free);
 
     pthread_mutex_destroy(&mutex_cola_new);
     pthread_mutex_destroy(&mutex_cola_ready);

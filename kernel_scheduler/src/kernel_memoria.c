@@ -13,7 +13,8 @@ void desalojar_todas_las_cpus(void) {
     }
     pthread_mutex_unlock(&mutex_cpus);
 }
- 
+
+
 void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
     //  le pide al kernel memory que cree el segmente
     t_paquete* p = crear_paquete(OP_MEM_ALLOC);
@@ -72,3 +73,11 @@ void handle_mem_free(t_pcb* pcb, int id_seg, int socket_cpu) {
     // El proceso sigue ejecutando
     enviar_contexto_a_cpu(pcb, socket_cpu);
 }
+
+
+
+
+
+
+
+

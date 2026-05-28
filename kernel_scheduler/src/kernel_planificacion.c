@@ -171,13 +171,10 @@ void pasar_a_ready(t_pcb* pcb){
 }
 
 void reordenar_cola_ready() {
-    pthread_mutex_lock(&mutex_cola_ready); 
-
     for (int i = 0; i < cantidad_colas; i++) {
         list_sort(colas_ready[i], comparar_prioridad);
     }
 
-    pthread_mutex_unlock(&mutex_cola_ready);
     log_info(logger, "Cola READY reordenada por prioridad.");
 }
 
@@ -242,7 +239,7 @@ static t_pcb* pop_proceso_mas_prioritario() {
         return NULL;
     } else {
         // FIFO o RR: cola única
-        return list_remove(colas_ready[0],1);
+        return list_remove(colas_ready[0],0);
     }
 }
 

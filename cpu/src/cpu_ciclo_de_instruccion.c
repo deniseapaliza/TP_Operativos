@@ -21,7 +21,21 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                  free(instruccion);
                 return;
             }
-            
+                //MOV_IN AX //MOV_IN 15
+            //TODO: diferenciar instrucciones de memoria para traducirlas, de logica a fisica
+            /*if(esdememoria(tokens[0]) {
+                direccion_fisica=traducir_de_logica_a_fisica(dir_logica);
+                if(direccion_fisica=-1) {  
+                    devolver_contexto_a_memory(ctx)
+                    DEVOLVER SEG_FAULT a scheduler
+                }
+                
+                //le pedimos al stick que lea de la direccion fisica
+                //guardamos 
+            }*/
+
+
+
             //EXECUTE: se ejecuta la instruccion
             tipo_de_accion accion = ejecutar_instruccion(ctx, tokens);
 
@@ -29,6 +43,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 case CONTINUAR_EJECUCION:
                     ctx->PC++;
                     break;
+
 
                 case LLEGADA_DE_SYSCALL:
                     enviar_contexto_a_memoria(ctx);
@@ -59,8 +74,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     devolver_proceso_al_kernel(ctx, MOTIVO_SEGMENTATION_FAULT);
                     proceso_terminado = true;
                     break;
-
-                }
+            }
 
         
             //liberamos todo para que no haya fugas de memoria
@@ -84,8 +98,6 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 proceso_terminado = true;
             }
         }
-        
-            
     }   
 }
 

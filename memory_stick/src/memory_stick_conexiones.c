@@ -68,6 +68,7 @@ void iniciar_servidor_memory_stick(){
         pthread_create(&hilo, NULL, atender_cliente, socket_cliente);
         pthread_detach(hilo);
 	}
+    
 }
 
 

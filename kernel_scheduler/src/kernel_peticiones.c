@@ -175,6 +175,8 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
             list_destroy_and_destroy_elements(lista, free);
             break;
         }
+        // TODO: REALIZAR CASE NOTIFICAR MAS ESPACIO DISPONIBLE, creeamos que va aca
+        // enum: NOTIF_MAS_MEMORIA
         default:{
             log_warning(logger, "Operacion desconocida.");
             break;

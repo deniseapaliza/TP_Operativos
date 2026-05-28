@@ -19,8 +19,14 @@ void procesar(t_log* logger) {
         }
         log_info(logger, "## RECIBÍ PID: %d. Le pido contexto a Memoria.", pid);
         // le pedimos el contexto al kernel memory si recibe el pid
+
+
+
         
         t_contexto ctx = pedir_contexto_a_memoria(pid);
+        //aca pide tabla 
+        //El Kernel Memory les devuelve los registros (AX en 0, BX en 0) Y LA TABLA DE SEGMENTOS
+        //(el mapa de dónde tiene permisos para acceder ese proceso).
 
         
     

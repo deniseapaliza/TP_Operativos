@@ -151,12 +151,16 @@ void enviar_contexto_a_scheduler(t_contexto* ctx) {
 }
 */
 
+/*
 void enviar_nombre_mutex_a_scheduler(char* nombre) {
     int len = strlen(nombre) + 1;
     send(fd_scheduler, &len,   sizeof(int), 0);
     send(fd_scheduler, nombre, len,         0);
 }
+*/
 
+
+//-------------- Instrucciones Syscalls -----------
 void ejecutar_mutex_create(t_contexto* ctx, char* registro) {
     ctx->PC++;
     enviar_contexto_a_memoria(ctx);
@@ -254,3 +258,33 @@ void ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
 
     log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
 }
+
+
+//-------------- Instrucciones de Memoria -----------
+//TODO
+//FALTAN: MOV IN, MOV OUT, COPY MEM, MEM ALLOC, MEM FREE
+
+///lee un valor de la memoria y guarda el registro que le saes por paearmero
+//lee de la dir logica
+/*
+void ejecutar_mov_in(t_contexto* ctx, char* reg, int direccion){
+pedir_memoria_a_scheduler(50)
+}
+
+void ejecutar_mov_out(){
+    
+pedir_memoria_a_scheduler(50)
+
+}
+
+void ejecutar_copy_mem(){
+pedir_memoria_a_scheduler(50)
+}
+
+void ejecutar_mem_alloc (t_contexto* ctx, ) {
+pedir_memoria_a_scheduler(50)
+}
+
+
+*/
+

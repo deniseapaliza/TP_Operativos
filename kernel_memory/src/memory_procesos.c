@@ -101,7 +101,7 @@ void agregar_hueco(int base, int tamanio) {
     hueco->tamanio = tamanio;
  
     pthread_mutex_lock(&mutex_huecos);
- 
+    
     /* Intentar fusionar con el último hueco si es adyacente */
     int n = list_size(huecos_libres);
     if (n > 0) {

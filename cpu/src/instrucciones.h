@@ -25,7 +25,7 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion);
 
 
 void enviar_contexto_a_scheduler(t_contexto* ctx);
-void enviar_nombre_mutex_a_scheduler(char* nombre);
+//void enviar_nombre_mutex_a_scheduler(char* nombre);
 
 //FALTAN LAS SYSCALLS
 void ejecutar_mutex_create(t_contexto* ctx, char* registro);

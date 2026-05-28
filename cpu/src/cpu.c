@@ -32,14 +32,14 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
 
-    
 
 	//CONEXIONES
-    conectar_a_kernel_memory(id_cpu, config);
-	conectar_a_scheduler(id_cpu, config);
-//	conectar_a_memory_stick(id_cpu, config);
-
-	log_info(logger, "CPU %d lista para recibir procesos", id_cpu);
+    conectar_a_kernel_memory(id_cpu, config); //aca adetro vemos d e reicbir lista de sticks
+	
+    //conectar_a_memory_stick(id_cpu, config); //aca nos conectamos con cada stick
+    conectar_a_scheduler(id_cpu, config);
+	
+    log_info(logger, "CPU %d lista para recibir procesos", id_cpu);
 
     procesar(logger);
     

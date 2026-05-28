@@ -51,7 +51,7 @@ int main(int argc, char* argv[]) {
 	conectar_a_kernel_memory(config, tamanio_memoria);
 	
 	//INICIO EL MEMORY STICK COMO SERVIDOR
-    iniciar_servidor_memory_stick();
+    iniciar_servidor_memory_stick(); 
 
     free(memoria);
     pthread_mutex_destroy(&mutex_memoria);

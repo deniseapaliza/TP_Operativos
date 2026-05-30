@@ -1,4 +1,3 @@
-
 #include "conexiones.h"
 
 extern t_log* logger; // arreglo del problema logger, figuraba indefinido  

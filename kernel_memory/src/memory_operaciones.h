@@ -2,9 +2,8 @@
 #define MEMORY_OPERACIONES_H
 
 #include "memory_procesos.h"
+#include "memory_utils.h"
 
-#include "utils/conexiones/conexiones.h"
-#include "utils/protocolos/protocolo.h"
 
 extern pthread_mutex_t mutex_memoria;
 

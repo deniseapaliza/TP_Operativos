@@ -1,22 +1,12 @@
 #ifndef KERNEL_MEMORY_H
 #define KERNEL_MEMORY_H
 
-#include <pthread.h>
-#include <stdlib.h>
-#include <unistd.h>
-#include <stdio.h>
-#include <string.h>
+
+#include "memory_utils.h"
+#include "memory_inicializador.h"
 
 
-#include <commons/log.h>
-#include <commons/config.h>
-#include <commons/collections/list.h>
-#include <commons/string.h>
 
-#include "memory_handlers.h"
-
-#include "utils/conexiones/conexiones.h"
-#include "utils/protocolos/protocolo.h"
 
 typedef struct {
     char* ip;

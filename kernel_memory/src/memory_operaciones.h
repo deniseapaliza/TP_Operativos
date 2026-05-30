@@ -6,6 +6,15 @@
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
+typedef struct {
+    int pid;
+    int id_seg;
+    int old_base;
+    int new_base;
+    int size;
+    void* data;
+} t_mov;
+
 extern pthread_mutex_t mutex_memoria;
 
 /* Dispatcher principal — llamado desde loop_peticiones */
@@ -24,4 +33,10 @@ void op_enviar_sticks(int socket);
 void op_mem_alloc(int socket);
 void op_mem_free(int socket);
 void op_compactar(int socket);
+
+void op_finalizar_proceso(int socket);
+
+static t_info_stick* obtener_stick_para_dir(int dir_fisica, int* base_stick_out);
+static void* leer_de_stick(t_info_stick* stick, int dir_local, int tamanio);
+static void escribir_en_stick(t_info_stick* stick, int dir_local, void* datos, int tamanio);
 #endif

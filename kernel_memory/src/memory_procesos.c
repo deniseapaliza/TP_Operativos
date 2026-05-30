@@ -64,6 +64,47 @@ void iniciar_proceso(int pid, char* path_relativo) {
     log_info(logger, "## PID: %d - Proceso Creado", pid);
 }
 
+void finalizar_proceso(int pid) {
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* p = buscar_proceso(pid);
+    if (p == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "PID %d no encontrado al finalizar", pid);
+        return;
+    }
+
+    // Devolver todos los segmentos como huecos libres
+    pthread_mutex_lock(&mutex_huecos);
+    for (int i = 0; i < list_size(p->tabla_segmentos); i++) {
+        t_segmento* seg = list_get(p->tabla_segmentos, i);
+        t_hueco* h = malloc(sizeof(t_hueco));
+        h->base    = seg->base;
+        h->tamanio = seg->limite;
+        list_add(huecos_libres, h);
+    }
+    fusionar_huecos_adyacentes();
+    pthread_mutex_unlock(&mutex_huecos);
+
+    // Liberar instrucciones
+    for (int i = 0; i < p->cantidad_instrucciones; i++)
+        free(p->instrucciones[i]);
+    free(p->instrucciones);
+
+    // Liberar tabla de segmentos y el proceso
+    list_destroy_and_destroy_elements(p->tabla_segmentos, free);
+
+    int idx = -1;
+    for (int i = 0; i < list_size(procesos); i++) {
+        if (((t_proceso_memoria*)list_get(procesos, i))->pid == pid) { idx = i; break; }
+    }
+    if (idx != -1)
+        list_remove_and_destroy_element(procesos, idx, free);
+
+    pthread_mutex_unlock(&mutex_procesos);
+
+    log_info(logger, "## PID: %d - Proceso Finalizado", pid);
+}
+
 char* obtener_instruccion(int pid, int pc) {
     pthread_mutex_lock(&mutex_procesos);
  
@@ -78,6 +119,8 @@ char* obtener_instruccion(int pid, int pc) {
     pthread_mutex_unlock(&mutex_procesos);
     return instr;
 }
+
+
 
 //Check 3
 /*Recorre la tabla de segmentos de un proceso buscando por id.
@@ -287,7 +330,7 @@ int eliminar_segmento(int pid, int id_seg) {
 // Cuando liberás un segmento, el espacio vuelve a la lista de huecos. Si no fusionás, podés tener esto:
 //[hueco 50 bytes] [hueco 50 bytes]   → 100 bytes libres pero ningún segmento de 100 entra
 
-static void fusionar_huecos_adyacentes(void) {
+void fusionar_huecos_adyacentes(void) {
 
     /* 1. Ordenar por base para que la fusión sea simple */
     list_sort(huecos_libres, (void*) comparar_huecos_por_base);
@@ -364,5 +407,92 @@ void compactar_memoria(void) {
 
     pthread_mutex_unlock(&mutex_huecos);
     pthread_mutex_unlock(&mutex_procesos);
+}
+
+int traducir_dir_logica(int pid, int dir_logica, int tamanio, int* dir_fisica_out) {
+    int tam_max_seg = config_get_int_value(config, "SEGMENT_MAX_SIZE");
+    int num_seg     = dir_logica / tam_max_seg;
+    int desplaz     = dir_logica % tam_max_seg;
+
+    pthread_mutex_lock(&mutex_procesos);
+
+    t_proceso_memoria* p = buscar_proceso(pid);
+    if (p == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "traducir_dir_logica: PID %d no encontrado", pid);
+        return -1;
+    }
+
+    t_segmento* seg = buscar_segmento(p, num_seg);
+    if (seg == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_warning(logger, "PID %d - segmento %d no existe → SEG_FAULT", pid, num_seg);
+        return -1;
+    }
+
+    if (desplaz + tamanio > seg->limite) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_warning(logger, "PID %d - desp %d + tam %d > limite %d → SEG_FAULT",
+                    pid, desplaz, tamanio, seg->limite);
+        return -1;
+    }
+
+    *dir_fisica_out = seg->base + desplaz;
+    pthread_mutex_unlock(&mutex_procesos);
+    return 0;
+}
+
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+
+/*
+ * Lee `tamanio` bytes a partir de `dir_fisica` (puede abarcar varios sticks).
+ * Devuelve un buffer con los datos; el caller lo libera.
+ */
+void* leer_fisico(uint32_t dir_fisica, int tamanio) {
+    void*    buffer   = malloc(tamanio);
+    int      leido    = 0;
+    uint32_t dir_act  = dir_fisica;
+
+    while (leido < tamanio) {
+        int offset_local;
+        t_info_stick* stick = obtener_stick_para_dir(dir_act, &offset_local);
+        if (!stick) break;
+
+        int disponible = stick->tamanio - offset_local;
+        int leer_ahora = MIN(tamanio - leido, disponible);
+
+        void* chunk = leer_de_stick(stick, offset_local, leer_ahora);
+        if (chunk) {
+            memcpy((char*)buffer + leido, chunk, leer_ahora);
+            free(chunk);
+        }
+
+        leido   += leer_ahora;
+        dir_act += leer_ahora;
+    }
+
+    return buffer;
+}
+
+/*
+ * Escribe `tamanio` bytes de `datos` a partir de `dir_fisica` (puede abarcar varios sticks).
+ */
+void escribir_fisico(uint32_t dir_fisica, void* datos, int tamanio) {
+    int      escrito = 0;
+    uint32_t dir_act = dir_fisica;
+
+    while (escrito < tamanio) {
+        int offset_local;
+        t_info_stick* stick = obtener_stick_para_dir(dir_act, &offset_local);
+        if (!stick) break;
+
+        int disponible   = stick->tamanio - offset_local;
+        int escribir_ahora = MIN(tamanio - escrito, disponible);
+
+        escribir_en_stick(stick, offset_local, (char*)datos + escrito, escribir_ahora);
+
+        escrito += escribir_ahora;
+        dir_act += escribir_ahora;
+    }
 }
 

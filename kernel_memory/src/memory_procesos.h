@@ -50,6 +50,9 @@ t_proceso_memoria* buscar_proceso(int pid);
  * t_proceso_memoria y la agrega a la lista global.
  */
 void iniciar_proceso(int pid, char* path_relativo);
+
+// Finalización
+void finalizar_proceso(int pid);
  
 /*
  * Devuelve una copia dinámica (strdup) de la instrucción en la posición pc.
@@ -75,6 +78,8 @@ t_hueco* buscar_worst_fit(int tamanio);
 /* Wrapper que llama a best o worst según ALLOCATION_STRATEGY del config. */
 t_hueco* seleccionar_hueco(int tamanio);
  
+void fusionar_huecos_adyacentes(void);
+
 /* Asigna un segmento al proceso indicado dentro del hueco elegido.
  * Retorna 0 si OK, -1 si no hay hueco, -2 si hay espacio total pero
  * no contiguo (hay que compactar). */
@@ -90,6 +95,17 @@ void compactar_memoria(void);
 /* Busca un segmento por id dentro de la tabla de un proceso.
  * Siempre llamar con mutex_procesos tomado por el caller. */
 t_segmento* buscar_segmento(t_proceso_memoria* p, int id_seg);
+
+// Traducción y acceso físico
+int traducir_dir_logica(int pid, int dir_logica, int tamanio, int* dir_fisica_out); //KM traduce para STDIN y STDOUT
+t_info_stick* obtener_stick_para_dir(int dir_fisica, int* offset_local_out);
+
+
+void*   leer_de_stick(t_info_stick* stick, int offset_local, int tamanio);
+void    escribir_en_stick(t_info_stick* stick, int offset_local, void* datos, int tamanio);
+
+void*   leer_fisico(int dir_fisica, int tamanio);
+void    escribir_fisico(int dir_fisica, void* datos, int tamanio);
 
 
 

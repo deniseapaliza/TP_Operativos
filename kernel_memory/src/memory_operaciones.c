@@ -43,6 +43,9 @@ void manejar_operacion(int socket, op_code op) {
         case COMPACTAR_MEMORIA:
             op_compactar(socket);
             break;
+        case FINALIZAR_PROCESO:
+            op_finalizar_proceso(socket);
+            break;
         default:
             log_warning(logger, "Operacion desconocida: %d", op);
             break;
@@ -199,7 +202,7 @@ void op_espacio(int socket) {
 }
 
 // op_espacio  (mock check 2)
-void op_leer_memoria(int socket){
+/*void op_leer_memoria(int socket){
     t_list* args = recibir_paquete(socket);
     // por ahora ignoramos pid, dir_logica y tamanio — es mock
     list_destroy_and_destroy_elements(args, free);
@@ -212,13 +215,90 @@ void op_leer_memoria(int socket){
     send(socket, &dato_mock, tamanio, 0);
     log_info(logger, "## Lectura de memoria (mock)");
 }
+*/
+void op_leer_memoria(int socket) {
+    t_list* args   = recibir_paquete(socket);
+    int pid        = *(int*) list_get(args, 0);
+    int dir_logica = *(int*) list_get(args, 1);
+    int tamanio    = *(int*) list_get(args, 2);
+    list_destroy_and_destroy_elements(args, free);
 
+    int dir_fisica;
+    if (traducir_dir_logica(pid, dir_logica, tamanio, &dir_fisica) != 0) {
+        int zero = 0;
+        send(socket, &zero, sizeof(int), 0);
+        return;
+    }
+
+    log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d",
+             pid, dir_fisica, tamanio);
+
+    void* buffer = malloc(tamanio);
+    int leidos   = 0;
+
+    while (leidos < tamanio) {
+        int base_stick;
+        t_info_stick* stick = obtener_stick_para_dir(dir_fisica + leidos, &base_stick);
+        if (!stick) break;
+
+        int dir_local  = (dir_fisica + leidos) - base_stick;
+        int disponible = stick->tamanio - dir_local;
+        int a_leer     = (tamanio - leidos < disponible) ? tamanio - leidos : disponible;
+
+        void* chunk = leer_de_stick(stick, dir_local, a_leer);
+        if (chunk) {
+            memcpy((char*)buffer + leidos, chunk, a_leer);
+            free(chunk);
+        }
+        leidos += a_leer;
+    }
+
+    send(socket, &tamanio, sizeof(int), 0);
+    send(socket, buffer,   tamanio,     0);
+    free(buffer);
+}
+/*
 void op_escribir_memoria(int socket) {
     int ok = 1;
     send(socket, &ok, sizeof(int), 0);
     log_info(logger, "## Escritura de memoria (mock)");
-}
+}*/
+void op_escribir_memoria(int socket) {
+    t_list* args   = recibir_paquete(socket);
+    int pid        = *(int*) list_get(args, 0);
+    int dir_logica = *(int*) list_get(args, 1);
+    int tamanio    = *(int*) list_get(args, 2);
+    void* datos    =         list_get(args, 3);
 
+    int dir_fisica;
+    if (traducir_dir_logica(pid, dir_logica, tamanio, &dir_fisica) != 0) {
+        list_destroy_and_destroy_elements(args, free);
+        int err = -1;
+        send(socket, &err, sizeof(int), 0);
+        return;
+    }
+
+    log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica, tamanio);
+
+    int escritos = 0;
+
+    while (escritos < tamanio) {
+        int base_stick;
+        t_info_stick* stick = obtener_stick_para_dir(dir_fisica + escritos, &base_stick);
+        if (!stick) break;
+
+        int dir_local  = (dir_fisica + escritos) - base_stick;
+        int disponible = stick->tamanio - dir_local;
+        int a_escribir = (tamanio - escritos < disponible) ? tamanio - escritos : disponible;
+
+        escribir_en_stick(stick, dir_local, (char*)datos + escritos, a_escribir);
+        escritos += a_escribir;
+    }
+
+    list_destroy_and_destroy_elements(args, free);
+    int ok = RESP_OK;
+    send(socket, &ok, sizeof(int), 0);
+}
 
 void op_enviar_sticks(int socket) {
 
@@ -285,7 +365,7 @@ void op_mem_free(int socket) {
     log_info(logger, "## PID: %d - MEM_FREE seg=%d resultado=%d", pid, id_seg, resultado);
 }
 
-void op_compactar(int socket) {
+/*void op_compactar(int socket) {
     pthread_mutex_lock(&mutex_memoria);
     compactar_memoria();
     pthread_mutex_unlock(&mutex_memoria);
@@ -295,7 +375,141 @@ void op_compactar(int socket) {
 
     int ok = 1;
     send(socket, &ok, sizeof(int), 0);
-/*  // notificar al scheduler que terminó, no al caller
+    // notificar al scheduler que terminó, no al caller
     op_code codigo = NOTIF_FIN_COMPACTACION;
-    send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0);*/
+    send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0);
+}*/
+void op_compactar(int socket) {
+    // Todas las CPUs ya fueron desalojadas por el Scheduler antes de llegar acá
+
+    // ── Fase 1: registrar qué segmentos se mueven y leer sus datos ───────────
+    t_list* movs = list_create();
+
+    pthread_mutex_lock(&mutex_procesos);
+    pthread_mutex_lock(&mutex_huecos);
+    int cursor = 0;
+    for (int i = 0; i < list_size(procesos); i++) {
+        t_proceso_memoria* p = list_get(procesos, i);
+        for (int j = 0; j < list_size(p->tabla_segmentos); j++) {
+            t_segmento* s = list_get(p->tabla_segmentos, j);
+            if (s->base != cursor) {   // sólo si realmente se mueve
+                t_mov* m = malloc(sizeof(t_mov));
+                m->old_base = s->base;
+                m->new_base = cursor;
+                m->size     = s->limite;
+                m->data     = NULL;
+                list_add(movs, m);
+            }
+            cursor += s->limite;
+        }
+    }
+    // Leer datos ANTES de actualizar tablas
+    for (int i = 0; i < list_size(movs); i++) {
+        t_mov* m = list_get(movs, i);
+        m->data = leer_fisico(m->old_base, m->size);
+    }
+
+    pthread_mutex_unlock(&mutex_huecos);
+    pthread_mutex_unlock(&mutex_procesos);
+
+    // ── Fase 2: actualizar tablas de segmentos y huecos ──────────────────────
+    compactar_memoria();   // la función existente que ya actualiza bases y huecos
+
+    // ── Fase 3: escribir datos en las nuevas posiciones ──────────────────────
+    for (int i = 0; i < list_size(movs); i++) {
+        t_mov* m = list_get(movs, i);
+        if (m->data) {
+            escribir_fisico(m->new_base, m->data, m->size);
+            free(m->data);
+        }
+        free(m);
+    }
+    list_destroy(movs);
+
+    int delay = config_get_int_value(config, "COMPACTION_DELAY");
+    usleep(delay * 1000);
+
+    int ok = 1;
+    send(socket, &ok, sizeof(int), 0);
+}
+
+void op_finalizar_proceso(int socket) {
+    t_list* args = recibir_paquete(socket);
+    int pid = *(int*) list_get(args, 0);
+    list_destroy_and_destroy_elements(args, free);
+
+    finalizar_proceso(pid);
+
+    int ok = 1;
+    send(socket, &ok, sizeof(int), 0);
+}
+
+// ─── Helpers privados ─────
+/*
+ * Dado una dirección física global, devuelve el stick que la contiene
+ * y setea base_stick_out con la base global de ese stick.
+ */
+static t_info_stick* obtener_stick_para_dir(int dir_fisica, int* base_stick_out) {
+    pthread_mutex_lock(&mutex_sticks);
+    int base_acum = 0;
+    for (int i = 0; i < list_size(lista_sticks_disponibles); i++) {
+        t_info_stick* s = list_get(lista_sticks_disponibles, i);
+        if (dir_fisica >= base_acum && dir_fisica < base_acum + s->tamanio) {
+            *base_stick_out = base_acum;
+            pthread_mutex_unlock(&mutex_sticks);
+            return s;
+        }
+        base_acum += s->tamanio;
+    }
+    pthread_mutex_unlock(&mutex_sticks);
+    log_error(logger, "Dirección física %d no pertenece a ningún stick", dir_fisica);
+    return NULL;
+}
+/*
+ * Abre conexión al stick, hace handshake, lee `tamanio` bytes desde `dir_local`.
+ * Devuelve buffer con los datos (caller debe liberarlo), o NULL si falla.
+ */
+static void* leer_de_stick(t_info_stick* stick, int dir_local, int tamanio) {
+    int fd = crear_conexion(stick->ip, stick->puerto);
+    if (fd == -1) {
+        log_error(logger, "leer_de_stick: no se pudo conectar a %s:%s", stick->ip, stick->puerto);
+        return NULL;
+    }
+
+    t_modulo mi_id = MOD_MEMORY;
+    send(fd, &mi_id, sizeof(t_modulo), 0);
+
+    op_code op = OP_LECTURA;
+    send(fd, &op, sizeof(op_code), 0);
+    send(fd, &dir_local, sizeof(int), 0);
+    send(fd, &tamanio, sizeof(int), 0);
+
+    void* buffer = malloc(tamanio);
+    recv(fd, buffer, tamanio, MSG_WAITALL);
+    close(fd);
+    return buffer;
+}
+
+/*
+ * Abre conexión al stick, hace handshake, escribe `tamanio` bytes en `dir_local`.
+ */
+static void escribir_en_stick(t_info_stick* stick, int dir_local, void* datos, int tamanio) {
+    int fd = crear_conexion(stick->ip, stick->puerto);
+    if (fd == -1) {
+        log_error(logger, "escribir_en_stick: no se pudo conectar a %s:%s", stick->ip, stick->puerto);
+        return;
+    }
+
+    t_modulo mi_id = MOD_MEMORY;
+    send(fd, &mi_id, sizeof(t_modulo), 0);
+
+    op_code op = OP_ESCRITURA;
+    send(fd, &op, sizeof(op_code), 0);
+    send(fd, &dir_local, sizeof(int), 0);
+    send(fd, &tamanio, sizeof(int), 0);
+    send(fd, datos, tamanio, 0);
+
+    op_code resp;
+    recv(fd, &resp, sizeof(op_code), MSG_WAITALL);
+    close(fd);
 }

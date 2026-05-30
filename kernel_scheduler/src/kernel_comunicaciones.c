@@ -2,22 +2,74 @@
 
 
 void conectar_a_kernel_memory(){
-
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
 
 	fd_kernel_memory = crear_conexion(ip, puerto);
+
+
 	if(fd_kernel_memory == -1){
 		log_error(logger, "Error al conectar con Kernel Memory");
 		exit(EXIT_FAILURE);
 	}
+
+
 	//LE DECIMOS QUE SOMOS EL CIENTE SCHEDULER AL SERVIDOR
 	t_modulo mi_identidad = MOD_KERNEL;
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
     log_info(logger, "## Conectado a Kernel Memory");
 
+
+    //hilo para que se quede escuchando para siempre al memory a ver si llegan sticks
+    pthread_t hilo_escucha_memory;
+    pthread_create(&hilo_escucha_memory, NULL, hilo_escuchar_memoria, NULL);
+    pthread_detach(hilo_escucha_memory);
+
 }
+
+
+void* hilo_escuchar_memoria(void* arg) {
+    while(1) {
+        int cod_op = recibir_operacion(fd_kernel_memory);
+        
+        switch(cod_op) {
+            case NOTIF_MAS_MEMORIA:
+                log_info(logger, "Memory me avisó que conectaron un Stick nuevo");
+               // TODO  ver_de_des_suspender_procesos(); 
+                break;
+                
+            case NOTIF_FIN_COMPACTACION:
+                //mensaje para el futuro°°°
+                break;
+                
+            case -1:
+                log_error(logger, "Se desconectó el Kernel Memory");
+                return NULL;
+        }
+    }
+}
+
+
+void* escuchar_kernel_memory(void* arg) {
+   while (1) {
+       op_code op = recibir_operacion(fd_kernel_memory);
+       if (op == -1) break;
+       switch (op) {
+           case NOTIF_MAS_MEMORIA:
+               log_info(logger, "## Hay más memoria disponible");
+               // despertar procesos bloqueados si aplica
+               break;
+           default:
+               log_warning(logger, "Mensaje desconocido de KM: %d", op);
+               break;
+       }
+   }
+   return NULL;
+}
+
+
+
 
 /*void enviar_proceso_a_cpu(int socket_cpu, t_contexto* ctx) {
     t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);

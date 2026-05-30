@@ -23,6 +23,7 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo);
 	
 void destruir_interfaz_io(void* elemento);
 
+void* hilo_escuchar_memoria(void* arg);
 
 
 #endif

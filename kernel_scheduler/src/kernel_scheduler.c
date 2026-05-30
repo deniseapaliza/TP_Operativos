@@ -18,7 +18,7 @@ int main(int argc, char* argv[]) {
     // 3. Conexiones iniciales 
     conectar_a_kernel_memory(); 
 
-     //crear proceso inicial con prioridad máxima, CUALQUIER PROBLEMA COMENTAR!
+    //crear proceso inicial con prioridad máxima, CUALQUIER PROBLEMA COMENTAR!
     iniciar_nuevo_proceso(argv[2], 0);
     
 

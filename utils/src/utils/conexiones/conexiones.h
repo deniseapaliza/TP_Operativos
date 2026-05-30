@@ -87,7 +87,7 @@ typedef enum
 
     // ── Notificaciones Kernel Memory → Kernel Scheduler ──────
     NOTIF_MAS_MEMORIA,      // se conectó un stick nuevo
-    NOTIF_FIN_COMPACTACION // compactación lista
+    NOTIF_FIN_COMPACTACION, // compactación lista
 
 
 } op_code;

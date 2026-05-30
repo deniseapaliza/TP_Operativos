@@ -98,7 +98,10 @@ void* atender_cliente(void* arg) {
         log_info(logger, "## CPU %d Conectada", id_cpu);
         atender_operaciones(socket);
 
-    } else {
+    } else if (modulo == MOD_MEMORY) {   // ← agregar esto
+        log_info(logger, "## Kernel Memory Conectada");
+        atender_operaciones(socket); 
+    }else {
         close(socket);
         log_warning(logger, "Modulo desconocido");
     }

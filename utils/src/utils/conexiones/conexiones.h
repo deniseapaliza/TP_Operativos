@@ -61,6 +61,7 @@ typedef enum
 
     // ── Kernel Memory: instrucciones y contexto ───────────────
     INIT_PROC,
+    FINALIZAR_PROCESO,
     FETCH_INSTRUCCION,
     PEDIR_CONTEXTO,
     GUARDAR_CONTEXTO,

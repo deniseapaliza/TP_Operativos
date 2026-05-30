@@ -10,6 +10,15 @@ typedef struct {
     void* contenido;
 } t_segmento_swap;
 
+typedef struct {
+    int pid;
+    int id_seg;
+    int old_base;
+    int new_base;
+    int size;
+    void* data;
+} t_mov;
+
 extern pthread_mutex_t mutex_memoria;
 
 /* Dispatcher principal — llamado desde loop_peticiones */
@@ -31,8 +40,10 @@ void op_finalizar_proceso(int socket);
 void op_mem_alloc(int socket);
 void op_mem_free(int socket);
 void op_compactar(int socket);
+void op_finalizar_proceso(int socket);
 
-void* leer_de_memory_stick(int base_global, int limite);
-void escribir_en_memory_stick(int base_global, void* contenido, int limite);
 void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limite);;
+
+
 #endif
+

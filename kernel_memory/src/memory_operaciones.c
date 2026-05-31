@@ -46,6 +46,9 @@ void manejar_operacion(int socket, op_code op) {
         case FINALIZAR_PROCESO:
             op_finalizar_proceso(socket);
             break;
+        case PEDIR_TABLA_SEGMENTOS:
+            op_enviar_tabla_segmentos(socket);
+            break;
         default:
             log_warning(logger, "Operacion desconocida: %d", op);
             break;
@@ -406,7 +409,7 @@ void op_compactar(int socket) {
     // Leer datos ANTES de actualizar tablas
     for (int i = 0; i < list_size(movs); i++) {
         t_mov* m = list_get(movs, i);
-        m->data = leer_fisico(m->old_base, m->size);
+        m->data = leer_fisico((uint32_t)m->old_base, m->size);
     }
 
     pthread_mutex_unlock(&mutex_huecos);
@@ -419,7 +422,7 @@ void op_compactar(int socket) {
     for (int i = 0; i < list_size(movs); i++) {
         t_mov* m = list_get(movs, i);
         if (m->data) {
-            escribir_fisico(m->new_base, m->data, m->size);
+            escribir_fisico((uint32_t)m->new_base, m->data, m->size);
             free(m->data);
         }
         free(m);
@@ -444,72 +447,37 @@ void op_finalizar_proceso(int socket) {
     send(socket, &ok, sizeof(int), 0);
 }
 
-// ─── Helpers privados ─────
-/*
- * Dado una dirección física global, devuelve el stick que la contiene
- * y setea base_stick_out con la base global de ese stick.
- */
-static t_info_stick* obtener_stick_para_dir(int dir_fisica, int* base_stick_out) {
-    pthread_mutex_lock(&mutex_sticks);
-    int base_acum = 0;
-    for (int i = 0; i < list_size(lista_sticks_disponibles); i++) {
-        t_info_stick* s = list_get(lista_sticks_disponibles, i);
-        if (dir_fisica >= base_acum && dir_fisica < base_acum + s->tamanio) {
-            *base_stick_out = base_acum;
-            pthread_mutex_unlock(&mutex_sticks);
-            return s;
-        }
-        base_acum += s->tamanio;
-    }
-    pthread_mutex_unlock(&mutex_sticks);
-    log_error(logger, "Dirección física %d no pertenece a ningún stick", dir_fisica);
-    return NULL;
-}
-/*
- * Abre conexión al stick, hace handshake, lee `tamanio` bytes desde `dir_local`.
- * Devuelve buffer con los datos (caller debe liberarlo), o NULL si falla.
- */
-static void* leer_de_stick(t_info_stick* stick, int dir_local, int tamanio) {
-    int fd = crear_conexion(stick->ip, stick->puerto);
-    if (fd == -1) {
-        log_error(logger, "leer_de_stick: no se pudo conectar a %s:%s", stick->ip, stick->puerto);
-        return NULL;
-    }
+void op_enviar_tabla_segmentos(int socket) {
+    t_list* args = recibir_paquete(socket);
+    int pid = *(int*) list_get(args, 0);
+    list_destroy_and_destroy_elements(args, free);
 
-    t_modulo mi_id = MOD_MEMORY;
-    send(fd, &mi_id, sizeof(t_modulo), 0);
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* p = buscar_proceso(pid);
 
-    op_code op = OP_LECTURA;
-    send(fd, &op, sizeof(op_code), 0);
-    send(fd, &dir_local, sizeof(int), 0);
-    send(fd, &tamanio, sizeof(int), 0);
-
-    void* buffer = malloc(tamanio);
-    recv(fd, buffer, tamanio, MSG_WAITALL);
-    close(fd);
-    return buffer;
-}
-
-/*
- * Abre conexión al stick, hace handshake, escribe `tamanio` bytes en `dir_local`.
- */
-static void escribir_en_stick(t_info_stick* stick, int dir_local, void* datos, int tamanio) {
-    int fd = crear_conexion(stick->ip, stick->puerto);
-    if (fd == -1) {
-        log_error(logger, "escribir_en_stick: no se pudo conectar a %s:%s", stick->ip, stick->puerto);
+    if (p == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "op_enviar_tabla_segmentos: PID %d no encontrado", pid);
+        // mandar cantidad 0 para que la CPU sepa que falló
+        op_code cod = RESPUESTA_TABLA_SEGS;
+        send(socket, &cod, sizeof(op_code), 0);
+        int cero = 0;
+        send(socket, &cero, sizeof(int), 0);
         return;
     }
 
-    t_modulo mi_id = MOD_MEMORY;
-    send(fd, &mi_id, sizeof(t_modulo), 0);
+    int cantidad = list_size(p->tabla_segmentos);
+    op_code cod = RESPUESTA_TABLA_SEGS;
+    send(socket, &cod,      sizeof(op_code), 0);
+    send(socket, &cantidad, sizeof(int),     0);
 
-    op_code op = OP_ESCRITURA;
-    send(fd, &op, sizeof(op_code), 0);
-    send(fd, &dir_local, sizeof(int), 0);
-    send(fd, &tamanio, sizeof(int), 0);
-    send(fd, datos, tamanio, 0);
+   for (int i = 0; i < cantidad; i++) {
+        t_segmento* seg = list_get(p->tabla_segmentos, i);
+        send(socket, seg, sizeof(t_segmento), 0);
+    }
 
-    op_code resp;
-    recv(fd, &resp, sizeof(op_code), MSG_WAITALL);
-    close(fd);
+
+    pthread_mutex_unlock(&mutex_procesos);
+    log_info(logger, "## PID: %d - Tabla de segmentos enviada (%d segs)", pid, cantidad);
 }
+

@@ -1,13 +1,12 @@
 #ifndef MEMORY_HANDLERS_H
 #define MEMORY_HANDLERS_H
 
-#include <pthread.h>
+#include "memory_utils.h"
 
 #include "memory_procesos.h"
 #include "memory_operaciones.h"
 
-#include "utils/protocolos/protocolo.h"
-#include "utils/conexiones/conexiones.h"
+
  
 /* Devuelve el módulo que se conectó, o -1 si falló la recepción */
 int  recibir_handshake(int socket);

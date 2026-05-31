@@ -64,6 +64,8 @@ typedef enum
     FETCH_INSTRUCCION,
     PEDIR_CONTEXTO,
     GUARDAR_CONTEXTO,
+    PEDIR_TABLA_SEGMENTOS,
+    RESPUESTA_TABLA_SEGS,
 
     // ── Kernel Memory: espacio de usuario ────────────────────
     INICIAR_ESTRUCTURAS_MEMORIA,

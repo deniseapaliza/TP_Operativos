@@ -82,12 +82,12 @@ void* recibir_buffer(int* size, int socket_cliente)
 	void * buffer;
 
 	int r1=recv(socket_cliente, size, sizeof(int), MSG_WAITALL);
-	log_info(logger, "DEBUG recv size=%d resultado=%d", *size, r1);//debug
+	log_debug(logger, "DEBUG recv size=%d resultado=%d", *size, r1);
 
 	buffer = malloc(*size);
 
 	int r2=recv(socket_cliente, buffer, *size, MSG_WAITALL);
-	log_info(logger, "DEBUG recv buffer resultado=%d", r2);//debug
+	log_debug(logger, "DEBUG recv buffer resultado=%d", r2);
 
 	return buffer;
 }
@@ -109,16 +109,16 @@ t_list* recibir_paquete(int socket_cliente)
 	int tamanio;
 
 	buffer = recibir_buffer(&size, socket_cliente);
-	log_info(logger, "DEBUG paquete size total=%d", size); //debug
+	log_debug(logger, "DEBUG paquete size total=%d", size); 
 
 	while(desplazamiento < size)
 	{
 		memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
-		log_info(logger, "DEBUG item tamaño=%d", tamanio);//debug
+		log_debug(logger, "DEBUG item tamaño=%d", tamanio);
 		desplazamiento+=sizeof(int);
 		char* valor = malloc(tamanio);
 		memcpy(valor, buffer+desplazamiento, tamanio);
-		log_info(logger, "DEBUG item contenido=%s", valor); // debug
+		log_debug(logger, "DEBUG item contenido=%s", valor); 
 		desplazamiento+=tamanio;
 		list_add(valores, valor);
 	}

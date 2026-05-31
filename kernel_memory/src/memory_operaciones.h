@@ -1,16 +1,17 @@
 #ifndef MEMORY_OPERACIONES_H
 #define MEMORY_OPERACIONES_H
 
-#include "memory_procesos.h"
+#include "memory_utils.h"
 
-#include "utils/conexiones/conexiones.h"
-#include "utils/protocolos/protocolo.h"
+#include "memory_procesos.h"
+#include "memory_segmentacion.h"
+#include "memory_sticks.h"
 
 typedef struct {
     int pid;
     int id_seg;
-    int old_base;
-    int new_base;
+    uint32_t old_base;
+    uint32_t new_base;
     int size;
     void* data;
 } t_mov;
@@ -33,10 +34,9 @@ void op_enviar_sticks(int socket);
 void op_mem_alloc(int socket);
 void op_mem_free(int socket);
 void op_compactar(int socket);
+void op_enviar_tabla_segmentos(int socket);
 
 void op_finalizar_proceso(int socket);
 
-static t_info_stick* obtener_stick_para_dir(int dir_fisica, int* base_stick_out);
-static void* leer_de_stick(t_info_stick* stick, int dir_local, int tamanio);
-static void escribir_en_stick(t_info_stick* stick, int dir_local, void* datos, int tamanio);
+
 #endif

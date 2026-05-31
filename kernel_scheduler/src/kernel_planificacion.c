@@ -13,6 +13,7 @@ void iniciar_planificador() {
     cola_new = list_create();
     cola_exit = list_create();
     cola_block = list_create();
+    cola_susp_ready= list_create();
 
     // FIX: faltaba inicializar lista global
     lista_procesos_global = list_create();
@@ -24,6 +25,7 @@ void iniciar_planificador() {
     pthread_mutex_init(&mutex_cola_ready, NULL);
     pthread_mutex_init(&mutex_cola_exit, NULL);
     pthread_mutex_init(&mutex_cola_block, NULL);
+    pthread_mutex_init(&mutex_cola_susp_ready, NULL);
 
     crear_cola_ready();
 
@@ -326,6 +328,33 @@ void* timer_quantum(void* arg) {
     return NULL;
 }
 
+void* timer_suspension(void* arg) {
+    t_args_suspension* args = (t_args_suspension*) arg;
+    t_pcb* pcb = args->pcb;
+    free(args); 
+
+    int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
+    
+    usleep(tiempo_suspension * 1000); 
+
+    pthread_mutex_lock(&mutex_lista_global);
+    
+    if (pcb->estado == BLOCK) {
+        pcb->estado = SUSP_BLOCK;
+        pcb->timestamp_suspension=(long)time(NULL);
+        log_info(logger, "## (%d) Pasa del estado BLOCK al estado SUSP_BLOCK", pcb->pid);
+        
+        t_paquete* p = crear_paquete(SUSPENDER_PROCESO);
+        agregar_a_paquete(p, &(pcb->pid), sizeof(int));
+        enviar_paquete(p, fd_kernel_memory);
+        eliminar_paquete(p);
+        
+    }
+    
+    pthread_mutex_unlock(&mutex_lista_global);
+    return NULL;
+}
+
 void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu, t_motivo_exit motivo) {
     t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
     if (pcb == NULL) {
@@ -344,6 +373,13 @@ void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu, t_motivo_ex
     
     // 4. Liberar CPU
     marcar_cpu_libre(socket_cpu);
+
+    t_paquete* p = crear_paquete(FINALIZAR_PROCESO_MEMORIA);
+    agregar_a_paquete(p, &(pcb->pid), sizeof(int));
+    enviar_paquete(p, fd_kernel_memory);
+    eliminar_paquete(p);
+
+    ver_de_des_suspender_procesos();
 
     char* motivo_str;
     switch (motivo) {
@@ -471,3 +507,14 @@ bool comparar_prioridad(void* pcb1, void* pcb2) {
     return p1->prioridad_actual > p2->prioridad_actual;
 }
 
+bool comparar_susp_ready(void* a, void* b) {
+    t_pcb* pcb1 = (t_pcb*) a;
+    t_pcb* pcb2 = (t_pcb*) b;
+    
+    if (pcb1->prioridad_actual == pcb2->prioridad_actual) {
+        return pcb1->timestamp_suspension < pcb2->timestamp_suspension;
+    }
+
+    // Asumiendo que MENOR número = MAYOR prioridad
+    return pcb1->prioridad_actual < pcb2->prioridad_actual;
+}

@@ -6,6 +6,7 @@
 #include "kernel_mutex.h"
 #include "kernel_pcb.h"
 #include "kernel_cpu.h"
+#include <time.h>
 
 #include "kernel_utils.h"
 
@@ -20,6 +21,10 @@ typedef struct {
     t_pcb* pcb;
     int socket_cpu;
 } t_args_quantum;
+
+typedef struct {
+    t_pcb* pcb;
+} t_args_suspension;
 
 typedef enum {
     MOTIVO_EXIT,
@@ -63,6 +68,7 @@ void marcar_cpu_libre(int socket_cpu);
 // QUANTUM
 void* timer_quantum(void* arg);
 void iniciar_quantum(t_pcb* pcb, int socket_cpu);
+void* timer_suspension(void* arg);
 
 // BUSQUEDA
 t_pcb* buscar_pcb_por_pid(int pid_buscado);
@@ -71,8 +77,8 @@ t_pcb* buscar_pcb_por_pid(int pid_buscado);
 void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx);
 void destruir_contexto(t_contexto* ctx);
 
-
-
+//COMPARACION
 bool comparar_prioridad(void* pcb1, void* pcb2);
+bool comparar_susp_ready(void* a, void* b);
 
 #endif

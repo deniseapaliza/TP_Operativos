@@ -28,8 +28,6 @@ typedef struct {
     int tamanio; //quizas haya que ponerlo
 } t_info_stick;
 
-
-
 extern t_log* logger;
 extern t_config* config;
 extern t_list* lista_sticks_disponibles;
@@ -46,6 +44,7 @@ extern  void* espacio_usuario;
 extern int fd_kernel_scheduler;
 extern int fd_memory_stick;
 extern int fd_cpu;
+extern int fd_swap;
 
 
 #endif 

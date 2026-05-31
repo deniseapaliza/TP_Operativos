@@ -25,6 +25,8 @@ void destruir_interfaz_io(void* elemento);
 
 void* hilo_escuchar_memoria(void* arg);
 
+void ver_de_des_suspender_procesos();
+
 
 #endif
 

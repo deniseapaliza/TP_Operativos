@@ -145,6 +145,12 @@ void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu){
 
         log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
 
+        t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
+        args_susp->pcb = pcb;
+        pthread_t hilo_susp;
+        pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+        pthread_detach(hilo_susp);
+
         // Liberar la CPU para que atienda otro proceso
         marcar_cpu_libre(socket_cpu);
         // sin este post el planificador queda dormido en sem_wait(&sem_procesos_ready)
@@ -184,8 +190,19 @@ void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu){
             pcb_desbloqueado->recurso_esperando = NULL;
         }
         log_info(logger, "## (%d) Toma el Mutex %s", pcb_desbloqueado->pid, nombre);
-        log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_desbloqueado->pid);
-        
+        pthread_mutex_lock(&mutex_lista_global);
+        if (pcb_desbloqueado->estado == SUSP_BLOCK) {
+            pcb_desbloqueado->estado = SUSP_READY;
+            log_info(logger, "## (%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", pcb_desbloqueado->pid);
+            
+            pthread_mutex_lock(&mutex_cola_susp_ready);
+            list_add(cola_susp_ready, pcb_desbloqueado);
+            pthread_mutex_unlock(&mutex_cola_susp_ready);
+        } else {
+            log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_desbloqueado->pid);
+            pasar_a_ready(pcb_desbloqueado); 
+        }
+        pthread_mutex_unlock(&mutex_lista_global);
         
         pasar_a_ready(pcb_desbloqueado); 
     } else {

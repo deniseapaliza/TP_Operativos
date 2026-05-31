@@ -16,6 +16,7 @@ void* espacio_usuario;
 int fd_kernel_scheduler;
 int fd_memory_stick;
 int fd_cpu;
+int fd_swap;
 
 
 

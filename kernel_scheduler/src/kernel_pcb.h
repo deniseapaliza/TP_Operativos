@@ -27,6 +27,7 @@ typedef struct {
     uint32_t io_dir_logica;
     int io_tamanio;
     int io_op_pendiente;
+    long timestamp_suspension;
 
     // para RR
     int tiempo_ejecutado;

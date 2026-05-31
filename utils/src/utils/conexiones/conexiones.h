@@ -54,11 +54,17 @@ typedef enum
     OP_MUTEX_LOCK,
     OP_MUTEX_UNLOCK,
 
+    // ── Memory ↔ Scheduler ──────────────────────────────────────
+
+    SUSPENDER_PROCESO,
+    DES_SUSPENDER_PROCESO,
+
     // ── Kernel Memory: instrucciones y contexto ───────────────
     INIT_PROC,
     FETCH_INSTRUCCION,
     PEDIR_CONTEXTO,
     GUARDAR_CONTEXTO,
+    FINALIZAR_PROCESO_MEMORIA,
 
     // ── Kernel Memory: espacio de usuario ────────────────────
     INICIAR_ESTRUCTURAS_MEMORIA,
@@ -85,6 +91,9 @@ typedef enum
     NOTIF_MAS_MEMORIA,      // se conectó un stick nuevo
     NOTIF_FIN_COMPACTACION, // compactación lista
 
+    // ── Swap ─────────────────────────────────────────
+    GUARDAR_EN_SWAP,
+    TRAER_DE_SWAP
 
 } op_code;
 

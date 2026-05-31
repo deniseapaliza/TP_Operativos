@@ -28,7 +28,6 @@ void conectar_a_kernel_memory(){
 
 }
 
-
 void* hilo_escuchar_memoria(void* arg) {
     while(1) {
         int cod_op = recibir_operacion(fd_kernel_memory);
@@ -36,11 +35,12 @@ void* hilo_escuchar_memoria(void* arg) {
         switch(cod_op) {
             case NOTIF_MAS_MEMORIA:
                 log_info(logger, "Memory me avisó que conectaron un Stick nuevo");
-               // TODO  ver_de_des_suspender_procesos(); 
+                ver_de_des_suspender_procesos(); 
                 break;
                 
             case NOTIF_FIN_COMPACTACION:
-                //mensaje para el futuro°°°
+                log_info(logger, "Compactación lista. Verificando procesos suspendidos.");
+                ver_de_des_suspender_procesos();
                 break;
                 
             case -1:
@@ -50,15 +50,45 @@ void* hilo_escuchar_memoria(void* arg) {
     }
 }
 
-
-/*TODO
 void ver_de_des_suspender_procesos() {
-    //le pregintamos al memory, hay qe desuspender?
-    //si dice si, mandamos al swap
+    pthread_mutex_lock(&mutex_cola_susp_ready);
+    
+    if (list_is_empty(cola_susp_ready)) {
+        pthread_mutex_unlock(&mutex_cola_susp_ready);
+        return; 
+    }
 
+    list_sort(cola_susp_ready, comparar_susp_ready);
+
+    int i = 0;
+    while (i < list_size(cola_susp_ready)) {
+        t_pcb* pcb = list_get(cola_susp_ready, i);
+        
+        t_paquete* p = crear_paquete(DES_SUSPENDER_PROCESO); // Agregalo en conexiones.h
+        agregar_a_paquete(p, &(pcb->pid), sizeof(int));
+        enviar_paquete(p, fd_kernel_memory);
+        eliminar_paquete(p);
+        
+        // Esperamos la respuesta de la Memoria (1 = OK entró, 0 = No hay espacio)
+        int respuesta;
+        recv(fd_kernel_memory, &respuesta, sizeof(int), MSG_WAITALL);
+        
+        if (respuesta == 1) { 
+            // Entró, Lo sacamos de SUSP_READY
+            list_remove(cola_susp_ready, i); 
+            
+            log_info(logger, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->pid);
+
+            pasar_a_ready(pcb); 
+            
+            // No incrementamos 'i' porque al remover, el próximo elemento toma este índice
+        } else {
+            break; 
+        }
+    }
+    
+    pthread_mutex_unlock(&mutex_cola_susp_ready);
 }
-*/
-
 
 void* escuchar_kernel_memory(void* arg) {
    while (1) {
@@ -77,15 +107,11 @@ void* escuchar_kernel_memory(void* arg) {
    return NULL;
 }
 
-
-
-
 /*void enviar_proceso_a_cpu(int socket_cpu, t_contexto* ctx) {
     t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
     enviar_paquete(paquete, socket_cpu);
     eliminar_paquete(paquete);
 }*/
-
 
 void enviar_pid_cpu(int socket_cpu, int pid) {
     op_code codigo = EJECUTAR_PROCESO;
@@ -114,9 +140,6 @@ void despachar_proceso(t_pcb* pcb, int fd_cpu) {
     enviar_pid_cpu(fd_cpu, pcb->pid);
 }
 
-
-
-
 void* atender_cliente_scheduler(void* arg){
     int socket = *(int*) arg;
     free(arg);
@@ -135,8 +158,6 @@ void* atender_cliente_scheduler(void* arg){
     return NULL; 
 	
 }
-
-
 
 t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
     t_io_interfaz* io_conectada = NULL;
@@ -187,7 +208,6 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
     }
     return io_conectada;
 }
-
 	
 void destruir_interfaz_io(void* elemento) {
     t_io_interfaz* io = (t_io_interfaz*) elemento;
@@ -197,8 +217,6 @@ void destruir_interfaz_io(void* elemento) {
     pthread_mutex_destroy(&(io->mutex_cola)); 
     free(io); 
 }
-
-
 
 void ejecutar_servidor_kernel() {
     char* ip = config_get_string_value(config, "IP_ESCUCHA");

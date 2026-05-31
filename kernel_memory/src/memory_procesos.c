@@ -135,6 +135,7 @@ t_hueco* buscar_best_fit(int tamanio) {
     }
     return elegido;
 }
+
 // * Devuelve el hueco más grande (el que deja más espacio sobrante).
 t_hueco* buscar_worst_fit(int tamanio) {
     t_hueco* elegido = NULL;
@@ -156,12 +157,12 @@ t_hueco* seleccionar_hueco(int tamanio) {
     else
         return buscar_worst_fit(tamanio);
 }
-/* * Retorna:
+    /* * Retorna:
  *   0  → OK, segmento creado
  *  -1  → no hay espacio total suficiente
  *  -2  → hay espacio total pero no contiguo → necesita compactación*/
 
- int crear_segmento(int pid, int id_seg, int tamanio) {
+int crear_segmento(int pid, int id_seg, int tamanio) {
 
     pthread_mutex_lock(&mutex_huecos);
 

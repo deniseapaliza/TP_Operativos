@@ -13,12 +13,14 @@ t_list** colas_ready;
 t_list* cola_exit;
 t_list* cola_exec;
 t_list* cola_block;
+t_list* cola_susp_ready;
 
 pthread_mutex_t mutex_cola_new;
 pthread_mutex_t mutex_cola_ready;
 pthread_mutex_t mutex_cola_exit;
 pthread_mutex_t mutex_cola_exec;
 pthread_mutex_t mutex_cola_block;
+pthread_mutex_t mutex_cola_susp_ready;
 pthread_mutex_t mutex_lista_io;
 
 sem_t sem_procesos_new;

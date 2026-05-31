@@ -99,6 +99,13 @@ void handle_io_sleep(int socket) {
     }
 
     pcb->estado = BLOCK;
+
+    t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
+    args_susp->pcb = pcb;
+    pthread_t hilo_susp;
+    pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    pthread_detach(hilo_susp);
+
     pcb->io_op_pendiente = OP_IO_SLEEP;
     pcb->tiempo_bloqueo_pendiente = tiempo_ms;
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
@@ -153,7 +160,13 @@ void handle_io_stdin(int socket) {
         return;
     }
 
-    pcb->estado = BLOCK;
+    pcb->estado = BLOCK;t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
+    
+    args_susp->pcb = pcb;
+    pthread_t hilo_susp;
+    pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    pthread_detach(hilo_susp);
+
     pcb->io_op_pendiente = OP_IO_STDIN;
     pcb->io_tamanio = tamanio;
     pcb->io_dir_logica = dir_logica;
@@ -210,6 +223,13 @@ void handle_io_stdout(int socket) {
     }
 
     pcb->estado = BLOCK;
+
+    t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
+    args_susp->pcb = pcb;
+    pthread_t hilo_susp;
+    pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    pthread_detach(hilo_susp);
+
     pcb->io_op_pendiente = OP_IO_STDOUT;
     pcb->io_tamanio = tamanio;
     pcb->io_dir_logica = dir_logica;
@@ -260,11 +280,21 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
     // STDOUT y SLEEP: no requieren acción extra en FIN_IO
  
     // Pasar a READY
-    pcb_despertado->estado = READY;
-    log_info(logger, "## (%d) finalizó IO y pasa a READY / SUSP. READY", pcb_despertado->pid);
-    log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_despertado->pid);
- 
-    pasar_a_ready(pcb_despertado);
+    pthread_mutex_lock(&mutex_lista_global);
+    if (pcb_despertado->estado == SUSP_BLOCK) {
+        pcb_despertado->estado = SUSP_READY;
+        log_info(logger, "## (%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", pcb_despertado->pid);
+        
+        pthread_mutex_lock(&mutex_cola_susp_ready);
+        list_add(cola_susp_ready, pcb_despertado);
+        pthread_mutex_unlock(&mutex_cola_susp_ready);
+         
+    } else {
+        pcb_despertado->estado = READY;
+        log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_despertado->pid);
+        pasar_a_ready(pcb_despertado);
+    }
+    pthread_mutex_unlock(&mutex_lista_global);
  
     // Despachar el siguiente en la cola de esta IO
     despachar_siguiente_en_io(io_conectada);

@@ -1,0 +1,124 @@
+#include "memory_sticks.h"
+
+#define MIN(a, b) ((a) < (b) ? (a) : (b))
+
+/*
+ * Dado una dirección física global, devuelve el stick que la contiene
+ * y setea base_stick_out con la base global de ese stick.
+ */
+t_info_stick* obtener_stick_para_dir(uint32_t dir_fisica, int* base_stick_out) {
+    pthread_mutex_lock(&mutex_sticks);
+    int base_acum = 0;
+    for (int i = 0; i < list_size(lista_sticks_disponibles); i++) {
+        t_info_stick* s = list_get(lista_sticks_disponibles, i);
+        if (dir_fisica >= base_acum && dir_fisica < base_acum + s->tamanio) {
+            *base_stick_out = dir_fisica - base_acum;  // ← offset local, no la base
+            pthread_mutex_unlock(&mutex_sticks);
+            return s;
+        }
+        base_acum += s->tamanio;
+    }
+    pthread_mutex_unlock(&mutex_sticks);
+    log_error(logger, "Dirección física %d no pertenece a ningún stick", dir_fisica);
+    return NULL;
+}
+/*
+ * Abre conexión al stick, hace handshake, lee `tamanio` bytes desde `dir_local`.
+ * Devuelve buffer con los datos (caller debe liberarlo), o NULL si falla.
+ */
+void* leer_de_stick(t_info_stick* stick, int dir_local, int tamanio) {
+    int fd = crear_conexion(stick->ip, stick->puerto);
+    if (fd == -1) {
+        log_error(logger, "leer_de_stick: no se pudo conectar a %s:%s", stick->ip, stick->puerto);
+        return NULL;
+    }
+
+    t_modulo mi_id = MOD_MEMORY;
+    send(fd, &mi_id, sizeof(t_modulo), 0);
+
+    op_code op = OP_LECTURA;
+    send(fd, &op, sizeof(op_code), 0);
+    send(fd, &dir_local, sizeof(int), 0);
+    send(fd, &tamanio, sizeof(int), 0);
+
+    void* buffer = malloc(tamanio);
+    recv(fd, buffer, tamanio, MSG_WAITALL);
+    close(fd);
+    return buffer;
+}
+
+/*
+ * Abre conexión al stick, hace handshake, escribe `tamanio` bytes en `dir_local`.
+ */
+void escribir_en_stick(t_info_stick* stick, int dir_local, void* datos, int tamanio) {
+    int fd = crear_conexion(stick->ip, stick->puerto);
+    if (fd == -1) {
+        log_error(logger, "escribir_en_stick: no se pudo conectar a %s:%s", stick->ip, stick->puerto);
+        return;
+    }
+
+    t_modulo mi_id = MOD_MEMORY;
+    send(fd, &mi_id, sizeof(t_modulo), 0);
+
+    op_code op = OP_ESCRITURA;
+    send(fd, &op, sizeof(op_code), 0);
+    send(fd, &dir_local, sizeof(int), 0);
+    send(fd, &tamanio, sizeof(int), 0);
+    send(fd, datos, tamanio, 0);
+
+    op_code resp;
+    recv(fd, &resp, sizeof(op_code), MSG_WAITALL);
+    close(fd);
+}
+
+/*
+ * Lee `tamanio` bytes a partir de `dir_fisica` (puede abarcar varios sticks).
+ * Devuelve un buffer con los datos; el caller lo libera.
+ */
+void* leer_fisico(uint32_t dir_fisica, int tamanio) {
+    void*    buffer   = malloc(tamanio);
+    int      leido    = 0;
+    uint32_t dir_act  = dir_fisica;
+
+    while (leido < tamanio) {
+        int offset_local;
+        t_info_stick* stick = obtener_stick_para_dir(dir_act, &offset_local);
+        if (!stick) break;
+
+        int disponible = stick->tamanio - offset_local;
+        int leer_ahora = MIN(tamanio - leido, disponible);
+
+        void* chunk = leer_de_stick(stick, offset_local, leer_ahora);
+        if (chunk) {
+            memcpy((char*)buffer + leido, chunk, leer_ahora);
+            free(chunk);
+        }
+
+        leido   += leer_ahora;
+        dir_act += leer_ahora;
+    }
+
+    return buffer;
+}
+
+/*
+ * Escribe `tamanio` bytes de `datos` a partir de `dir_fisica` (puede abarcar varios sticks).
+ */
+void escribir_fisico(uint32_t dir_fisica, void* datos, int tamanio) {
+    int      escrito = 0;
+    uint32_t dir_act = dir_fisica;
+
+    while (escrito < tamanio) {
+        int offset_local;
+        t_info_stick* stick = obtener_stick_para_dir(dir_act, &offset_local);
+        if (!stick) break;
+
+        int disponible   = stick->tamanio - offset_local;
+        int escribir_ahora = MIN(tamanio - escrito, disponible);
+
+        escribir_en_stick(stick, offset_local, (char*)datos + escrito, escribir_ahora);
+
+        escrito += escribir_ahora;
+        dir_act += escribir_ahora;
+    }
+}

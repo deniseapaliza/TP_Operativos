@@ -1,20 +1,22 @@
 #ifndef MEMORY_OPERACIONES_H
 #define MEMORY_OPERACIONES_H
 
-#include "memory_procesos.h"
 #include "memory_utils.h"
-
+#include "memory_procesos.h"
+#include "memory_segmentacion.h"
+#include "memory_sticks.h"
 typedef struct {
     int id_segmento;
     int tamanio;
     void* contenido;
 } t_segmento_swap;
 
+
 typedef struct {
     int pid;
     int id_seg;
-    int old_base;
-    int new_base;
+    uint32_t old_base;
+    uint32_t new_base;
     int size;
     void* data;
 } t_mov;
@@ -33,17 +35,16 @@ void op_espacio(int socket);
 void op_leer_memoria(int socket);
 void op_escribir_memoria(int socket);
 void op_enviar_sticks(int socket);
-void op_suspender_proceso(int socket);
-void op_des_suspender_proceso(int socket_scheduler);
+//void op_suspender_proceso(int socket);
+//void op_des_suspender_proceso(int socket_scheduler);
 void op_finalizar_proceso(int socket);
 
 void op_mem_alloc(int socket);
 void op_mem_free(int socket);
 void op_compactar(int socket);
-void op_finalizar_proceso(int socket);
 
 void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limite);;
 
+void op_enviar_tabla_segmentos(int socket);
 
 #endif
-

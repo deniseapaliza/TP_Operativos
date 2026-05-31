@@ -1,7 +1,6 @@
 #include "kernel_memory.h"
 
 
-
 int main(int argc, char* argv[]) {
     // 1. Validaciones iniciales
     if (argc < 2) {
@@ -23,10 +22,4 @@ int main(int argc, char* argv[]) {
     terminar_memory();
     return EXIT_SUCCESS;
 }
-
-
-
-
-
-
 

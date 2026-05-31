@@ -2,11 +2,9 @@
 #define KERNEL_MEMORY_H
 
 
-#include "memory_utils.h"
 #include "memory_inicializador.h"
-
-
-
+#include "memory_handlers.h"
+#include "memory_utils.h"
 
 
 extern t_log* logger;
@@ -17,8 +15,7 @@ extern t_list* procesos;
 
 extern pthread_mutex_t mutex_procesos;
 extern pthread_mutex_t mutex_sticks;
-extern pthread_mutex_t mutex_huecos;   /* NUEVO (check 3): protege huecos_libres */
-
+extern pthread_mutex_t mutex_huecos; 
 
 
 /* Funciones */

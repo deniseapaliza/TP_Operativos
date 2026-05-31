@@ -44,13 +44,16 @@ void manejar_operacion(int socket, op_code op) {
             op_compactar(socket);
             break;
         case SUSPENDER_PROCESO:
-            op_suspender_proceso(socket);
+            //op_suspender_proceso(socket);
             break;
         case DES_SUSPENDER_PROCESO:
-            op_des_suspender_proceso(socket);
+            //op_des_suspender_proceso(socket);
             break;
         case FINALIZAR_PROCESO_MEMORIA:
             op_finalizar_proceso(socket);
+            break;
+        case PEDIR_TABLA_SEGMENTOS:
+            op_enviar_tabla_segmentos(socket);
             break;
         default:
             log_warning(logger, "Operacion desconocida: %d", op);
@@ -331,7 +334,7 @@ void op_enviar_sticks(int socket) {
 
     log_info(logger, "Lista de memory sticks enviada");
 }
-
+/*
 void op_suspender_proceso(int socket) {
     t_list* args = recibir_paquete(socket);
     int pid = *(int*) list_get(args, 0);
@@ -366,7 +369,7 @@ void op_suspender_proceso(int socket) {
 
         log_info(logger, "Procesando segmento %d del PID %d para enviar a SWAP", seg->id_segmento, pid);
     
-        void* contenido = leer_de_memory_stick(seg->base, seg->limite);
+        void* contenido = leer_de_stick(seg->base, seg->limite);
         if (contenido != NULL) {
             enviar_segmento_a_swap(pid, seg->id_segmento, contenido, seg->limite);
             free(contenido); // Ya viajó por la red, limpiamos la RAM de KM
@@ -461,7 +464,7 @@ void op_des_suspender_proceso(int socket_scheduler) {
         int base_fisica = seg_real->base;
         pthread_mutex_unlock(&mutex_procesos);
 
-        escribir_en_memory_stick(base_fisica, seg->contenido, seg->tamanio);
+        escribir_en_stick(base_fisica, seg->contenido, seg->tamanio);
         free(seg->contenido);
     }
 
@@ -471,25 +474,19 @@ void op_des_suspender_proceso(int socket_scheduler) {
     int aceptado = 1;
     send(socket_scheduler, &aceptado, sizeof(int), 0);
 }
+*/
 
 void op_finalizar_proceso(int socket) {
     t_list* args = recibir_paquete(socket);
     int pid = *(int*) list_get(args, 0);
     list_destroy_and_destroy_elements(args, free);
 
-    pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria* p = buscar_proceso(pid);
-    pthread_mutex_unlock(&mutex_procesos);
+    finalizar_proceso(pid);
 
-    if (p != NULL) {
-        log_info(logger, "Eliminando estructuras en memoria del PID %d (EXIT)", pid);
-        
-        while (!list_is_empty(p->tabla_segmentos)) {
-            t_segmento* seg = list_get(p->tabla_segmentos, 0);
-            eliminar_segmento(pid, seg->id_segmento);
-        }
-    }
+    int ok = 1;
+    send(socket, &ok, sizeof(int), 0);
 }
+
 // ==========================================
 //  FUNCIONES DE PARA MEMORIA
 // ==========================================
@@ -545,7 +542,7 @@ void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limit
     
     log_info(logger, "Segmento %d del PID %d respaldado en SWAP", id_segmento, pid);
 
-    send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0);
+    //send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0); que codigo???
 }
 
 void op_compactar(int socket) {
@@ -575,7 +572,7 @@ void op_compactar(int socket) {
     // Leer datos ANTES de actualizar tablas
     for (int i = 0; i < list_size(movs); i++) {
         t_mov* m = list_get(movs, i);
-        m->data = leer_fisico(m->old_base, m->size);
+        m->data = leer_fisico((uint32_t)m->old_base, m->size);
     }
 
     pthread_mutex_unlock(&mutex_huecos);
@@ -588,7 +585,7 @@ void op_compactar(int socket) {
     for (int i = 0; i < list_size(movs); i++) {
         t_mov* m = list_get(movs, i);
         if (m->data) {
-            escribir_fisico(m->new_base, m->data, m->size);
+            escribir_fisico((uint32_t)m->new_base, m->data, m->size);
             free(m->data);
         }
         free(m);
@@ -602,13 +599,38 @@ void op_compactar(int socket) {
     send(socket, &ok, sizeof(int), 0);
 }
 
-void op_finalizar_proceso(int socket) {
+
+void op_enviar_tabla_segmentos(int socket) {
     t_list* args = recibir_paquete(socket);
     int pid = *(int*) list_get(args, 0);
     list_destroy_and_destroy_elements(args, free);
 
-    finalizar_proceso(pid);
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* p = buscar_proceso(pid);
 
-    int ok = 1;
-    send(socket, &ok, sizeof(int), 0);
+    if (p == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "op_enviar_tabla_segmentos: PID %d no encontrado", pid);
+        // mandar cantidad 0 para que la CPU sepa que falló
+        op_code cod = RESPUESTA_TABLA_SEGS;
+        send(socket, &cod, sizeof(op_code), 0);
+        int cero = 0;
+        send(socket, &cero, sizeof(int), 0);
+        return;
+    }
+
+    int cantidad = list_size(p->tabla_segmentos);
+    op_code cod = RESPUESTA_TABLA_SEGS;
+    send(socket, &cod,      sizeof(op_code), 0);
+    send(socket, &cantidad, sizeof(int),     0);
+
+   for (int i = 0; i < cantidad; i++) {
+        t_segmento* seg = list_get(p->tabla_segmentos, i);
+        send(socket, seg, sizeof(t_segmento), 0);
+    }
+
+
+    pthread_mutex_unlock(&mutex_procesos);
+    log_info(logger, "## PID: %d - Tabla de segmentos enviada (%d segs)", pid, cantidad);
 }
+

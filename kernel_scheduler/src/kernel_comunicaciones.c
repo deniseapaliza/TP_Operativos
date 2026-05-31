@@ -51,6 +51,15 @@ void* hilo_escuchar_memoria(void* arg) {
 }
 
 
+/*TODO
+void ver_de_des_suspender_procesos() {
+    //le pregintamos al memory, hay qe desuspender?
+    //si dice si, mandamos al swap
+
+}
+*/
+
+
 void* escuchar_kernel_memory(void* arg) {
    while (1) {
        op_code op = recibir_operacion(fd_kernel_memory);

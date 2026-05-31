@@ -25,7 +25,7 @@
 
 
 extern t_log* logger;
-
+extern t_list* lista_de_sticks_conectados;
 
 typedef enum {
     INS_NOOP,

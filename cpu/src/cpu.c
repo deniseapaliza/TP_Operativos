@@ -1,12 +1,12 @@
 #include "cpu.h"
 
-extern t_log* logger; // <--- Esto le dice: "Buscá el logger que está en cpu.c"
-extern int fd_scheduler;    // Hacé lo mismo con los fds si no los tenés
+extern t_log* logger;
+extern int fd_scheduler;
 extern int fd_kernel_memory;
 extern int fd_memory_stick;
 
 int main(int argc, char* argv[]) {
-    // Validación de argumentos
+
     if (argc < 3 ) {
         printf("Uso: %s [CONFIG] [ID_CPU]\n", argv[0]);
         return EXIT_FAILURE;
@@ -34,9 +34,12 @@ int main(int argc, char* argv[]) {
 
 
 	//CONEXIONES
+    lista_de_sticks_conectados = list_create(); //TODO
+
     conectar_a_kernel_memory(id_cpu, config); //aca adetro vemos d e reicbir lista de sticks
 	
     //conectar_a_memory_stick(id_cpu, config); //aca nos conectamos con cada stick
+    
     conectar_a_scheduler(id_cpu, config);
 	
     log_info(logger, "CPU %d lista para recibir procesos", id_cpu);
@@ -49,5 +52,7 @@ int main(int argc, char* argv[]) {
     return EXIT_SUCCESS;
 
 }
+
+
 
 

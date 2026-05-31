@@ -41,7 +41,7 @@ typedef struct {
     int pid;
     uint32_t PC;
     t_registros registros;
-    //t_list* tabla_segmentos;//mapa de segmentos
+    //t_list* tabla_segmentos;//mapa de segmentos TODO
 } t_contexto;
 
 

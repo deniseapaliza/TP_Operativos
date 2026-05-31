@@ -7,48 +7,86 @@ extern int fd_memory_stick;
 
 
 
-void recibir_sticks(int socket) {
+void pedir_sticks_a_memoria(){
 
-    // RECIBIMOS EL CODIGO DE OPERACION
-    int cod_op = recibir_operacion(socket);
+    op_code op = PEDIR_STICKS;
+    send(fd_kernel_memory, &op, sizeof(op_code), 0);
 
+    int cod_op = recibir_operacion(fd_kernel_memory);
     if(cod_op != RESPUESTA_STICKS) {
         log_error(logger, "Esperaba RESPUESTA_STICKS y recibi %d", cod_op);
         return;
     }
 
-
-    // RECIBIMOS EL PAQUETE
-    t_list* lista = recibir_paquete(socket);
-
-    if(lista == NULL || list_size(lista) == 0) {
-        log_error(logger, "Error al recibir sticks");
+    t_list* lista_de_sticks = recibir_paquete(fd_kernel_memory);
+    if(lista_de_sticks == NULL || list_size(lista_de_sticks) == 0) {
+        log_error(logger, "Error al recibir los sticks.");
         return;
     }
 
-
-    // PRIMER ELEMENTO = CANTIDAD
-    int cant = *(int*) list_get(lista, 0);
-
+    int cant = *(int*) list_get(lista_de_sticks, 0);
     log_info(logger, "Recibi %d memory sticks", cant);
 
-
-    // RECORREMOS LOS STICKS
     int indice = 1;
-
     for(int i = 0; i < cant; i++) {
-
-        char* ip = list_get(lista, indice++);
-        char* puerto = list_get(lista, indice++);
-
-        log_info(logger, "Memory Stick %d -> %s:%s", i, ip, puerto);
-
-        //despues podriamos guardarlos en una lista (segun claudio, no se)
+        char* ip = list_get(lista_de_sticks, indice++);
+        char* puerto = list_get(lista_de_sticks, indice++);
+        
+        conectar_y_guardar_stick(ip, puerto);
     }
-
-    list_destroy_and_destroy_elements(lista, free);
+    list_destroy_and_destroy_elements(lista_de_sticks, free);
 }
 
+
+void conectar_y_guardar_stick(char* ip, char* puerto) {
+
+    int nuevo_socket = crear_conexion(ip, puerto);
+    
+
+    if(nuevo_socket == -1) {
+        log_error(logger, "Falló la conexión al stick %s:%s", ip, puerto);
+        return;
+    }
+    
+
+    t_modulo mi_identidad = MOD_CPU;
+    send(nuevo_socket, &mi_identidad, sizeof(t_modulo), 0);
+
+
+    int* socket_para_guardar = malloc(sizeof(int));
+    *socket_para_guardar = nuevo_socket;
+    
+
+    list_add(sockets_sticks_conectados, socket_para_guardar);
+    
+    log_info(logger, "Conectado exitosamente al Memory Stick!");
+}
+
+
+
+void conectar_a_kernel_memory(int id_cpu, t_config* config) {
+	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
+	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
+
+	fd_kernel_memory = crear_conexion(ip, puerto);
+	if(fd_kernel_memory == -1){
+		log_error(logger, "Error al conectar con Kernel Memory");
+		exit(EXIT_FAILURE);
+	}
+	//LE DECIMOS QUE SOMOS EL CIENTE CPU AL SERVIDOR
+	t_modulo mi_identidad = MOD_CPU;
+
+	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0);//Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
+    send(fd_kernel_memory, &id_cpu, sizeof(int), 0);
+	log_info(logger, "CPU %d conectada al Kernel Memory", id_cpu);
+
+	//t_paquete* paquete = crear_paquete(PEDIR_STICKS);
+	//enviar_paquete(paquete, fd_kernel_memory);
+	//eliminar_paquete(paquete);
+
+    pedir_sticks_a_memoria();
+
+}
 
 
 void conectar_a_scheduler(int id_cpu, t_config* config){
@@ -80,35 +118,6 @@ void conectar_a_scheduler(int id_cpu, t_config* config){
 	
 }
 
-void conectar_a_kernel_memory(int id_cpu, t_config* config){
-
-	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
-	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
-
-	fd_kernel_memory = crear_conexion(ip, puerto);
-	if(fd_kernel_memory == -1){
-		log_error(logger, "Error al conectar con Kernel Memory");
-		exit(EXIT_FAILURE);
-	}
-	//LE DECIMOS QUE SOMOS EL CIENTE CPU AL SERVIDOR
-	t_modulo mi_identidad = MOD_CPU;
-
-	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0);//Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
-    send(fd_kernel_memory, &id_cpu, sizeof(int), 0);
-	log_info(logger, "CPU %d conectada al Kernel Memory", id_cpu);
-
-    // NUEVO:
-	// LA CPU PIDE EXPLICITAMENTE LOS MEMORY STICKS
-	// =========================================================
-
-	//t_paquete* paquete = crear_paquete(PEDIR_STICKS); // NUEVO
-	//enviar_paquete(paquete, fd_kernel_memory);        // NUEVO
-	//eliminar_paquete(paquete);                        // NUEVO
-    op_code op = PEDIR_STICKS;
-    send(fd_kernel_memory, &op, sizeof(op_code), 0);
-
-	recibir_sticks(fd_kernel_memory);                 // NUEVO
-}
 
 void conectar_a_memory_stick(int id_cpu, t_config* config){
 	char *ip = config_get_string_value(config, "IP_MEMORY_STICK");
@@ -211,6 +220,7 @@ void enviar_contexto_a_memoria(t_contexto* ctx) {
 
 
 
+
 //Algo asi, VERIFICAR
 t_contexto pedir_contexto_a_memoria(int pid) {
     t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
@@ -236,6 +246,7 @@ t_contexto pedir_contexto_a_memoria(int pid) {
 
 
 char* pedir_instruccion_a_memoria(int pid, int pc) {
+    
     t_paquete* paquete = crear_paquete(FETCH_INSTRUCCION);
     agregar_a_paquete(paquete, &pid, sizeof(int));
     agregar_a_paquete(paquete, &pc, sizeof(int));
@@ -262,9 +273,10 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
     char* instruccion = strdup((char*)list_get(args, 0));
     list_destroy_and_destroy_elements(args, free);
 
-    log_info(logger, "log de prueba. si llega aca, entra a pedir instruccion");
+
 
     return instruccion;
 }
+
 
 

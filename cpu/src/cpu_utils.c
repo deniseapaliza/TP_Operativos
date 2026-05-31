@@ -2,6 +2,7 @@
 
 
 t_log* logger;
+t_list* lista_de_sticks_conectados;
 
 //------------------ BUSQUEDA DE REGISTROS ----------------------------
 

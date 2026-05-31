@@ -98,7 +98,7 @@ void manejar_memory_stick(int socket){
     /* NUEVO (check 3): notificar al Kernel Scheduler que hay más memoria disponible */
     if (fd_kernel_scheduler != -1) {
         op_code codigo = NOTIF_MAS_MEMORIA;
-        send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0); //TODO; NOTIFICAR AL SCHEDULER QUE HAY MAS MEMORIA
+        send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0); 
     }
 }
 

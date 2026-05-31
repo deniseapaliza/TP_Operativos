@@ -55,6 +55,15 @@ uint8_t* buscar_registro_8(t_contexto* ctx, char* nombre);
 uint32_t* buscar_registro_32(t_contexto* ctx, char* nombre);
 
 
+typedef struct {
+    int socket;
+    int base_fisica;
+    int tamanio;
+} t_conexion_stick;
+
+
+
+
 #endif
 
 

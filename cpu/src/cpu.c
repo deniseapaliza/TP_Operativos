@@ -33,9 +33,11 @@ int main(int argc, char* argv[]) {
     }
 
 
-	//CONEXIONES
-    lista_de_sticks_conectados = list_create(); //TODO
+	
+    lista_de_sticks_conectados = list_create();
 
+
+    //CONEXIONES
     conectar_a_kernel_memory(id_cpu, config); //aca adetro vemos d e reicbir lista de sticks
 	
     //conectar_a_memory_stick(id_cpu, config); //aca nos conectamos con cada stick

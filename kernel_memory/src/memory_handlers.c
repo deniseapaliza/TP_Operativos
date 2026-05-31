@@ -102,6 +102,31 @@ void manejar_memory_stick(int socket){
     }
 }
 
+
+void mandar_sticks_a_cpu() {
+
+    t_paquete* paquete = crear_paquete(RESPUESTA_STICKS);
+
+    int cantidad = list_size(lista_sticks_disponibles);
+    agregar_a_paquete(paquete, &cantidad, sizeof(int));
+
+    for (int i = 0; i < cantidad; i++) {
+        t_info_stick* stick = list_get(lista_sticks_disponibles, i);
+        
+        agregar_a_paquete(paquete, stick->ip, strlen(stick->ip) + 1);
+        agregar_a_paquete(paquete, stick->puerto, strlen(stick->puerto) + 1);
+        agregar_a_paquete(paquete, &(stick->tamanio), sizeof(int));
+    }
+    enviar_paquete(paquete, socket_cpu);
+    eliminar_paquete(paquete);
+}
+
+
+
+
+
+
+
 void loop_peticiones(int socket) {
     while (1) {
         op_code op = recibir_operacion(socket);

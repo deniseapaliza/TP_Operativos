@@ -31,8 +31,7 @@
 extern t_log* logger;
 extern t_config* config;           
 extern int fd_kernel_memory; 
-extern int fd_cpu; 
-
+extern int fd_cpu;
 
 extern t_list* lista_procesos_global;
 extern pthread_mutex_t mutex_lista_global;

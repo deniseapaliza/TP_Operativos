@@ -3,6 +3,9 @@
 t_log* logger;
 t_config* config;
 
+int fd_kernel_memory;
+int fd_cpu;
+
 char** algoritmos_por_cola;
 
 t_list* cola_new;

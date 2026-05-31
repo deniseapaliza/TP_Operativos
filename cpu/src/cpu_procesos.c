@@ -1,6 +1,6 @@
 #include "cpu_procesos.h"
 
-void procesar(t_log* logger) {
+void procesar() {
 
 	while(1) {
         // esperamos el id del proceso

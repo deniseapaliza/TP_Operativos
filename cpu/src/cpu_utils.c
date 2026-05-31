@@ -3,6 +3,18 @@
 
 t_log* logger;
 t_list* lista_de_sticks_conectados;
+t_list* lista_de_sticks_conectados;
+t_log* logger;
+
+
+int fd_scheduler;
+int fd_kernel_memory;
+int fd_memory_stick;
+
+int id_cpu;
+
+t_config* config;
+
 
 //------------------ BUSQUEDA DE REGISTROS ----------------------------
 

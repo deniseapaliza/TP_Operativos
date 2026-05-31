@@ -1,6 +1,8 @@
 #include "memory_stick_conexiones.h"
 
-void conectar_a_kernel_memory(t_config* config, int tamanio_memoria){
+
+
+void conectar_a_kernel_memory(){
 
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
@@ -33,6 +35,8 @@ void conectar_a_kernel_memory(t_config* config, int tamanio_memoria){
     //log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_memoria, ip_escucha, puerto_escucha);
     log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_memoria);
 }
+
+
 
 void iniciar_servidor_memory_stick(){
 	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
@@ -102,8 +106,6 @@ void* atender_cliente(void* arg) {
     close(socket);
     return NULL;
 }
-
-
 
 
 

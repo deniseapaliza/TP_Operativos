@@ -1,14 +1,6 @@
 #include "memory_stick.h"
 
 
-t_log* logger;
-t_config* config;
-
-void* memoria;
-int tamanio_memoria;
-int memory_delay;
-
-pthread_mutex_t mutex_memoria;
 
 int main(int argc, char* argv[]) {
     // Validación TP
@@ -17,11 +9,7 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
     
-    //config = config_create("/home/utnso/Desktop/tp-2026-1c-Fuga-de-Memoria/memory_stick/src/memory_stick.config"); //Creacion del config
-    char* path_config = argv[1];
-    //int tamanio_memoria = atoi(argv[2]);
-
-    config = config_create(path_config);
+    config = config_create(argv[1]);
     if(config == NULL){
         printf("Error: no se pudo cargar el config\n");
         return EXIT_FAILURE;
@@ -48,7 +36,7 @@ int main(int argc, char* argv[]) {
     log_info(logger, "Memoria reservada: %d bytes", tamanio_memoria);
 
 	//CLIENTE -> MEMORY
-	conectar_a_kernel_memory(config, tamanio_memoria);
+	conectar_a_kernel_memory();
 	
 	//INICIO EL MEMORY STICK COMO SERVIDOR
     iniciar_servidor_memory_stick(); 

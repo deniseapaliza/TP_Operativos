@@ -228,7 +228,7 @@ void op_enviar_sticks(int socket) {
 
     // ==========================================
     // ENVIAMOS CANTIDAD
-    // ==========================================
+    // ========================================== 
     int cant = list_size(lista_sticks_disponibles);
 
     agregar_a_paquete(paquete, &cant, sizeof(int));
@@ -253,6 +253,7 @@ void op_enviar_sticks(int socket) {
 
     log_info(logger, "Lista de memory sticks enviada");
 }
+
 
 // ==========================================
     //  FUNCIONES DE PARA MEMORIA

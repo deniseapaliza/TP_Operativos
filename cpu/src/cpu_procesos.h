@@ -8,11 +8,8 @@
 #include "cpu_conexiones.h"
 
 
-extern int fd_scheduler;
-extern int fd_kernel_memory;
-extern t_log* logger;
 
-void procesar(t_log* logger);
+void procesar();
 
 #endif
 

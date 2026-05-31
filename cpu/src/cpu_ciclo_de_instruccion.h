@@ -6,9 +6,6 @@
 #include "cpu_conexiones.h"
 #include "cpu_utils.h"
 
-extern int fd_scheduler;     
-extern int fd_kernel_memory; 
-extern t_log* logger;
 
 /*typedef enum {
     INS_NOOP,

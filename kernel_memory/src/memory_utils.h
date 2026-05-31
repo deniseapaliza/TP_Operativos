@@ -20,10 +20,13 @@
 #include "utils/protocolos/protocolo.h"
 
 
-#include "kernel_memory.h"
-#include "memory_handlers.h"
-#include "memory_procesos.h"
-#include "memory_operaciones.h"
+
+
+typedef struct {
+    char* ip;
+    char* puerto;
+    int tamanio; //quizas haya que ponerlo
+} t_info_stick;
 
 
 
@@ -38,9 +41,11 @@ extern pthread_mutex_t mutex_huecos;
 
 extern  void* espacio_usuario;
 
+
+
 extern int fd_kernel_scheduler;
-
-
+extern int fd_memory_stick;
+extern int fd_cpu;
 
 
 #endif 

@@ -3,8 +3,8 @@
 
 #include "memory_utils.h"
 
-
-
+#include "memory_procesos.h" 
+#include "memory_operaciones.h"
 
  
 /* Devuelve el módulo que se conectó, o -1 si falló la recepción */

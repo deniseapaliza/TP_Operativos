@@ -26,6 +26,16 @@
 
 extern t_log* logger;
 extern t_list* lista_de_sticks_conectados;
+extern t_log* logger;
+
+
+extern int fd_scheduler;
+extern int fd_kernel_memory;
+extern int fd_memory_stick;
+
+
+extern int id_cpu;
+extern t_config* config;
 
 typedef enum {
     INS_NOOP,

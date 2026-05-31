@@ -1,9 +1,6 @@
 #include "cpu.h"
 
-extern t_log* logger;
-extern int fd_scheduler;
-extern int fd_kernel_memory;
-extern int fd_memory_stick;
+
 
 int main(int argc, char* argv[]) {
 
@@ -12,9 +9,9 @@ int main(int argc, char* argv[]) {
         return EXIT_FAILURE;
     }
  
-    int id_cpu = atoi(argv[2]);
+    id_cpu = atoi(argv[2]);
 
-    t_config* config = config_create(argv[1]);
+    config = config_create(argv[1]);
 	if(config == NULL){
     	printf("Error al cargar config\n");
     	return EXIT_FAILURE;
@@ -38,15 +35,13 @@ int main(int argc, char* argv[]) {
 
 
     //CONEXIONES
-    conectar_a_kernel_memory(id_cpu, config); //aca adetro vemos d e reicbir lista de sticks
-	
-    //conectar_a_memory_stick(id_cpu, config); //aca nos conectamos con cada stick
+    conectar_a_kernel_memory(); //aca adetro vemos d e reicbir lista de sticks
     
-    conectar_a_scheduler(id_cpu, config);
+    conectar_a_scheduler();
 	
     log_info(logger, "CPU %d lista para recibir procesos", id_cpu);
 
-    procesar(logger);
+    procesar();
     
     config_destroy(config);
     log_destroy(logger);

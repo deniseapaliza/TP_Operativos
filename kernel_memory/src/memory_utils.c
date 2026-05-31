@@ -14,6 +14,8 @@ pthread_mutex_t mutex_huecos;
 void* espacio_usuario;
 
 int fd_kernel_scheduler;
+int fd_memory_stick;
+int fd_cpu;
 
 
 

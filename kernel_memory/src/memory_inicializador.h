@@ -2,6 +2,9 @@
 #define MEMORY_INICIALIZADOR_H_
 
 #include "memory_utils.h"
+#include "memory_handlers.h" 
+#include "memory_procesos.h"
+
 
 void iniciar_logger_memory();
 void iniciar_configuracion_memory(char* path);

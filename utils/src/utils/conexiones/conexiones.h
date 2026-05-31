@@ -21,10 +21,6 @@
 #include "utils/protocolos/protocolo.h"
 
 
-extern int fd_scheduler;
-extern int fd_kernel_memory;
-extern int fd_memory_stick;
-extern int fd_cpu;
 
 typedef enum 
 {

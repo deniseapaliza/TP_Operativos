@@ -1,17 +1,12 @@
 #include "cpu_conexiones.h"
 
-extern t_log* logger; 
-extern int fd_scheduler;   
-extern int fd_kernel_memory;
-extern int fd_memory_stick;
-
-
 
 void pedir_sticks_a_memoria(){
     op_code op = PEDIR_STICKS;
     send(fd_kernel_memory, &op, sizeof(op_code), 0);
     int cod_op = recibir_operacion(fd_kernel_memory);
-    if(cod_op != RESPUESTA_STICKS) {
+    
+    if(cod_op != RESPUESTA_STICKS) { 
         log_error(logger, "Esperaba RESPUESTA_STICKS y recibi %d", cod_op);
         return;
     }
@@ -26,26 +21,30 @@ void pedir_sticks_a_memoria(){
 
     log_info(logger, "Recibi %d memory sticks", cant);
 
-    int indice = 1;
+    int indice = 1; 
     int base_acumulada = 0;
+    int base_fisica_de_este_stick;
 
     for(int i = 0; i < cant; i++) {
-
-        char* ip = list_get(lista_de_sticks, indice++);
-        char* puerto = list_get(lista_de_sticks, indice++);
+                                                                        
+        char* ip = list_get(lista_de_sticks, indice++);     
+        char* puerto = list_get(lista_de_sticks, indice++);   
         int tamanio = *(int*) list_get(lista_de_sticks, indice++);
 
-        int base_fisica_de_este_stick = base_acumulada;
+        base_fisica_de_este_stick = base_acumulada; 
         base_acumulada = base_acumulada + tamanio; 
 
         conectar_y_guardar_stick(ip, puerto, tamanio, base_fisica_de_este_stick);
     }
+
     list_destroy_and_destroy_elements(lista_de_sticks, free);
 }
 
 
+
+
 void conectar_y_guardar_stick(char* ip, char* puerto, int tamanio, int base_fisica) {
-    int nuevo_socket = crear_conexion(ip, puerto);
+    int nuevo_socket = crear_conexion(ip, puerto); 
     
     if(nuevo_socket == -1) {
         log_error(logger, "Falló la conexión al stick %s:%s", ip, puerto);
@@ -54,10 +53,13 @@ void conectar_y_guardar_stick(char* ip, char* puerto, int tamanio, int base_fisi
     
     t_modulo mi_identidad = MOD_CPU;
     send(nuevo_socket, &mi_identidad, sizeof(t_modulo), 0);
+    send(nuevo_socket, &id_cpu, sizeof(int), 0);
+
     t_conexion_stick* info = malloc(sizeof(t_conexion_stick));
     info->socket = nuevo_socket;
     info->tamanio = tamanio;
     info->base_fisica = base_fisica;
+
     list_add(lista_de_sticks_conectados, info);
     
     log_info(logger, "Conectado al memory stick!!!!!! Base: %d, Tamaño: %d", base_fisica, tamanio);
@@ -65,7 +67,7 @@ void conectar_y_guardar_stick(char* ip, char* puerto, int tamanio, int base_fisi
 
 
 
-void conectar_a_kernel_memory(int id_cpu, t_config* config) {
+void conectar_a_kernel_memory() {
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
 
@@ -90,7 +92,7 @@ void conectar_a_kernel_memory(int id_cpu, t_config* config) {
 
 
 
-void conectar_a_scheduler(int id_cpu, t_config* config){
+void conectar_a_scheduler(){
 
 	char* ip = config_get_string_value(config, "IP_SCHEDULER");
 	char* puerto = config_get_string_value(config, "PUERTO_SCHEDULER");
@@ -119,7 +121,7 @@ void conectar_a_scheduler(int id_cpu, t_config* config){
 	
 }
 
-
+/*
 void conectar_a_memory_stick(int id_cpu, t_config* config){
 	char *ip = config_get_string_value(config, "IP_MEMORY_STICK");
 	char *puerto = config_get_string_value(config, "PUERTO_MEMORY_STICK");
@@ -138,15 +140,15 @@ void conectar_a_memory_stick(int id_cpu, t_config* config){
     log_info(logger, "CPU %d conectada a Memory Stick", id_cpu);
 
 	//SE QUEDA ESPERANDO ORDENES
-	/*
+	
     while(1) {
         int cod_op = recibir_operacion(fd_memory_stick);
         if(cod_op == -1) break; // Se desconectó
-    }*/
+    }
 	
 	//close(fd_memory_stick);
-}
 
+*/
 
 
 /*

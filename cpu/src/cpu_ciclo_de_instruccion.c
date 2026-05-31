@@ -1,5 +1,7 @@
 #include "cpu_ciclo_de_instruccion.h"
 
+
+
 void ejecutar_ciclo_instruccion(t_contexto* ctx) {
         bool proceso_terminado = false;
 
@@ -100,6 +102,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
         }
     }   
 }
+
 
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     tipo_de_codigo_ins codigo = obtener_codigo(tokens[0]);

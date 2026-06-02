@@ -58,6 +58,7 @@ typedef enum
 
     SUSPENDER_PROCESO,
     DES_SUSPENDER_PROCESO,
+    NOTIF_CORRUPCION_MEMORIA,
 
     // ── Kernel Memory: instrucciones y contexto ───────────────
     INIT_PROC,

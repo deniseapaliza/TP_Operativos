@@ -60,6 +60,7 @@ void planificador_desalojar_proceso(t_contexto* ctx, int socket_cpu);
 //PLANIFICADORES
 void* hilo_planificador_corto_plazo(void* arg);
 void* hilo_planificador_largo_plazo(void* arg);
+void planificador_desalojar_por_compactacion(t_contexto* ctx, int socket_cpu);
 
 // CPU
 void enviar_interrupcion_cpu(int socket_cpu, int motivo_interrupcion);
@@ -80,5 +81,7 @@ void destruir_contexto(t_contexto* ctx);
 //COMPARACION
 bool comparar_prioridad(void* pcb1, void* pcb2);
 bool comparar_susp_ready(void* a, void* b);
+
+void ejecutar_bsod();
 
 #endif

@@ -26,19 +26,16 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
         }
 
         case DESALOJO_PROCESO: {
-            // primeor desepmaquetamos
             t_list *datos = recibir_paquete(socket);
             t_contexto *ctx = (t_contexto *)list_get(datos, 0);
             t_motivo_desalojo motivo = *(t_motivo_desalojo *)list_get(datos, 1);
 
             log_info(logger, "El motivo de desalojo recibido de la CPU es: %d ", motivo);
 
-            // recibimos el contexto de la cpu
-            
-            //t_pcb *pcb = buscar_pcb_por_pid(ctx->pid);
-            //actualizar_contexto_en_pcb(pcb, ctx);
+            //recibimos el contexto de la cpu
+            /*t_pcb *pcb = buscar_pcb_por_pid(ctx->pid);
+            actualizar_contexto_en_pcb(pcb, ctx);*/
 
-            // tommamos acciones en el planificador dependiendo el motivo del desalojo.
             switch (motivo){
             case MOTIVO_EXIT_SUCCESS:
 
@@ -55,7 +52,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
                 break;
 
             case MOTIVO_DESALOJO_COMPACTACION:
-                //  planificador_desalojar_por_compactacion(ctx, socket); //REVISAR ESA FUNCION
+                planificador_desalojar_por_compactacion(ctx, socket);
                 break;
 
             default:

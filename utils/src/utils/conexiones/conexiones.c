@@ -3,8 +3,6 @@
 extern t_log* logger; // arreglo del problema logger, figuraba indefinido  
 
 
-
-
 int recibir_entero(int socket) {
     int valor;
     if (recv(socket, &valor, sizeof(int), MSG_WAITALL) <= 0) {
@@ -57,8 +55,6 @@ void destruir_contexto(t_contexto* ctx) {
         free(ctx);
     }
 }
-
-
 
 int recibir_operacion(int socket_cliente)
 {

@@ -33,20 +33,46 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
  
     } else if (resultado == -2) {
         log_info(logger, "## Inicio de compactación");
- 
-        desalojar_todas_las_cpus();
- 
-        // avisarle al KM que puede compactar
+
+        // FRENAR EL MUNDO: Bloqueamos la barrera para que el corto plazo no envíe más procesos
+        pthread_mutex_lock(&mutex_compactacion);
+
+        //Desalojar cpus
+        pthread_mutex_lock(&mutex_cpus);
+        for (int i = 0; i < list_size(cpus); i++) {
+            t_cpu* cpu = list_get(cpus, i);
+            if (!cpu->libre && cpu->socket != socket_cpu) {
+                enviar_interrupcion_cpu(cpu->socket, MOTIVO_DESALOJO_COMPACTACION);
+            }
+        }
+        pthread_mutex_unlock(&mutex_cpus);
+
+        //Esperar que las cpus se liberen
+        while (1) {
+            bool todas_libres = true;
+            pthread_mutex_lock(&mutex_cpus);
+            for (int i = 0; i < list_size(cpus); i++) {
+                t_cpu* c = list_get(cpus, i);
+                if (c->socket != socket_cpu && !c->libre) {
+                    todas_libres = false;
+                }
+            }
+            pthread_mutex_unlock(&mutex_cpus);
+            
+            if (todas_libres) break;
+            usleep(2000);
+        }
+
+        //Mandar a compactar
         op_code cod = COMPACTAR_MEMORIA;
         send(fd_kernel_memory, &cod, sizeof(op_code), 0);
- 
-        // esperar confirmación de que terminó la compactación
+
         int confirmacion;
         recv(fd_kernel_memory, &confirmacion, sizeof(int), MSG_WAITALL);
- 
         log_info(logger, "## Fin de compactación");
- 
-        // reintentar la asignación
+
+        //Reanudar el Mundo y reintentamos la asignacion
+        pthread_mutex_unlock(&mutex_compactacion);
         handle_mem_alloc(pcb, id_seg, tamanio, socket_cpu);
  
     } else {

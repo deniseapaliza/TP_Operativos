@@ -42,6 +42,10 @@ void* hilo_escuchar_memoria(void* arg) {
                 log_info(logger, "Compactación lista. Verificando procesos suspendidos.");
                 ver_de_des_suspender_procesos();
                 break;
+            case NOTIF_CORRUPCION_MEMORIA:
+                log_error(logger, "BSOD: Kernel Memory detectó corrupción (Memory Stick desconectado).");
+                ejecutar_bsod();
+                break;
                 
             case -1:
                 log_error(logger, "Se desconectó el Kernel Memory");

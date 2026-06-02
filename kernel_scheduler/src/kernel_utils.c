@@ -22,13 +22,12 @@ pthread_mutex_t mutex_cola_exec;
 pthread_mutex_t mutex_cola_block;
 pthread_mutex_t mutex_cola_susp_ready;
 pthread_mutex_t mutex_lista_io;
+pthread_mutex_t mutex_compactacion;
 
 sem_t sem_procesos_new;
 sem_t sem_procesos_ready;
 sem_t sem_cpu_libre;
 
-
 t_list* lista_interfaces_io;
 t_list* lista_procesos_global;
 pthread_mutex_t mutex_lista_global;
-

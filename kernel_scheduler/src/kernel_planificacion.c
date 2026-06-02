@@ -6,10 +6,7 @@ uint32_t generador_pid = 0;
 
 extern sem_t sem_cpu_libre;
 
-
-
 void iniciar_planificador() {
-    
     cola_new = list_create();
     cola_exit = list_create();
     cola_block = list_create();
@@ -26,6 +23,7 @@ void iniciar_planificador() {
     pthread_mutex_init(&mutex_cola_exit, NULL);
     pthread_mutex_init(&mutex_cola_block, NULL);
     pthread_mutex_init(&mutex_cola_susp_ready, NULL);
+    pthread_mutex_init(&mutex_compactacion, NULL);
 
     crear_cola_ready();
 
@@ -251,6 +249,10 @@ void* hilo_planificador_corto_plazo(void* arg) {
         sem_wait(&sem_procesos_ready);
         sem_wait(&sem_cpu_libre);
 
+        // Si hay una compactación en curso, el mutex estará tomado y el planificador se frenará acá
+        pthread_mutex_lock(&mutex_compactacion);
+        pthread_mutex_unlock(&mutex_compactacion);
+
         pthread_mutex_lock(&mutex_cola_ready);
         t_pcb* pcb = pop_proceso_mas_prioritario();
         pthread_mutex_unlock(&mutex_cola_ready);
@@ -274,6 +276,39 @@ void* hilo_planificador_largo_plazo(void* arg) {
         pasar_a_ready(pcb);
     }
     return NULL;
+}
+
+void planificador_desalojar_por_compactacion(t_contexto* ctx, int socket_cpu) {
+    t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
+
+    if (pcb_desalojado != NULL) {
+        actualizar_contexto_en_pcb(pcb_desalojado, ctx);
+
+        log_info(logger, "## (%d) - Desalojado por compactación", pcb_desalojado->pid);
+        log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
+        
+        pcb_desalojado->estado = READY;
+
+        pthread_mutex_lock(&mutex_cola_ready);
+        char* alg = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
+        
+        if (strcmp(alg, "CMN") == 0) {
+            int prio = pcb_desalojado->prioridad_actual;
+            if (prio >= 0 && prio < cantidad_colas)
+                list_add_in_index(colas_ready[prio], 0, pcb_desalojado);
+        } else {
+            list_add_in_index(colas_ready[0], 0, pcb_desalojado);
+        }
+        pthread_mutex_unlock(&mutex_cola_ready);
+
+        loguear_cola_ready();
+        
+        sem_post(&sem_procesos_ready);
+        marcar_cpu_libre(socket_cpu);
+    } else {
+        log_error(logger, "Se intentó desalojar un PID %d que no existe.", ctx->pid);
+    }
+    destruir_contexto(ctx);
 }
 
 void pasar_a_exec(t_pcb* pcb){
@@ -517,4 +552,25 @@ bool comparar_susp_ready(void* a, void* b) {
 
     // Asumiendo que MENOR número = MAYOR prioridad
     return pcb1->prioridad_actual < pcb2->prioridad_actual;
+}
+
+void ejecutar_bsod() {
+    pthread_mutex_lock(&mutex_lista_global);
+    
+    log_error(logger, "Iniciando protocolo de Blue Screen of Death (BSOD)...");
+    
+    // Finalizar todos los procesos del sistema
+    for(int i = 0; i < list_size(lista_procesos_global); i++) {
+        t_pcb* pcb = list_get(lista_procesos_global, i);
+        
+        log_info(logger, "## (%d) finalizó su ejecución con motivo de CORRUP_MEM", pcb->pid);
+        pcb->estado = EXIT;
+    }
+    
+    pthread_mutex_unlock(&mutex_lista_global);
+    
+    // Cerramos el Scheduler de manera abrupta
+    log_error(logger, "Sistema detenido por completo debido a BSOD.");
+    terminar_kernel();
+    exit(EXIT_FAILURE); 
 }

@@ -32,19 +32,24 @@ void op_fetch(int socket);
 void op_enviar_contexto(int socket);
 void op_guardar_contexto(int socket);
 void op_espacio(int socket);
+
+//DE PROCESOS
+void op_suspender_proceso(int socket);
+void op_des_suspender_proceso(int socket_scheduler);
+void op_finalizar_proceso(int socket);
+
+//DE STICKS
 void op_leer_memoria(int socket);
 void op_escribir_memoria(int socket);
 void op_enviar_sticks(int socket);
-//void op_suspender_proceso(int socket);
-//void op_des_suspender_proceso(int socket_scheduler);
-void op_finalizar_proceso(int socket);
 
+//DE MEMORIA
 void op_mem_alloc(int socket);
 void op_mem_free(int socket);
-void op_compactar(int socket);
 
+//DE SWAP
 void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limite);;
-
+void op_compactar(int socket);
 void op_enviar_tabla_segmentos(int socket);
 
 #endif

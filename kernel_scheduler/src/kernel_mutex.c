@@ -198,13 +198,14 @@ void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu){
             pthread_mutex_lock(&mutex_cola_susp_ready);
             list_add(cola_susp_ready, pcb_desbloqueado);
             pthread_mutex_unlock(&mutex_cola_susp_ready);
+
+            ver_de_des_suspender_procesos();
         } else {
             log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_desbloqueado->pid);
             pasar_a_ready(pcb_desbloqueado); 
         }
         pthread_mutex_unlock(&mutex_lista_global);
-        
-        pasar_a_ready(pcb_desbloqueado); 
+         
     } else {
         mutex->duenio = NULL;
         pthread_mutex_unlock(&(mutex->mutex_interno));

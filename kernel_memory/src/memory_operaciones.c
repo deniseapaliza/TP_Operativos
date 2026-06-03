@@ -224,7 +224,8 @@ void op_suspender_proceso(int socket) {
         void* contenido = leer_fisico((uint32_t)seg->base, seg->limite);
         if (contenido != NULL) {
             enviar_segmento_a_swap(pid, seg->id_segmento, contenido, seg->limite);
-            free(contenido); // Ya viajó por la red, limpiamos la RAM de KM
+            //free(contenido); // Ya viajó por la red, limpiamos la RAM de KM
+            //no hace falta siempre se libera al final, entre o no al if
         }
         
         eliminar_segmento(pid, seg->id_segmento);

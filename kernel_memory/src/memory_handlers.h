@@ -8,7 +8,7 @@
 
  
 /* Devuelve el módulo que se conectó, o -1 si falló la recepción */
-int  recibir_handshake(int socket);
+int recibir_handshake(int socket);
  
 /* Ejecuta el handshake específico según el módulo */
 void manejar_handshake(int socket, int modulo);
@@ -22,6 +22,8 @@ void manejar_memory_stick(int socket);
 void* atender_cliente(void* arg);
 
 /* Loop principal de peticiones del cliente ya identificado */
-void loop_peticiones(int socket);
+void loop_peticiones(int socket, int modulo);
+
+void manejar_desconexion_stick(int socket);
 
 #endif

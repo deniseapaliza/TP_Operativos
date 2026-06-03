@@ -67,7 +67,7 @@ void terminar_memory() {
     log_destroy(logger);
     config_destroy(config);
     list_destroy(procesos);
-    list_destroy(lista_sticks_disponibles);
+    list_destroy_and_destroy_elements(lista_sticks_disponibles, free);
     list_destroy_and_destroy_elements(huecos_libres, free);
     //free(espacio_usuario);
 }

@@ -18,7 +18,8 @@
 typedef struct {
     char* ip;
     char* puerto;
-    int tamanio; //quizas haya que ponerlo
+    int tamanio; 
+    int socket; //para poder llevar un registro
 } t_info_stick;
 
 typedef struct {

@@ -72,6 +72,7 @@ void manejar_memory_stick(int socket){
     info->ip = ip;
     info->puerto = puerto;
     info->tamanio = tamanio;
+    info->socket  = socket; 
 
     /* NUEVO (check 3): calcular la base física global de este stick.
      * Es la suma de los tamaños de todos los sticks ya conectados.
@@ -103,13 +104,40 @@ void manejar_memory_stick(int socket){
     }
 }
 
+void manejar_desconexion_stick(int socket) {
+    pthread_mutex_lock(&mutex_sticks);
 
-void loop_peticiones(int socket) {
+    for (int i = 0; i < list_size(lista_sticks_disponibles); i++) {
+        t_info_stick* s = list_get(lista_sticks_disponibles, i);
+        if (s->socket == socket) {
+            log_error(logger, "Memory Stick desconectado (%s:%s) - Memoria corrupta", s->ip, s->puerto);
+            list_remove(lista_sticks_disponibles, i);
+            free(s->ip);
+            free(s->puerto);
+            free(s);
+            break;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_sticks);
+
+    if (fd_kernel_scheduler != -1) {
+        op_code bsod = NOTIF_BSOD;
+        send(fd_kernel_scheduler, &bsod, sizeof(op_code), 0);
+        log_error(logger, "## BSOD notificado al Kernel Scheduler");
+    }
+}
+
+
+void loop_peticiones(int socket, int modulo) {
     while (1) {
         op_code op = recibir_operacion(socket);
  
         if (op == -1) {
-            log_warning(logger, "Cliente desconectado (socket %d)", socket);
+            log_warning(logger, "Cliente desconectado (socket=%d modulo=%d)", socket, modulo);
+            // ← Si era un stick, notificar BSOD al scheduler
+            if (modulo == MOD_MEMORY_STICK)
+                manejar_desconexion_stick(socket);
             break;
         }
  
@@ -146,7 +174,7 @@ void* atender_cliente(void* arg) {
     }
  
     
-    loop_peticiones(socket);
+    loop_peticiones(socket, modulo);
     if(modulo != MOD_KERNEL)
         close(socket);
     

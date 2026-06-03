@@ -14,4 +14,4 @@ pthread_mutex_t mutex_huecos;
 //void* espacio_usuario;
 
 int fd_kernel_scheduler = -1;
-int fd_swap;
+int fd_swap = -1;

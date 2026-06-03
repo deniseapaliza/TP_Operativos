@@ -94,7 +94,8 @@ typedef enum
     // ── Notificaciones Kernel Memory → Kernel Scheduler ──────
     NOTIF_MAS_MEMORIA,      // se conectó un stick nuevo
     NOTIF_FIN_COMPACTACION, // compactación lista
-
+    NOTIF_BSOD, //Se desconecto un stick
+    
     // ── Swap ─────────────────────────────────────────
     GUARDAR_EN_SWAP,
     TRAER_DE_SWAP

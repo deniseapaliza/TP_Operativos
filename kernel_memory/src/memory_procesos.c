@@ -108,7 +108,7 @@ char* obtener_instruccion(int pid, int pc) {
     if (!p || pc >= p->cantidad_instrucciones) {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "PID %d o PC %d inválido", pid, pc);
-        return strdup("EXIT");
+        return NULL;
     }
  
     char* instr = strdup(p->instrucciones[pc]);

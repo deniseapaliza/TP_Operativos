@@ -32,7 +32,7 @@ typedef enum {
     CONTINUAR_EJECUCION,
     LLEGADA_DE_SYSCALL,
     LLEGADA_DE_IO,
-    FINALIZAR_PROCESO,
+    FINALIZAR_PROCESO_CPU,//arreglo rapido, TODO 
     ERROR_SEGMENTACION,
     MUTEX_ENVIADO 
 } tipo_de_accion; 

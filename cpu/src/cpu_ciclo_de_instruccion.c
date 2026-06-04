@@ -8,11 +8,21 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
         while (!proceso_terminado) {
             //FETCH: pedimos la instrucción a memoria
             char* instruccion = pedir_instruccion_a_memoria(ctx->pid, ctx->PC);
-            if (instruccion == NULL) {
-                log_error(logger, "Error: No se pudo obtener la instrucción");
+
+            if (strcmp(instruccion, "EXIT") == 0) {
+                log_info(logger,"PID %d - instrucción EXIT recibida entonces DESALOJAMOS",ctx->pid);
+                pedir_desalojo_a_scheduler();
+                free(instruccion);
                 return; 
             }
-
+            if (strcmp(instruccion, "ERROR") == 0){
+                log_error(logger, "PID %d - instrucción ERROR recibida → desalojo", ctx->pid);
+                pedir_desalojo_a_scheduler();
+                free(instruccion);
+                return;
+            }
+            
+            log_info(logger, "PID %d - instrucción a ejecutar: %s", ctx->pid, instruccion);
             log_info(logger, "## PID: %d - FETCH - Program Counter: %d", ctx->pid, ctx->PC);
 
             
@@ -62,7 +72,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     proceso_terminado = true;       
                     break;
 
-                case FINALIZAR_PROCESO:
+                case FINALIZAR_PROCESO_CPU: //arreglo rapido, TODO 
                     log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
                     devolver_proceso_al_kernel(ctx, MOTIVO_EXIT_SUCCESS);
@@ -222,46 +232,6 @@ int check_interrupt() {
     // Si no hay nada en el socket, retornamos -1 indicando que no hay interrupciones
     return -1;
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 
 

@@ -67,8 +67,8 @@ typedef enum
     PEDIR_CONTEXTO,
     GUARDAR_CONTEXTO,
     FINALIZAR_PROCESO_MEMORIA,
-    PEDIR_TABLA_SEGMENTOS,
-    RESPUESTA_TABLA_SEGS,
+    CONTEXTO,
+    NO_HAY_INSTRUCCION,
 
     // ── Kernel Memory: espacio de usuario ────────────────────
     INICIAR_ESTRUCTURAS_MEMORIA,

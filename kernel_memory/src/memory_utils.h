@@ -27,8 +27,8 @@ typedef struct {
     char** instrucciones;
     int cantidad_instrucciones;
     t_contexto contexto;
-    t_list* tabla_segmentos;   /* NUEVO (check 3): segmentos activos del proceso */
 } t_proceso_memoria;
+
 
 extern t_log* logger;
 extern t_config* config;

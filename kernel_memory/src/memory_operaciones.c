@@ -52,9 +52,11 @@ void manejar_operacion(int socket, op_code op) {
         case FINALIZAR_PROCESO_MEMORIA:
             op_finalizar_proceso(socket);
             break;
+        /*
         case PEDIR_TABLA_SEGMENTOS:
             op_enviar_tabla_segmentos(socket);
             break;
+        */
         default:
             log_warning(logger, "Operacion desconocida: %d", op);
             break;
@@ -79,6 +81,7 @@ void op_init(int socket){
     list_destroy_and_destroy_elements(valores, free);
 }
 
+
 void op_fetch(int socket) {
     // 1. Recibir los parámetros del pedido (PID y PC)
     t_list* args = recibir_paquete(socket); 
@@ -97,28 +100,39 @@ void op_fetch(int socket) {
 
     log_info(logger, "DEBUG: Recibí pedido de FETCH. PID: %d, PC: %d", pid, pc);
 
-    // 2. Obtener la instrucción del proceso
+
     char* instr = obtener_instruccion(pid, pc);
+
+    if (instr == NULL) {
+        log_info(logger, "PID %d - PC %d: no hay instrucción (NO_HAY_INSTRUCCION)", pid, pc);
+
+        t_paquete *paquete_err = crear_paquete(NO_HAY_INSTRUCCION);
+        enviar_paquete(paquete_err, socket);
+        eliminar_paquete(paquete_err);
+        return;
+    }
     log_info(logger, "## PID: %d - Obtener instrucción: %d - Instrucción: %s", pid, pc, instr);
 
-    // 3. Empaquetar la instrucción y enviarla de vuelta
-    t_paquete* paquete_respuesta = crear_paquete(FETCH_INSTRUCCION);
-    
-    // Mandamos strlen + 1 para incluir el '\0' del final del string
-    agregar_a_paquete(paquete_respuesta, instr, strlen(instr) + 1);
-    
+    t_paquete *paquete_respuesta = crear_paquete(FETCH_INSTRUCCION);
+
+    if (strcmp(instr, "EXIT") == 0) {
+        agregar_a_paquete(paquete_respuesta, "EXIT", strlen("EXIT") + 1);
+    } else {
+        agregar_a_paquete(paquete_respuesta, instr, strlen(instr) + 1);   // +1 para incluir '\0'
+    }
+
     enviar_paquete(paquete_respuesta, socket);
     eliminar_paquete(paquete_respuesta);
 
     free(instr);
 }
 
+
+
 void op_enviar_contexto(int socket) {
     t_list* args = recibir_paquete(socket);
-
-    int* pid_ptr = list_get(args, 0);
+    int* pid_ptr = (int *)list_get(args, 0);
     int pid = *pid_ptr;
-
     list_destroy_and_destroy_elements(args, free);
 
     log_info(logger, "Memoria recibió pedido de contexto para PID: %d", pid);
@@ -131,17 +145,30 @@ void op_enviar_contexto(int socket) {
         log_error(logger, "Error: PID %d no encontrado al pedir contexto", pid);
         return;
     }
+    
+    t_paquete* paquete = crear_paquete(CONTEXTO);
+    agregar_a_paquete(paquete, &(p->contexto.pid), sizeof(int));
+    agregar_a_paquete(paquete, &(p->contexto.PC), sizeof(uint32_t));
+    agregar_a_paquete(paquete, &(p->contexto.registros), sizeof(t_registros));
 
-    t_contexto copia = p->contexto;
+    int cant_segmentos = list_size(p->contexto.tabla_de_segmentos);
+    agregar_a_paquete(paquete, &cant_segmentos, sizeof(int));
+
+    for(int i = 0; i < cant_segmentos; i++){
+        t_segmento* seg = list_get(p->contexto.tabla_de_segmentos, i);
+        agregar_a_paquete(paquete, &(seg->id_segmento), sizeof(int));
+        agregar_a_paquete(paquete, &(seg->base), sizeof(int));
+        agregar_a_paquete(paquete, &(seg->limite), sizeof(int));
+    }
+
     pthread_mutex_unlock(&mutex_procesos);
    
-    send(socket, &copia, sizeof(t_contexto), 0);
-    //t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
-    //agregar_a_paquete(paquete, &copia, sizeof(t_contexto));
-    //enviar_paquete(paquete, socket);
-    //eliminar_paquete(paquete);
+    enviar_paquete(paquete, socket);
+    eliminar_paquete(paquete);
+
     log_info(logger, "## PID: %d - Contexto enviado a CPU", pid);
 }
+
 
 void op_guardar_contexto(int socket) {
     t_list* args = recibir_paquete(socket);
@@ -150,27 +177,41 @@ void op_guardar_contexto(int socket) {
         log_error(logger, "Error al recibir contexto para guardar");
         return;
     }
-        
-    t_contexto* ctx_ptr = (t_contexto*) list_get(args, 0);
-    t_contexto ctx = *ctx_ptr;  // copiamos antes de destruir
 
-    log_info(logger, "DEBUG GUARDAR: Recibí PID: %d, PC: %d, AX: %d, BX: %d", ctx.pid, ctx.PC, ctx.registros.AX, ctx.registros.BX);
+    int indice=0;
+        
+    int *pid_ptr = (int *)list_get(args, indice++);
+    int  pid = *pid_ptr;
+
+    uint32_t *pc_ptr = (uint32_t *)list_get(args, indice++);
+    uint32_t PC = *pc_ptr;
+
+    t_registros registros = list_get(args, indice++); //TODO ARREGLAR ERROR AL HACER MAKE EN KERNEL MEMORY
+
+    log_info(logger, "DEBUG GUARDAR: Recibí PID: %d, PC: %d, AX: %d, BX: %d", pid, PC, registros.AX, registros.BX);
     log_info(logger, "DEBUG: sizeof(t_contexto) es %ld", (long)sizeof(t_contexto));
 
-    list_destroy_and_destroy_elements(args, free);
-
     pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria* p = buscar_proceso(ctx.pid);
+    t_proceso_memoria* p = buscar_proceso(pid);
+    
 
     if (p != NULL) {
-        p->contexto = ctx;
+        p->contexto.PC = PC;
+        p->contexto.registros = registros;
+
         pthread_mutex_unlock(&mutex_procesos);
-        log_info(logger, "## PID: %d - Contexto guardado correctamente", ctx.pid);
+
+        log_info(logger, "## PID: %d - Contexto guardado correctamente", pid);
+
     } else {
         pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger, "Error: intentando guardar contexto de PID inexistente: %d", ctx.pid);
+        log_error(logger, "Error: intentando guardar contexto de PID inexistente: %d", pid);
     }
+    list_destroy_and_destroy_elements(args, free);
 }
+
+
+
 
 void op_espacio(int socket) {
     pthread_mutex_lock(&mutex_huecos);
@@ -205,8 +246,8 @@ void op_suspender_proceso(int socket) {
 
     t_list* segmentos_a_migrar = list_create();
     
-    for (int i = 0; i < list_size(p->tabla_segmentos); i++) {
-        t_segmento* seg_original = list_get(p->tabla_segmentos, i);
+    for (int i = 0; i < list_size(p->contexto.tabla_de_segmentos); i++) {
+        t_segmento* seg_original = list_get(p->contexto.tabla_de_segmentos, i);
         t_segmento* seg_clon = malloc(sizeof(t_segmento));
         seg_clon->id_segmento = seg_original->id_segmento;
         seg_clon->base = seg_original->base;
@@ -489,8 +530,8 @@ void op_compactar(int socket) {
     int cursor = 0;
     for (int i = 0; i < list_size(procesos); i++) {
         t_proceso_memoria* p = list_get(procesos, i);
-        for (int j = 0; j < list_size(p->tabla_segmentos); j++) {
-            t_segmento* s = list_get(p->tabla_segmentos, j);
+        for (int j = 0; j < list_size(p->contexto.tabla_de_segmentos); j++) {
+            t_segmento* s = list_get(p->contexto.tabla_de_segmentos, j);
             if (s->base != cursor) {   // sólo si realmente se mueve
                 t_mov* m = malloc(sizeof(t_mov));
                 m->old_base = s->base;
@@ -532,6 +573,7 @@ void op_compactar(int socket) {
     send(socket, &ok, sizeof(int), 0);
 }
 
+/*
 void op_enviar_tabla_segmentos(int socket) {
     t_list* args = recibir_paquete(socket);
     int pid = *(int*) list_get(args, 0);
@@ -565,4 +607,6 @@ void op_enviar_tabla_segmentos(int socket) {
     pthread_mutex_unlock(&mutex_procesos);
     log_info(logger, "## PID: %d - Tabla de segmentos enviada (%d segs)", pid, cantidad);
 }
+*/
+
 

@@ -37,12 +37,27 @@ typedef struct {
 } t_registros;
 
 
+
+/* ================================================================
+ * NUEVO (check 3): representación de un segmento en la tabla
+ * base    = dirección física global donde arranca el segmento
+ * limite  = tamaño en bytes del segmento
+ * ================================================================ */
+typedef struct {
+    int id_segmento;
+    int base;     
+    int limite;
+} t_segmento;
+
+
+
 typedef struct {
     int pid;
     uint32_t PC;
     t_registros registros;
-    //t_list* tabla_segmentos;//mapa de segmentos TODO
+    t_list* tabla_de_segmentos; //TODO VER POR QUE RA ERROR T_LIST
 } t_contexto;
+
 
 
 // En el .h que comparten o en ambos módulos

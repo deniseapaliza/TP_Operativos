@@ -4,16 +4,7 @@
 #include "memory_utils.h"
 #include "memory_procesos.h"
 
-/* ================================================================
- * NUEVO (check 3): representación de un segmento en la tabla
- * base    = dirección física global donde arranca el segmento
- * limite  = tamaño en bytes del segmento
- * ================================================================ */
-typedef struct {
-    int id_segmento;
-    int base;     
-    int limite;
-} t_segmento;
+
 /* ================================================================
  * NUEVO (check 3): hueco libre en el espacio de usuario
  * Se usa para Best Fit / Worst Fit y para compactación.

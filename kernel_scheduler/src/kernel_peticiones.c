@@ -37,34 +37,36 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
             actualizar_contexto_en_pcb(pcb, ctx);*/
 
             switch (motivo){
-            case MOTIVO_EXIT_SUCCESS:
+                case MOTIVO_EXIT_SUCCESS:
 
-                planificador_finalizar_proceso(ctx, socket, MOTIVO_EXIT);
-                break;
+                    planificador_finalizar_proceso(ctx, socket, MOTIVO_EXIT);
+                    break;
 
-            case MOTIVO_SEGMENTATION_FAULT:
-                planificador_finalizar_proceso(ctx, socket, MOTIVO_SEG_FAULT);
-                break;
+                case MOTIVO_SEGMENTATION_FAULT:
+                    planificador_finalizar_proceso(ctx, socket, MOTIVO_SEG_FAULT);
+                    break;
 
-            case MOTIVO_FIN_DE_QUANTUM:
-            case MOTIVO_DESALOJO_PRIORIDAD:
-                planificador_desalojar_proceso(ctx, socket);
-                break;
+                case MOTIVO_FIN_DE_QUANTUM:
+                case MOTIVO_DESALOJO_PRIORIDAD:
+                    planificador_desalojar_proceso(ctx, socket);
+                    break;
 
-            case MOTIVO_DESALOJO_COMPACTACION:
-                planificador_desalojar_por_compactacion(ctx, socket);
-                break;
+                case MOTIVO_DESALOJO_COMPACTACION:
+                    planificador_desalojar_por_compactacion(ctx, socket);
+                    break;
 
-            default:
-                log_error(logger, "Motivo de desalojo no reconocido: %d", motivo);
+                default:
+                    log_error(logger, "Motivo de desalojo no reconocido: %d", motivo);
+                    break;
+                }
+
+                free(list_get(datos, 1));//este libera el puntero dle motivo
+                list_destroy(datos);
+
                 break;
             }
 
-            free(list_get(datos, 1));//este libera el puntero dle motivo
-            list_destroy(datos);
-
-            break;
-        }
+            
         case PAUSAR_POR_SYSCALL:{
             t_list *datos = recibir_paquete(socket);
 

@@ -208,7 +208,7 @@ void solicitar_syscall_al_kernel(int pid, char** tokens) {
 }
 
 
-//revisar
+
 void enviar_contexto_a_memoria(t_contexto* ctx) {
 	t_paquete* paquete = crear_paquete(GUARDAR_CONTEXTO);
 
@@ -224,22 +224,43 @@ void enviar_contexto_a_memoria(t_contexto* ctx) {
 
 
 
-//Algo asi, VERIFICAR
 t_contexto pedir_contexto_a_memoria(int pid) {
     t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
     agregar_a_paquete(paquete, &pid, sizeof(int));
     enviar_paquete(paquete, fd_kernel_memory);
     eliminar_paquete(paquete);
     
+    int cod_op = recibir_operacion(fd_kernel_memory);
+    if(cod_op != CONTEXTO) {
+        log_error(logger, "No se recibió contexto o no es válido");
+    }
+
+    t_list* args = recibir_paquete(fd_kernel_memory);
+    int indice = 0;
    
     t_contexto contexto_recibido;
-    if (recv(fd_kernel_memory, &contexto_recibido, sizeof(t_contexto), MSG_WAITALL) <= 0) {
-        log_error(logger, "Error al recibir contexto de memoria");
+    
+    contexto_recibido.pid = *(int*)list_get(args, indice++);
+    contexto_recibido.PC = *(uint32_t*)list_get(args, indice++);
+    contexto_recibido.registros = *(t_registros*)list_get(args, indice++);
+
+    contexto_recibido.tabla_de_segmentos = list_create();
+    int cant_segmentos = *(int*)list_get(args, indice++);
+
+    for(int i = 0; i < cant_segmentos; i++) {
+        t_segmento* seg = malloc(sizeof(t_segmento));
+        seg->id_segmento = *(int*)list_get(args, indice++);
+        seg->base = *(int*)list_get(args, indice++);
+        seg->limite = *(int*)list_get(args, indice++);
+        
+        list_add(contexto_recibido.tabla_de_segmentos, seg);
     }
+
+    list_destroy_and_destroy_elements(args, free);
+
     
     log_info(logger, "DEBUG: sizeof(t_contexto) es %ld", (long)sizeof(t_contexto));
     log_info(logger, "## PID: %d - Contexto recibido. PC inicial: %d", pid, contexto_recibido.PC);
-
     log_info(logger, "DEBUG PEDIR: Recibí de memoria PID: %d, PC: %d, AX: %d, BX: %d", contexto_recibido.pid, contexto_recibido.PC, contexto_recibido.registros.AX, contexto_recibido.registros.BX);
 
     return contexto_recibido;
@@ -257,29 +278,71 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
     eliminar_paquete(paquete);
     
     int cod_op = recibir_operacion(fd_kernel_memory);
+
+    
+    if(cod_op == NO_HAY_INSTRUCCION) {
+        log_info(logger, "No se recibio nunguna instrucción o no habia proceso");
+        return strdup("EXIT");
+    }
+    
     if(cod_op != FETCH_INSTRUCCION){
         log_error(logger, "Cod op inesperado: %d", cod_op);
-        /*Si pedir_instruccion_a_memoria devuelve NULL, manden un desalojo al Kernel informando el error
-        y corten la ejecución de esa CPU, pero no hagan un return; que deje al Kernel esperando para siempre.*/
-        return NULL;
+        return strdup("ERROR");
     }
+
     log_info(logger, "DEBUG FETCH cod_op=%d", cod_op);//debug
 
-    // No llames a recibir_operacion() acá si recibir_paquete ya lo gestiona
-    t_list* args = recibir_paquete(fd_kernel_memory); 
+    t_list* args = recibir_paquete(fd_kernel_memory);
     
     if (args == NULL || list_size(args) == 0) {
-        log_error(logger, "Error al recibir la instrucción");
-        return NULL;
+        log_error(logger, "Error al recibir la instrucción (lista vacía)");
+        return strdup("ERROR");
     }
-
+    
     char* instruccion = strdup((char*)list_get(args, 0));
     list_destroy_and_destroy_elements(args, free);
-
-
 
     return instruccion;
 }
 
+
+void pedir_desalojo_al_kernel(int pid) {
+    t_paquete *paquete = crear_paquete(DESALOJO_PROCESO); // aca antes decia DESALOJO_PROC
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+    log_info(logger, "PID %d. Desalojo enviado al Kernel", pid);
+}
+
+
+void pedir_desalojo_al_scheduler(t_contexto *ctx, t_motivo_desalojo motivo){
+
+    t_paquete *paquete = crear_paquete(DESALOJO_PROCESO);
+
+    int pid;
+    if(ctx != NULL) {
+        pid=ctx->pid;
+    }else{
+        pid=-1;
+    }
+    agregar_a_paquete(paquete, &pid, sizeof(int));
+
+    if (ctx != NULL) {
+        agregar_a_paquete(paquete, &(ctx->PC), sizeof(uint32_t));
+        agregar_a_paquete(paquete, &(ctx->registros), sizeof(t_registros));
+        int cant_seg = list_size(ctx->tabla_de_segmentos);
+        agregar_a_paquete(paquete, &cant_seg, sizeof(int));
+        for (int i = 0; i < cant_seg; ++i) {
+            t_segmento *seg = list_get(ctx->tabla_de_segmentos, i);
+            agregar_a_paquete(paquete, seg, sizeof(t_segmento));
+        }
+    }
+    
+    agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
+
+    enviar_paquete(paquete, fd_scheduler);
+    eliminar_paquete(paquete);
+
+}
 
 

@@ -327,7 +327,7 @@ void verificar_desalojo_por_prioridad(int nueva_prioridad) {
         // Si el proceso en ejecución tiene menor prioridad, lo desalojamos
         if (exec->pcb->prioridad_actual < nueva_prioridad) {
             log_info(logger, "DESALOJO: PID %d desalojado", exec->pcb->pid);
-            enviar_interrupcion(exec->socket_cpu, MOTIVO_DESALOJO_PRIORIDAD);
+            enviar_interrupcion_cpu(exec->socket_cpu, MOTIVO_DESALOJO_PRIORIDAD);
         }
     }
     

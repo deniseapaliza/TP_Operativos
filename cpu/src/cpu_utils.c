@@ -11,6 +11,7 @@ int fd_scheduler;
 int fd_kernel_memory;
 int fd_memory_stick;
 
+
 int id_cpu;
 
 t_config* config;

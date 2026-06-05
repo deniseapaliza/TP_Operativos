@@ -251,16 +251,6 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
     close(socket);
 }
 
-void enviar_interrupcion(int fd_interrupt, t_motivo_desalojo motivo) {
-    t_paquete* paquete = crear_paquete(OP_INTERRUPCION);
-    agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
-    enviar_paquete(paquete, fd_interrupt);
-    eliminar_paquete(paquete);
-    
-    log_info(logger, "Interrupción enviada a CPU: Motivo %d", motivo);
-}
-
-
 void rellenar_contexto_desde_paquete(t_contexto* ctx, t_list* datos, int* indice) {
     ctx->PC = *(uint32_t *)list_get(datos, (*indice)++);
     ctx->registros = *(t_registros *)list_get(datos, (*indice)++);

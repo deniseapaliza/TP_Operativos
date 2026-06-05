@@ -191,35 +191,15 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     return ERROR_SEGMENTACION;
 }
 
-/*
-bool check_interrupt() {
-    int motivo;
-    int resultado = recv(fd_scheduler, &motivo, sizeof(int), MSG_DONTWAIT);
-    
-    if (resultado > 0) {
-        // Llegó una interrupción del scheduler
-        return true;
-    }
-    // Si no hay nada (EAGAIN/EWOULDBLOCK), retornamos false y seguimos ejecutando
-    return false;
-}
-*/
-
-
 
 int check_interrupt() {
     int motivo_interrupcion;
     
-    // Leemos usando MSG_DONTWAIT para no bloquear la ejecución.
-    // OJO: Idealmente 'fd_interrupt' debería ser un socket distinto a 'fd_scheduler'
     int bytes_recibidos = recv(fd_scheduler, &motivo_interrupcion, sizeof(int), MSG_DONTWAIT);
     
     if (bytes_recibidos > 0) {
-        // Recibimos una interrupción (ej. MOTIVO_FIN_DE_QUANTUM)
         return motivo_interrupcion;
     }
-    
-    // Si no hay nada en el socket, retornamos -1 indicando que no hay interrupciones
     return -1;
 }
 

@@ -71,7 +71,7 @@ typedef struct {
     int tamanio;
 } t_conexion_stick;
 
-
+void empaquetar_contexto(t_paquete* paquete, t_contexto* ctx);
 
 
 #endif

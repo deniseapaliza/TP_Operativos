@@ -39,7 +39,19 @@ uint32_t* buscar_registro_32(t_contexto* ctx, char* nombre) {
 
 
 
-
+void empaquetar_contexto(t_paquete* paquete, t_contexto* ctx) {
+    if (ctx != NULL) {
+        agregar_a_paquete(paquete, &(ctx->pid), sizeof(int));
+        agregar_a_paquete(paquete, &(ctx->PC), sizeof(uint32_t));
+        agregar_a_paquete(paquete, &(ctx->registros), sizeof(t_registros));
+        int cant_seg = list_size(ctx->tabla_de_segmentos);
+        agregar_a_paquete(paquete, &cant_seg, sizeof(int));
+        for (int i = 0; i < cant_seg; i++) {
+            t_segmento *seg = list_get(ctx->tabla_de_segmentos, i);
+            agregar_a_paquete(paquete, seg, sizeof(t_segmento));
+        }
+    }
+}
 
 
 

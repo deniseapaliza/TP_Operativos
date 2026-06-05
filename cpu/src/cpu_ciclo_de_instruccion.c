@@ -147,12 +147,12 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
 
         case INS_MUTEX_CREATE: 
             ejecutar_mutex_create(ctx, tokens[1]);
-            return LLEGADA_DE_SYSCALL;
+            return MUTEX_ENVIADO;
             break;
         
         case INS_MUTEX_UNLOCK: 
             ejecutar_mutex_unlock(ctx, tokens[1]);
-            return LLEGADA_DE_SYSCALL;
+            return MUTEX_ENVIADO;
             break;
             
         case INS_MEM_ALLOC: //para check3
@@ -174,7 +174,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             return LLEGADA_DE_SYSCALL;
         case INS_MUTEX_LOCK: 
             ejecutar_mutex_lock(ctx, tokens[1]);
-            return LLEGADA_DE_SYSCALL;
+            return MUTEX_ENVIADO;
             break;
         
         case INS_SLEEP:

@@ -178,44 +178,39 @@ void op_guardar_contexto(int socket) {
         return;
     }
 
-    int indice=0;
-        
-    int *pid_ptr = (int *)list_get(args, indice++);
-    int  pid = *pid_ptr;
-
-    uint32_t *pc_ptr = (uint32_t *)list_get(args, indice++);
-    uint32_t PC = *pc_ptr;
-
-    t_registros *registros_puntero = list_get(args, indice++);
-    if (registros_puntero == NULL) {
-        log_error(logger, "ERROR: el puntero a los registros es null");
-        list_destroy_and_destroy_elements(args, free);
-        return;
+    int indice = 0;
+    
+    t_contexto ctx;
+    ctx.pid = *(int *)list_get(args, indice++);
+    ctx.PC = *(uint32_t *)list_get(args, indice++);
+    ctx.registros = *(t_registros *)list_get(args, indice++);
+    
+    int cant_seg = *(int *)list_get(args, indice++);
+    ctx.tabla_de_segmentos = list_create();
+    for (int i = 0; i < cant_seg; ++i) {
+        t_segmento *seg = malloc(sizeof(t_segmento));
+        *seg = *(t_segmento *)list_get(args, indice++);
+        list_add(ctx.tabla_de_segmentos, seg);
     }
-    t_registros registros = *registros_puntero;
 
-    log_info(logger, "DEBUG GUARDAR: Recibí PID: %d, PC: %d, AX: %d, BX: %d", pid, PC, registros.AX, registros.BX);
-    log_info(logger, "DEBUG: sizeof(t_contexto) es %ld", (long)sizeof(t_contexto));
+    log_info(logger, "DEBUG GUARDAR: Recibí PID: %d, PC: %d, AX: %d", ctx.pid, ctx.PC, ctx.registros.AX);
 
     pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria* p = buscar_proceso(pid);
-    
+    t_proceso_memoria* p = buscar_proceso(ctx.pid);
 
     if (p != NULL) {
-        p->contexto.PC = PC;
-        p->contexto.registros = registros;
-
-        pthread_mutex_unlock(&mutex_procesos);
-
-        log_info(logger, "## PID: %d - Contexto guardado correctamente", pid);
-
+        p->contexto.PC = ctx.PC;
+        p->contexto.registros = ctx.registros;
+    
+        log_info(logger, "## PID: %d - Contexto guardado correctamente", ctx.pid);
     } else {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger, "Error: intentando guardar contexto de PID inexistente: %d", pid);
+        log_error(logger, "Error: intentando guardar contexto de PID inexistente: %d", ctx.pid);
     }
+    pthread_mutex_unlock(&mutex_procesos);
+
+    list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
     list_destroy_and_destroy_elements(args, free);
 }
-
 
 
 

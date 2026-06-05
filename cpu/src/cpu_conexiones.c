@@ -154,7 +154,7 @@ void conectar_a_memory_stick(int id_cpu, t_config* config){
 /*
 void finalizar_ejecucion_en_cpu(t_contexto* ctx, t_motivo_desalojo motivo) {
     t_paquete* paquete = crear_paquete(DEVOLUCION_EXIT);
-    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    empaquetar_contexto(paquete, ctx);
     agregar_a_paquete(paquete, &motivo, sizeof(int));
     enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
@@ -163,7 +163,7 @@ void finalizar_ejecucion_en_cpu(t_contexto* ctx, t_motivo_desalojo motivo) {
 
 void enviar_desalojo(t_contexto* ctx, t_motivo_desalojo motivo) {
     t_paquete* paquete = crear_paquete(motivo);
-    agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+    empaquetar_contexto(paquete, ctx);
     agregar_a_paquete(paquete, &motivo, sizeof(int));
     enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
@@ -198,7 +198,7 @@ void solicitar_syscall_al_kernel(int pid, char** tokens) {
 void enviar_contexto_a_memoria(t_contexto* ctx) {
 	t_paquete* paquete = crear_paquete(GUARDAR_CONTEXTO);
 
-	agregar_a_paquete(paquete, ctx, sizeof(t_contexto));
+	empaquetar_contexto(paquete, ctx);
 
 	enviar_paquete(paquete, fd_kernel_memory);
 

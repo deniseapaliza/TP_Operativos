@@ -186,7 +186,13 @@ void op_guardar_contexto(int socket) {
     uint32_t *pc_ptr = (uint32_t *)list_get(args, indice++);
     uint32_t PC = *pc_ptr;
 
-    t_registros registros = list_get(args, indice++); //TODO ARREGLAR ERROR AL HACER MAKE EN KERNEL MEMORY
+    t_registros *registros_puntero = list_get(args, indice++);
+    if (registros_puntero == NULL) {
+        log_error(logger, EROR: el puntero a los registros es null");
+        list_destroy_and_destroy_elements(args, free);
+        return;
+    }
+    t_registros registros = *registros_puntero;
 
     log_info(logger, "DEBUG GUARDAR: Recibí PID: %d, PC: %d, AX: %d, BX: %d", pid, PC, registros.AX, registros.BX);
     log_info(logger, "DEBUG: sizeof(t_contexto) es %ld", (long)sizeof(t_contexto));

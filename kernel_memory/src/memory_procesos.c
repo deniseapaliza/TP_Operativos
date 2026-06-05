@@ -51,7 +51,7 @@ void iniciar_proceso(int pid, char* path_relativo) {
     free(full_path);
     if(line) free(line);
     
-    p->tabla_segmentos = list_create(); 
+    p->contexto.tabla_de_segmentos = list_create(); 
 
     pthread_mutex_lock(&mutex_procesos);
     list_add(procesos, p);
@@ -71,8 +71,8 @@ void finalizar_proceso(int pid) {
 
     // Devolver todos los segmentos como huecos libres
     pthread_mutex_lock(&mutex_huecos);
-    for (int i = 0; i < list_size(p->tabla_segmentos); i++) {
-        t_segmento* seg = list_get(p->tabla_segmentos, i);
+    for (int i = 0; i < list_size(p->contexto.tabla_de_segmentos); i++) {
+        t_segmento* seg = list_get(p->contexto.tabla_de_segmentos, i);
         t_hueco* h = malloc(sizeof(t_hueco));
         h->base    = seg->base;
         h->tamanio = seg->limite;
@@ -87,7 +87,7 @@ void finalizar_proceso(int pid) {
     free(p->instrucciones);
 
     // Liberar tabla de segmentos y el proceso
-    list_destroy_and_destroy_elements(p->tabla_segmentos, free);
+    list_destroy_and_destroy_elements(p->contexto.tabla_de_segmentos, free);
 
     int idx = -1;
     for (int i = 0; i < list_size(procesos); i++) {

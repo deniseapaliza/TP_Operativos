@@ -37,8 +37,8 @@ t_hueco* seleccionar_hueco(int tamanio) {
 /*Recorre la tabla de segmentos de un proceso buscando por id.
  El caller debe tener mutex_procesos tomado.*/
 t_segmento* buscar_segmento(t_proceso_memoria* p, int id_seg) {
-    for (int i = 0; i < list_size(p->tabla_segmentos); i++) {
-        t_segmento* s = list_get(p->tabla_segmentos, i);
+    for (int i = 0; i < list_size(p->contexto.tabla_de_segmentos); i++) {
+        t_segmento* s = list_get(p->contexto.tabla_de_segmentos, i);
         if (s->id_segmento == id_seg) 
             return s;
     }
@@ -61,8 +61,8 @@ int eliminar_segmento(int pid, int id_seg) {
     /* Buscar el segmento por id */
     int idx = -1;
     t_segmento* seg = NULL;
-    for (int i = 0; i < list_size(p->tabla_segmentos); i++) {
-        t_segmento* s = list_get(p->tabla_segmentos, i);
+    for (int i = 0; i < list_size(p->contexto.tabla_de_segmentos); i++) {
+        t_segmento* s = list_get(p->contexto.tabla_de_segmentos, i);
         if (s->id_segmento == id_seg) { seg = s; idx = i; break; }
     }
     if (seg == NULL) {
@@ -74,7 +74,7 @@ int eliminar_segmento(int pid, int id_seg) {
     int base_liberada    = seg->base;
     int tamanio_liberado = seg->limite;
 
-    list_remove_and_destroy_element(p->tabla_segmentos, idx, free);
+    list_remove_and_destroy_element(p->contexto.tabla_de_segmentos, idx, free);
     pthread_mutex_unlock(&mutex_procesos);
 
     /* Devolver el espacio y fusionar huecos adyacentes */
@@ -153,7 +153,7 @@ int crear_segmento(int pid, int id_seg, int tamanio) {
         free(seg);
         return -1;
     }
-    list_add(p->tabla_segmentos, seg);
+    list_add(p->contexto.tabla_de_segmentos, seg);
     pthread_mutex_unlock(&mutex_procesos);
 
     log_info(logger, "## PID: %d - Segmento Creado %d - Tamaño: %d", pid, id_seg, tamanio);
@@ -181,8 +181,8 @@ void compactar_memoria(void) {
     }
     for (int i = 0; i < list_size(procesos); i++) {
         t_proceso_memoria* p = list_get(procesos, i);
-        for (int j = 0; j < list_size(p->tabla_segmentos); j++) {
-            t_segmento* s = list_get(p->tabla_segmentos, j);
+        for (int j = 0; j < list_size(p->contexto.tabla_de_segmentos); j++) {
+            t_segmento* s = list_get(p->contexto.tabla_de_segmentos, j);
             memoria_total += s->limite;
         }
     }
@@ -191,8 +191,8 @@ void compactar_memoria(void) {
     int cursor = 0;
     for (int i = 0; i < list_size(procesos); i++) {
         t_proceso_memoria* p = list_get(procesos, i);
-        for (int j = 0; j < list_size(p->tabla_segmentos); j++) {
-            t_segmento* s = list_get(p->tabla_segmentos, j);
+        for (int j = 0; j < list_size(p->contexto.tabla_de_segmentos); j++) {
+            t_segmento* s = list_get(p->contexto.tabla_de_segmentos, j);
             log_info(logger, "Compactación: PID %d seg %d: %d → %d",
                      p->pid, s->id_segmento, s->base, cursor);
             s->base = cursor;

@@ -188,7 +188,7 @@ void op_guardar_contexto(int socket) {
 
     t_registros *registros_puntero = list_get(args, indice++);
     if (registros_puntero == NULL) {
-        log_error(logger, EROR: el puntero a los registros es null");
+        log_error(logger, "ERROR: el puntero a los registros es null");
         list_destroy_and_destroy_elements(args, free);
         return;
     }

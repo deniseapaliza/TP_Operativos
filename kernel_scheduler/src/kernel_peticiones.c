@@ -1,5 +1,8 @@
 #include "kernel_peticiones.h"
 
+
+/*disclaimer: cuando pasen el op_code desalojo proceso porque quieren entrar en este case, fijense de madnar en el orden correcto.
+primero el pid. y como ultimo elemento el motivo. si el contexto se necesita, enviarlo en el medio.*/
 void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
 
     while (1){
@@ -31,9 +34,6 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 break;
             }
 
-
-            /*disclaimer: cuando pasen el op_code desalojo proceso porque quieren entrar en este case, fijense de madnar en el orden correcto.
-            primero el pid. y como ultimo elemento el motivo. si el contexto se necesita, enviarlo en el medio.*/
             int pid = *(int *)list_get(datos, 0);
 
             int indice = 1;

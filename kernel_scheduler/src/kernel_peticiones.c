@@ -1,10 +1,8 @@
 #include "kernel_peticiones.h"
 
-void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
-{
+void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
 
-    while (1)
-    {
+    while (1){
         op_code cod_op = recibir_operacion(socket);
 
         if (cod_op == -1){
@@ -27,43 +25,78 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
 
         case DESALOJO_PROCESO: {
             t_list *datos = recibir_paquete(socket);
-            t_contexto *ctx = (t_contexto *)list_get(datos, 0);
-            t_motivo_desalojo motivo = *(t_motivo_desalojo *)list_get(datos, 1);
 
-            log_info(logger, "El motivo de desalojo recibido de la CPU es: %d ", motivo);
+            if (datos == NULL || list_size(datos) < 2) {
+                log_error(logger, "DESALOJO_PROCESO: paquete incompleto");
+                break;
+            }
 
-            //recibimos el contexto de la cpu
-            /*t_pcb *pcb = buscar_pcb_por_pid(ctx->pid);
-            actualizar_contexto_en_pcb(pcb, ctx);*/
+
+            /*disclaimer: cuando pasen el op_code desalojo proceso porque quieren entrar en este case, fijense de madnar en el orden correcto.
+            primero el pid. y como ultimo elemento el motivo. si el contexto se necesita, enviarlo en el medio.*/
+            int pid = *(int *)list_get(datos, 0);
+
+            int indice = 1;
+            bool hay_contexto = false;
+        
+            t_contexto ctx;
+            ctx.pid = pid;
+
+            if (list_size(datos) > 2) { //mayor a dos significa que el paquete vino con el contexto tambien
+                rellenar_contexto_desde_paquete(&ctx, datos, &indice);
+                hay_contexto = true;
+            }
+
+            t_motivo_desalojo motivo = *(t_motivo_desalojo *)list_get(datos, indice);
+            log_info(logger, "El motivo de desalojo recibido del PID %d es: %d ", pid, motivo);
+
+            t_pcb *pcb = buscar_pcb_por_pid(pid);
+            if (pcb == NULL) {
+                log_error(logger, "PCB no encontrado para el PID %d. Se ignora el desalojo.", pid);
+                if (hay_contexto) {
+                    list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
+                }
+                    list_destroy(datos);
+                    break;
+            }
+            if (hay_contexto) {
+                actualizar_contexto_en_pcb(pcb, &ctx);
+            }
 
             switch (motivo){
                 case MOTIVO_EXIT_SUCCESS:
-
-                    planificador_finalizar_proceso(ctx, socket, MOTIVO_EXIT);
+                    planificador_finalizar_proceso(pcb, socket, MOTIVO_EXIT);
                     break;
 
                 case MOTIVO_SEGMENTATION_FAULT:
-                    planificador_finalizar_proceso(ctx, socket, MOTIVO_SEG_FAULT);
+                    planificador_finalizar_proceso(pcb, socket, MOTIVO_SEG_FAULT);
                     break;
 
                 case MOTIVO_FIN_DE_QUANTUM:
                 case MOTIVO_DESALOJO_PRIORIDAD:
-                    planificador_desalojar_proceso(ctx, socket);
+                    planificador_desalojar_proceso(pcb, socket);
                     break;
 
                 case MOTIVO_DESALOJO_COMPACTACION:
-                    planificador_desalojar_por_compactacion(ctx, socket);
+                    planificador_desalojar_por_compactacion(pcb, socket);
                     break;
 
+                case MOTIVO_ERROR_COMUNICACIONES:
+                    log_error(logger, "PID %d  fue desalojo por un error.", pid);
+                    planificador_finalizar_proceso(pcb, socket, MOTIVO_ERROR_COMUNICACIONES_CON_MEMORIA);
+                    break;
                 default:
                     log_error(logger, "Motivo de desalojo no reconocido: %d", motivo);
                     break;
                 }
-
-                free(list_get(datos, 1));//este libera el puntero dle motivo
+                
+                if (hay_contexto) {
+                    list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
+                }
                 list_destroy(datos);
 
-                break;
+
+            break;
             }
 
             
@@ -101,7 +134,16 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
 
         case DESALOJO_PRIORIDAD:{
             t_contexto *ctx = recibir_contexto(socket);
-            planificador_desalojar_proceso(ctx, socket); // misma lógica de reencolar
+            t_pcb *pcb = buscar_pcb_por_pid(ctx->pid);
+            
+            if (pcb != NULL) {
+                actualizar_contexto_en_pcb(pcb, ctx);
+                planificador_desalojar_proceso(pcb, socket); 
+            } else {
+                log_error(logger, "PCB no encontrado para PID %d en DESALOJO_PRIORIDAD", ctx->pid);
+            }
+            
+            destruir_contexto(ctx); 
             break;
         }
 
@@ -119,43 +161,68 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada)
             break;
         case OP_MUTEX_CREATE:{
             t_list *datos = recibir_paquete(socket); // socket_cliente
-            t_contexto *ctx = (t_contexto *)list_get(datos, 0);
-            char *nombre_mutex = (char *)list_get(datos, 1);
 
-            t_pcb *pcb = buscar_pcb_por_pid(ctx->pid);
-            actualizar_contexto_en_pcb(pcb, ctx);
-            crear_mutex(pcb, nombre_mutex);
-            enviar_contexto_a_cpu(pcb, socket);
+            int indice = 0;
+            t_contexto ctx;
+            ctx.pid = *(int *)list_get(datos, indice++);
 
+            rellenar_contexto_desde_paquete(&ctx, datos, &indice);
+
+
+            char *nombre_mutex = (char *)list_get(datos, indice);
+
+            t_pcb *pcb = buscar_pcb_por_pid(ctx.pid);
+            if(pcb != NULL) {
+                actualizar_contexto_en_pcb(pcb, &ctx);
+                crear_mutex(pcb, nombre_mutex);
+                enviar_contexto_a_cpu(pcb, socket);
+            }
+
+            list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
             list_destroy_and_destroy_elements(datos, free);
             break;
         }
         case OP_MUTEX_LOCK:{
             t_list *datos = recibir_paquete(socket);
-            t_contexto *ctx = (t_contexto *)list_get(datos, 0);
-            char *nombre_mutex = (char *)list_get(datos, 1);
 
-            t_pcb *pcb = buscar_pcb_por_pid(ctx->pid);
-            actualizar_contexto_en_pcb(pcb, ctx);
-            mutex_lock(pcb, nombre_mutex, socket);
+            int indice = 0;
+            t_contexto ctx;
+            ctx.pid = *(int *)list_get(datos, indice++);
+            rellenar_contexto_desde_paquete(&ctx, datos, &indice);
 
-            if (pcb->estado == EXEC){
-                enviar_contexto_a_cpu(pcb, socket);
+            char *nombre_mutex = (char *)list_get(datos, indice);
+
+            t_pcb *pcb = buscar_pcb_por_pid(ctx.pid);
+            if(pcb != NULL) {
+                actualizar_contexto_en_pcb(pcb, &ctx);
+                mutex_lock(pcb, nombre_mutex, socket);
+
+                if (pcb->estado == EXEC){
+                    enviar_contexto_a_cpu(pcb, socket);
+                }
             }
-
+            list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
             list_destroy_and_destroy_elements(datos, free);
             break;
         }
         case OP_MUTEX_UNLOCK:{
             t_list *datos = recibir_paquete(socket);
-            t_contexto *ctx = (t_contexto *)list_get(datos, 0);
-            char *nombre_mutex = (char *)list_get(datos, 1);
 
-            t_pcb *pcb = buscar_pcb_por_pid(ctx->pid);
-            actualizar_contexto_en_pcb(pcb, ctx);
-            mutex_unlock(pcb, nombre_mutex, socket);
-            enviar_contexto_a_cpu(pcb, socket);
+            int indice = 0;
+            t_contexto ctx;
+            ctx.pid = *(int *)list_get(datos, indice++);
+            rellenar_contexto_desde_paquete(&ctx, datos, &indice);
 
+            char *nombre_mutex = (char *)list_get(datos, indice);
+
+            t_pcb *pcb = buscar_pcb_por_pid(ctx.pid);
+            if(pcb != NULL) {
+                actualizar_contexto_en_pcb(pcb, &ctx);
+                mutex_unlock(pcb, nombre_mutex, socket);
+                enviar_contexto_a_cpu(pcb, socket);
+            }
+            
+            list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
             list_destroy_and_destroy_elements(datos, free);
             break;
         }
@@ -192,3 +259,18 @@ void enviar_interrupcion(int fd_interrupt, t_motivo_desalojo motivo) {
     
     log_info(logger, "Interrupción enviada a CPU: Motivo %d", motivo);
 }
+
+
+void rellenar_contexto_desde_paquete(t_contexto* ctx, t_list* datos, int* indice) {
+    ctx->PC = *(uint32_t *)list_get(datos, (*indice)++);
+    ctx->registros = *(t_registros *)list_get(datos, (*indice)++);
+    
+    int cant_seg = *(int *)list_get(datos, (*indice)++);
+    ctx->tabla_de_segmentos = list_create();
+    for (int i = 0; i < cant_seg; ++i) {
+        t_segmento *seg = malloc(sizeof(t_segmento));
+        *seg = *(t_segmento *)list_get(datos, (*indice)++);
+        list_add(ctx->tabla_de_segmentos, seg);
+    }
+}
+

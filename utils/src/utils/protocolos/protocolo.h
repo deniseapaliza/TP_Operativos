@@ -20,10 +20,10 @@ typedef enum {
 typedef enum {
     MOTIVO_EXIT_SUCCESS,
     MOTIVO_SEGMENTATION_FAULT,
-    MOTIVO_DESALOJO_COMPACTACION,  //este es nuevo
+    MOTIVO_DESALOJO_COMPACTACION,
+    MOTIVO_ERROR_COMUNICACIONES,  //este es nuevo
     MOTIVO_FIN_DE_QUANTUM,
-    MOTIVO_DESALOJO_PRIORIDAD      //este tambiene s nuevo, para los de la cola multinivel
-    
+    MOTIVO_DESALOJO_PRIORIDAD,    //este tambiene s nuevo, para los de la cola multinivel
     //MOTIVO_SYSCALL
 } t_motivo_desalojo;
 
@@ -55,7 +55,7 @@ typedef struct {
     int pid;
     uint32_t PC;
     t_registros registros;
-    t_list* tabla_de_segmentos; //TODO VER POR QUE RA ERROR T_LIST
+    t_list* tabla_de_segmentos;
 } t_contexto;
 
 

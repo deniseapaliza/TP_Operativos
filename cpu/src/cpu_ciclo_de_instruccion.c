@@ -76,7 +76,6 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
                     devolver_proceso_al_kernel(ctx, MOTIVO_EXIT_SUCCESS);
-
                     proceso_terminado = true;
                     break;
 
@@ -88,23 +87,15 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     break;
             }
 
-        
-            //liberamos todo para que no haya fugas de memoria
             string_array_destroy(tokens);
             free(instruccion);
             
-            // 4. CHECK INTERRUPT (Solo si la instrucción anterior fue común como SET o SUM)
             if (!proceso_terminado) {
             int motivo_interrupcion = check_interrupt();
             
-            // Si motivo_interrupcion NO ES -1, entonces hay una interrupción pendiente
             if (motivo_interrupcion != -1) {
-                log_info(logger, "## Interrupción recibida");
-                
-                // Actualizamos el contexto en memoria
+                log_info(logger, "Interrupción recibida");
                 enviar_contexto_a_memoria(ctx);
-                
-                // Le pasamos la papa caliente al Kernel con el motivo (Quantum, Prioridad o Compactación)
                 devolver_proceso_al_kernel(ctx, (t_motivo_desalojo) motivo_interrupcion); 
                 
                 proceso_terminado = true;

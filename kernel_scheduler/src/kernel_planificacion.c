@@ -278,37 +278,28 @@ void* hilo_planificador_largo_plazo(void* arg) {
     return NULL;
 }
 
-void planificador_desalojar_por_compactacion(t_contexto* ctx, int socket_cpu) {
-    t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
-
-    if (pcb_desalojado != NULL) {
-        actualizar_contexto_en_pcb(pcb_desalojado, ctx);
-
-        log_info(logger, "## (%d) - Desalojado por compactación", pcb_desalojado->pid);
-        log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
+void planificador_desalojar_por_compactacion(t_pcb* pcb_desalojado, int socket_cpu) {
+    log_info(logger, "## (%d) - Desalojado por compactación", pcb_desalojado->pid);
+    log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
         
-        pcb_desalojado->estado = READY;
+    pcb_desalojado->estado = READY;
 
-        pthread_mutex_lock(&mutex_cola_ready);
-        char* alg = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
+    pthread_mutex_lock(&mutex_cola_ready);
+    char* alg = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
         
-        if (strcmp(alg, "CMN") == 0) {
-            int prio = pcb_desalojado->prioridad_actual;
-            if (prio >= 0 && prio < cantidad_colas)
-                list_add_in_index(colas_ready[prio], 0, pcb_desalojado);
-        } else {
-            list_add_in_index(colas_ready[0], 0, pcb_desalojado);
-        }
-        pthread_mutex_unlock(&mutex_cola_ready);
-
-        loguear_cola_ready();
-        
-        sem_post(&sem_procesos_ready);
-        marcar_cpu_libre(socket_cpu);
+    if (strcmp(alg, "CMN") == 0) {
+        int prio = pcb_desalojado->prioridad_actual;
+        if (prio >= 0 && prio < cantidad_colas)
+            list_add_in_index(colas_ready[prio], 0, pcb_desalojado);
     } else {
-        log_error(logger, "Se intentó desalojar un PID %d que no existe.", ctx->pid);
+            list_add_in_index(colas_ready[0], 0, pcb_desalojado);
     }
-    destruir_contexto(ctx);
+    pthread_mutex_unlock(&mutex_cola_ready);
+
+    loguear_cola_ready();
+        
+    sem_post(&sem_procesos_ready);
+    marcar_cpu_libre(socket_cpu);
 }
 
 void pasar_a_exec(t_pcb* pcb){
@@ -390,23 +381,14 @@ void* timer_suspension(void* arg) {
     return NULL;
 }
 
-void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu, t_motivo_exit motivo) {
-    t_pcb* pcb = buscar_pcb_por_pid(ctx->pid);
-    if (pcb == NULL) {
-        log_error(logger, "PCB no encontrado para PID %d", ctx->pid);
-        destruir_contexto(ctx);
-        return;
-    }
-    // pcb->contexto = ctx; // 1. Actualizar contexto
-    actualizar_contexto_en_pcb(pcb, ctx);
-
-    // 2. Cambiar estado
+void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit motivo) {
+    //Cambiar estado
     pcb->estado = EXIT;
 
-    // 3. Liberar recursos del proceso
+    //Liberar recursos del proceso
     liberar_mutex_por_fin_proceso(pcb); 
     
-    // 4. Liberar CPU
+    //Liberar CPU
     marcar_cpu_libre(socket_cpu);
 
     t_paquete* p = crear_paquete(FINALIZAR_PROCESO_MEMORIA);
@@ -421,6 +403,7 @@ void planificador_finalizar_proceso(t_contexto* ctx, int socket_cpu, t_motivo_ex
         case MOTIVO_EXIT:            motivo_str = "EXIT";       break;
         case MOTIVO_SEG_FAULT:       motivo_str = "SEG_FAULT";  break;
         case MOTIVO_CORRUP_MEM:      motivo_str = "CORRUP_MEM"; break; //(corrupción de memoria)
+        case MOTIVO_ERROR_COMUNICACIONES_CON_MEMORIA: motivo_str = "ERROR_COMUNICACION_CON_MEMORIA"; break;
         default:                     motivo_str = "DESCONOCIDO";break;
     }
 
@@ -498,25 +481,20 @@ void pasar_a_exit(t_pcb* pcb) {
 
 }
 
-void planificador_desalojar_proceso(t_contexto* ctx, int socket_cpu) {
-    t_pcb* pcb_desalojado = buscar_pcb_por_pid(ctx->pid);
-
-    if (pcb_desalojado != NULL) {
-        actualizar_contexto_en_pcb(pcb_desalojado, ctx);
-
-        log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
-        log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
+void planificador_desalojar_proceso(t_pcb* pcb_desalojado, int socket_cpu) {
+    log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
+    log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
         
-        pcb_desalojado->estado = READY;
+    pcb_desalojado->estado = READY;
 
-        pthread_mutex_lock(&mutex_cola_ready);
-        char* alg = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
+    pthread_mutex_lock(&mutex_cola_ready);
+    char* alg = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
         
-        // ESTO ESTÁ PERFECTO PARA colas_ready **
-        if (strcmp(alg, "CMN") == 0) {
-            int prio = pcb_desalojado->prioridad_actual;
-            if (prio >= 0 && prio < cantidad_colas)
-                list_add(colas_ready[prio], pcb_desalojado);
+    // ESTO ESTÁ PERFECTO PARA colas_ready **
+    if (strcmp(alg, "CMN") == 0) {
+        int prio = pcb_desalojado->prioridad_actual;
+        if (prio >= 0 && prio < cantidad_colas)
+            list_add(colas_ready[prio], pcb_desalojado);
         } else {
             list_add(colas_ready[0], pcb_desalojado);
         }
@@ -528,11 +506,6 @@ void planificador_desalojar_proceso(t_contexto* ctx, int socket_cpu) {
         
         // 2. AHORA SÍ: Actualizamos la lista de CPUs y liberamos el semáforo correctamente
         marcar_cpu_libre(socket_cpu);
-
-    } else {
-        log_error(logger, "Se intentó desalojar un PID %d que no existe en el sistema.", ctx->pid);
-    }
-    destruir_contexto(ctx);
 }
 
 bool comparar_prioridad(void* pcb1, void* pcb2) {

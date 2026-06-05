@@ -11,13 +11,13 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
 
             if (strcmp(instruccion, "EXIT") == 0) {
                 log_info(logger,"PID %d - instrucción EXIT recibida entonces DESALOJAMOS",ctx->pid);
-                pedir_desalojo_a_scheduler();
+                pedir_desalojo_al_scheduler(ctx, MOTIVO_EXIT_SUCCESS);
                 free(instruccion);
                 return; 
             }
             if (strcmp(instruccion, "ERROR") == 0){
-                log_error(logger, "PID %d - instrucción ERROR recibida → desalojo", ctx->pid);
-                pedir_desalojo_a_scheduler();
+                log_error(logger, "PID %d - instrucción ERROR recibida. Desalojo", ctx->pid);
+                pedir_desalojo_al_scheduler(ctx, MOTIVO_ERROR_COMUNICACIONES);
                 free(instruccion);
                 return;
             }
@@ -75,14 +75,14 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 case FINALIZAR_PROCESO_CPU: //arreglo rapido, TODO 
                     log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
-                    devolver_proceso_al_kernel(ctx, MOTIVO_EXIT_SUCCESS);
+                    pedir_desalojo_al_scheduler(ctx, MOTIVO_EXIT_SUCCESS);
                     proceso_terminado = true;
                     break;
 
                 case ERROR_SEGMENTACION:
                     log_error(logger, "## PID: %d - Error de Segmentación", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
-                    devolver_proceso_al_kernel(ctx, MOTIVO_SEGMENTATION_FAULT);
+                    pedir_desalojo_al_scheduler(ctx, MOTIVO_SEGMENTATION_FAULT);
                     proceso_terminado = true;
                     break;
             }
@@ -96,8 +96,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
             if (motivo_interrupcion != -1) {
                 log_info(logger, "Interrupción recibida");
                 enviar_contexto_a_memoria(ctx);
-                devolver_proceso_al_kernel(ctx, (t_motivo_desalojo) motivo_interrupcion); 
-                
+                pedir_desalojo_al_scheduler(ctx, (t_motivo_desalojo) motivo_interrupcion);
                 proceso_terminado = true;
             }
         }

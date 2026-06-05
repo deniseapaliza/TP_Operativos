@@ -172,18 +172,6 @@ void enviar_desalojo(t_contexto* ctx, t_motivo_desalojo motivo) {
 
 
 
-void devolver_proceso_al_kernel(t_contexto* ctx, t_motivo_desalojo motivo) {
-    t_paquete* paquete = crear_paquete(DESALOJO_PROCESO); 
-    
-    agregar_a_paquete(paquete, ctx, sizeof(t_contexto)); 
-    agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
-    
-    enviar_paquete(paquete, fd_scheduler);
-    eliminar_paquete(paquete);
-}
-
-
-
 
 void solicitar_syscall_al_kernel(int pid, char** tokens) {
     t_paquete* paquete = crear_paquete(PAUSAR_POR_SYSCALL);
@@ -304,12 +292,33 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
 }
 
 
-void pedir_desalojo_al_kernel(int pid) {
+void pedir_desalojo_al_scheduler(t_contexto *ctx, t_motivo_desalojo motivo) {
     t_paquete *paquete = crear_paquete(DESALOJO_PROCESO);
+
+    int pid;
+    if(ctx != NULL){
+        pid = ctx->pid;
+    }else{
+        pid = -1;
+    }
+    
     agregar_a_paquete(paquete, &pid, sizeof(int));
+
+    if (ctx != NULL) {
+        agregar_a_paquete(paquete, &(ctx->PC), sizeof(uint32_t));
+        agregar_a_paquete(paquete, &(ctx->registros), sizeof(t_registros));
+        int cant_seg = list_size(ctx->tabla_de_segmentos);
+        agregar_a_paquete(paquete, &cant_seg, sizeof(int));
+        for (int i = 0; i < cant_seg; i++) {
+            t_segmento *seg = list_get(ctx->tabla_de_segmentos, i);
+            agregar_a_paquete(paquete, seg, sizeof(t_segmento));
+        }
+    }
+
+    agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
+
     enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
-    log_info(logger, "PID %d. Desalojo enviado al Kernel", pid);
 }
 
 

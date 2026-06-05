@@ -2,6 +2,7 @@
 #define PROTOCOLO_H
 
 #include <stdint.h>
+#include <commons/collections/list.h>
 
 // ========================
 // HANDSHAKE (MODULOS)

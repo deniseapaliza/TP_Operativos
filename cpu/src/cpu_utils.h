@@ -76,6 +76,7 @@ typedef struct {
 
 void empaquetar_contexto(t_paquete* paquete, t_contexto* ctx);
 
+int calcular_tamanio_registro(char* registro);
 
 #endif
 

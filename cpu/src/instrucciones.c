@@ -288,12 +288,20 @@ pedir_memoria_a_scheduler(50)
 
 */
 
-
-
-
-
-
-
+/* TODO
+tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
+    int tamanio = calcular_tamanio_registro(registro_destino);
+    // 2. Traducimos la lógica de SI a Física (La etapa "Decode" teórica ocurre acá)
+    int fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, tamanio);
+    if (fisica == -1) {
+        return ERROR_SEGMENTACION; // Esto hace que el switch devuelva el error y desaloje!
+    }
+    // 3. Le mandamos el paquete a la Memoria pidiendole leer en la direccion 'fisica'
+    // 4. Esperamos la respuesta de la Memoria
+    // 5. Guardamos el valor que nos respondió en el registro_destino
+    return CONTINUAR_EJECUCION;
+}
+*/
 
 
 

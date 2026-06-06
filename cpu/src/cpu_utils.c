@@ -39,6 +39,20 @@ uint32_t* buscar_registro_32(t_contexto* ctx, char* nombre) {
 }
 
 
+int calcular_tamanio_registro(char* registro) {
+    if ((strcmp(registro, "AX") == 0)||(strcmp(registro, "BX") == 0)
+        ||(strcmp(registro, "CX") == 0)||(strcmp(registro, "DX") == 0)){
+        return 1;
+    }
+    if ((strcmp(registro, "EAX") == 0)||(strcmp(registro, "EBX") == 0)
+        ||(strcmp(registro, "ECX") == 0) ||(strcmp(registro, "EDX") == 0)
+        ||(strcmp(registro, "SI") == 0)||(strcmp(registro, "DI") == 0)){
+        return 4;
+    }    
+}
+
+
+
 
 void empaquetar_contexto(t_paquete* paquete, t_contexto* ctx) {
     if (ctx != NULL) {

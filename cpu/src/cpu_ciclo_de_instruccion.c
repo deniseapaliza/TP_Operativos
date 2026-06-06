@@ -244,22 +244,27 @@ bool esInstruccionDeMemoria(char* instruccion){
 */
 
 
-
-int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int limite) {
-    
+int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamanio) {
     t_list* tabla = ctx->tabla_de_segmentos;
 
     int num_segmento = dir_logica / TAM_MAX_SEGMENTO_GLOBAL;
     int desplazamiento = dir_logica % TAM_MAX_SEGMENTO_GLOBAL;
 
-    int cantidad_segmentos_del_proceso = list_size(tabla);
-    if (num_segmento >= cantidad_segmentos_del_proceso) {
-        return -1;
+    t_segmento* segmento_real = NULL;
+
+    for (int i = 0; i < list_size(tabla); i++) {
+        t_segmento* seg_actual = list_get(tabla, i);
+        if (seg_actual->id_segmento == num_segmento) {
+            segmento_real = seg_actual;
+            break;
+        }
     }
 
-    t_segmento* segmento_real = list_get(tabla, num_segmento);
-
-    if ((desplazamiento + limite) > segmento_real->limite) {
+   //para el segmentation Fault :o
+    if (segmento_real == NULL) {
+        return -1;
+    }
+    if ((desplazamiento + tamanio) > segmento_real->limite) { 
         return -1;
     }
 
@@ -267,6 +272,8 @@ int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int limite) {
 
     return direccion_fisica;
 }
+
+
 
 
 

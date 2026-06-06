@@ -94,10 +94,8 @@ void conectar_a_kernel_memory() {
 
 
 void pedir_config_a_memory(){
-    op_code op = OBTENER_CONFIG_MEMORIA;
+    op_code op = OBTENER_SEGMENT_MAX_SIZE;
     send(fd_kernel_memory, &op, sizeof(op_code), 0);
-
-    enviar_operacion(fd_kernel_memory, OBTENER_CONFIG_MEMORIA);
 
     TAM_MAX_SEGMENTO_GLOBAL = recibir_entero(fd_kernel_memory); 
 

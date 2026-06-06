@@ -130,9 +130,8 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 proceso_terminado = true;
             }
         }
-}   
-
-
+    }   
+}
 
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     tipo_de_codigo_ins codigo = obtener_codigo(tokens[0]);
@@ -264,7 +263,7 @@ int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int limite) {
         return -1;
     }
 
-    int direccion_fisica = segmento_real->direccion_base + desplazamiento;
+    int direccion_fisica = segmento_real->base + desplazamiento;
 
     return direccion_fisica;
 }

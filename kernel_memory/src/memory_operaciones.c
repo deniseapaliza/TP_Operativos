@@ -59,7 +59,7 @@ void manejar_operacion(int socket, op_code op) {
             break;
         */
         case OBTENER_SEGMENT_MAX_SIZE:
-            op_mandar_segment_max_size_a_cpu(socket):
+            op_mandar_segment_max_size_a_cpu(socket);
             break;
 
         default:
@@ -624,7 +624,7 @@ void op_mandar_segment_max_size_a_cpu(int socket) {
         return;
     }
 
-    int max_segment_size = config_get_int_value(config_memoria, "SEGMENT_MAX_SIZE");
+    int max_segment_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
     send(socket, &max_segment_size, sizeof(int), 0); 
 }
 

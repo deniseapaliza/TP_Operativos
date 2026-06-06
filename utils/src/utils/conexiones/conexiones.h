@@ -71,7 +71,7 @@ typedef enum
     NO_HAY_INSTRUCCION,
 
     // Kernel Memory -> Cpu
-    OBTENER_CONFIG_MEMORIA,
+    OBTENER_SEGMENT_MAX_SIZE,
 
     // ── Kernel Memory: espacio de usuario ────────────────────
     INICIAR_ESTRUCTURAS_MEMORIA,

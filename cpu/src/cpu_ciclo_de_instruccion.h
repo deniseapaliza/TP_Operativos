@@ -32,7 +32,7 @@ typedef enum {
     CONTINUAR_EJECUCION,
     LLEGADA_DE_SYSCALL,
     LLEGADA_DE_IO,
-    FINALIZAR_PROCESO_CPU,//arreglo rapido, TODO 
+    FINALIZAR_PROCESO_CPU,
     ERROR_SEGMENTACION,
     MUTEX_ENVIADO 
 } tipo_de_accion; 
@@ -40,7 +40,7 @@ typedef enum {
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens);
 void ejecutar_ciclo_instruccion(t_contexto* ctx);
 int check_interrupt();
-
+int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int limite);
 
 #endif
 

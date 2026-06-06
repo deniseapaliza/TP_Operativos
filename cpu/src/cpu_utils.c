@@ -13,8 +13,9 @@ int fd_memory_stick;
 
 
 int id_cpu;
-
 t_config* config;
+
+int TAM_MAX_SEGMENTO_GLOBAL;
 
 
 //------------------ BUSQUEDA DE REGISTROS ----------------------------

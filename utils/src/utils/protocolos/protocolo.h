@@ -51,7 +51,6 @@ typedef struct {
 } t_segmento;
 
 
-
 typedef struct {
     int pid;
     uint32_t PC;

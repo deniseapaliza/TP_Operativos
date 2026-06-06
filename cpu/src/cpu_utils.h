@@ -37,6 +37,9 @@ extern int fd_memory_stick;
 extern int id_cpu;
 extern t_config* config;
 
+extern int TAM_MAX_SEGMENTO_GLOBAL;
+
+
 typedef enum {
     INS_NOOP,
     INS_SET,

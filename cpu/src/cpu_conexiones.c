@@ -71,7 +71,8 @@ void conectar_a_kernel_memory() {
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
 
-	fd_kernel_memory = crear_conexion(ip, puerto);
+	fd_kernel_memory = crear_conexion(ip, puerto);   
+    
 	if(fd_kernel_memory == -1){
 		log_error(logger, "Error al conectar con Kernel Memory");
 		exit(EXIT_FAILURE);
@@ -86,8 +87,21 @@ void conectar_a_kernel_memory() {
 	//t_paquete* paquete = crear_paquete(PEDIR_STICKS); 
 	//enviar_paquete(paquete, fd_kernel_memory);
 	//eliminar_paquete(paquete);
-
+    
+    pedir_config_a_memory();
     pedir_sticks_a_memoria(); //este es opcional porque tranquilamente cou podria arrancar con la lsita vacia y pedir a medida que necesite
+}
+
+
+void pedir_config_a_memory(){
+    op_code op = OBTENER_CONFIG_MEMORIA;
+    send(fd_kernel_memory, &op, sizeof(op_code), 0);
+
+    enviar_operacion(fd_kernel_memory, OBTENER_CONFIG_MEMORIA);
+
+    TAM_MAX_SEGMENTO_GLOBAL = recibir_entero(fd_kernel_memory); 
+
+    log_info(logger, "El tamaño max de segmento es %d", TAM_MAX_SEGMENTO_GLOBAL);
 }
 
 

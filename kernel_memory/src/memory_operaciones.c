@@ -8,6 +8,7 @@ pthread_mutex_t mutex_memoria;
 void manejar_operacion(int socket, op_code op) {
  
     log_info(logger, "Memoria recibió código de operación: %d", op);
+   // TODO var. t_list* args = recibir_paquete(socket); y modificar en cada op 
 
     switch (op) {
         case INICIAR_ESTRUCTURAS_MEMORIA:
@@ -57,11 +58,16 @@ void manejar_operacion(int socket, op_code op) {
             op_enviar_tabla_segmentos(socket);
             break;
         */
+        case OBTENER_SEGMENT_MAX_SIZE:
+            op_mandar_segment_max_size_a_cpu(socket):
+            break;
+
         default:
             log_warning(logger, "Operacion desconocida: %d", op);
             break;
     }
 }
+
 
 void op_init(int socket){
     
@@ -462,6 +468,7 @@ void op_enviar_sticks(int socket) {
     log_info(logger, "Lista de memory sticks enviada");
 }
 
+
 // ==========================================
 //  FUNCIONES DE PARA MEMORIA
 // ==========================================
@@ -609,5 +616,16 @@ void op_enviar_tabla_segmentos(int socket) {
     log_info(logger, "## PID: %d - Tabla de segmentos enviada (%d segs)", pid, cantidad);
 }
 */
+
+void op_mandar_segment_max_size_a_cpu(int socket) {
+    t_list* args = recibir_paquete(socket);
+    if (args == NULL) {
+        log_error(logger, "Error al recibir el paquete de petición del SEGMENT_MAX_SIZE");
+        return;
+    }
+
+    int max_segment_size = config_get_int_value(config_memoria, "SEGMENT_MAX_SIZE");
+    send(socket, &max_segment_size, sizeof(int), 0); 
+}
 
 

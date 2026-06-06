@@ -94,8 +94,6 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                     list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
                 }
                 list_destroy(datos);
-
-
             break;
             }
 

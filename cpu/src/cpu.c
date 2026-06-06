@@ -37,6 +37,7 @@ int main(int argc, char* argv[]) {
     //CONEXIONES
     conectar_a_kernel_memory(); //aca adetro vemos d e reicbir lista de sticks
     
+    
     conectar_a_scheduler();
 	
     log_info(logger, "CPU %d lista para recibir procesos", id_cpu);

@@ -52,4 +52,7 @@ void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limit
 void op_compactar(int socket);
 void op_enviar_tabla_segmentos(int socket);
 
+
+void op_mandar_segment_max_size_a_cpu(int socket);
+
 #endif

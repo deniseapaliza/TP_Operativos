@@ -70,6 +70,9 @@ typedef enum
     CONTEXTO,
     NO_HAY_INSTRUCCION,
 
+    // Kernel Memory -> Cpu
+    OBTENER_CONFIG_MEMORIA,
+
     // ── Kernel Memory: espacio de usuario ────────────────────
     INICIAR_ESTRUCTURAS_MEMORIA,
     PEDIR_ESPACIO_LIBRE,

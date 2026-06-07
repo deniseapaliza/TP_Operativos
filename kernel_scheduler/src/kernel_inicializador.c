@@ -20,7 +20,7 @@ void iniciar_logger() {
 void terminar_kernel() {
     list_destroy_and_destroy_elements(cola_new, free); 
     for(int i = 0; i < cantidad_colas; i++) {
-    list_destroy_and_destroy_elements(colas_ready[i], free);
+        list_destroy_and_destroy_elements(colas_ready[i], free);
     }
     free(colas_ready);
     free(algoritmos_por_cola);
@@ -29,6 +29,7 @@ void terminar_kernel() {
     pthread_mutex_destroy(&mutex_cola_new);
     pthread_mutex_destroy(&mutex_cola_ready);
     pthread_mutex_destroy(&mutex_cola_exit);
+    pthread_mutex_destroy(&mutex_fd_km);
 
     sem_destroy(&sem_procesos_new);
     sem_destroy(&sem_procesos_ready);

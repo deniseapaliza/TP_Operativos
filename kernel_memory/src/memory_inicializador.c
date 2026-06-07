@@ -54,7 +54,8 @@ void iniciar_estructuras_memoria() {
 
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_sticks, NULL);
-    pthread_mutex_init(&mutex_huecos,   NULL);
+    pthread_mutex_init(&mutex_huecos, NULL);
+    pthread_mutex_init(&mutex_fd_ks, NULL);
 
     log_info(logger, "Memoria principal inicializada");
 }
@@ -64,6 +65,7 @@ void terminar_memory() {
     pthread_mutex_destroy(&mutex_procesos);
     pthread_mutex_destroy(&mutex_sticks);
     pthread_mutex_destroy(&mutex_huecos);
+    pthread_mutex_destroy(&mutex_fd_ks);
     log_destroy(logger);
     config_destroy(config);
     list_destroy(procesos);

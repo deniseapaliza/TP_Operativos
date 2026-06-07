@@ -28,7 +28,7 @@ void conectar_a_kernel_memory(){
 
 }
 
-void* hilo_escuchar_memoria(void* arg) {
+void* hilo_escuchar_memoria(void* arg) { //RACE CONDITION
     while(1) {
         int cod_op = recibir_operacion(fd_kernel_memory);
         
@@ -70,12 +70,14 @@ void ver_de_des_suspender_procesos() {
         
         t_paquete* p = crear_paquete(DES_SUSPENDER_PROCESO); // Agregalo en conexiones.h
         agregar_a_paquete(p, &(pcb->pid), sizeof(int));
+
+        int respuesta;
+        pthread_mutex_lock(&mutex_fd_km);
         enviar_paquete(p, fd_kernel_memory);
         eliminar_paquete(p);
-        
         // Esperamos la respuesta de la Memoria (1 = OK entró, 0 = No hay espacio)
-        int respuesta;
         recv(fd_kernel_memory, &respuesta, sizeof(int), MSG_WAITALL);
+        pthread_mutex_unlock(&mutex_fd_km);
         
         if (respuesta == 1) { 
             // Entró, Lo sacamos de SUSP_READY
@@ -87,7 +89,7 @@ void ver_de_des_suspender_procesos() {
             
             // No incrementamos 'i' porque al remover, el próximo elemento toma este índice
         } else {
-            break; 
+            break; //i++?
         }
     }
     

@@ -10,6 +10,7 @@ t_list* huecos_libres;
 pthread_mutex_t mutex_procesos;
 pthread_mutex_t mutex_sticks;
 pthread_mutex_t mutex_huecos; 
+pthread_mutex_t mutex_fd_ks;
 
 //void* espacio_usuario;
 

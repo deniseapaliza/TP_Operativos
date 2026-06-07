@@ -24,6 +24,7 @@ void iniciar_planificador() {
     pthread_mutex_init(&mutex_cola_block, NULL);
     pthread_mutex_init(&mutex_cola_susp_ready, NULL);
     pthread_mutex_init(&mutex_compactacion, NULL);
+    pthread_mutex_init(&mutex_fd_km, NULL);
 
     crear_cola_ready();
 

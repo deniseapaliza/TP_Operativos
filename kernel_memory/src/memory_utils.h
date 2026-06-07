@@ -40,6 +40,7 @@ extern t_list* procesos;
 extern pthread_mutex_t mutex_procesos;
 extern pthread_mutex_t mutex_sticks;
 extern pthread_mutex_t mutex_huecos; 
+extern pthread_mutex_t mutex_fd_ks;
 
 //extern void* espacio_usuario;
 

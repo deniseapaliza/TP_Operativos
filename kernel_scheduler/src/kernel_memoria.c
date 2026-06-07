@@ -20,12 +20,14 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
     agregar_a_paquete(p, &pcb->pid, sizeof(int));
     agregar_a_paquete(p, &id_seg,   sizeof(int));
     agregar_a_paquete(p, &tamanio,  sizeof(int));
+
+    int resultado;
+    pthread_mutex_lock(&mutex_fd_km);
     enviar_paquete(p, fd_kernel_memory);
     eliminar_paquete(p);
- 
     //  recibir respuesta: 0=OK, -1=sin memoria, -2=necesita compactar
-    int resultado;
     recv(fd_kernel_memory, &resultado, sizeof(int), MSG_WAITALL);
+    pthread_mutex_unlock(&mutex_fd_km);
  
     if (resultado == 0) {
         // oK: el proceso sigue ejecutando
@@ -64,15 +66,18 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
         }
 
         //Mandar a compactar
+        int confirmacion;
+        
+        pthread_mutex_lock(&mutex_fd_km);
         op_code cod = COMPACTAR_MEMORIA;
         send(fd_kernel_memory, &cod, sizeof(op_code), 0);
-
-        int confirmacion;
         recv(fd_kernel_memory, &confirmacion, sizeof(int), MSG_WAITALL);
-        log_info(logger, "## Fin de compactación");
+        pthread_mutex_unlock(&mutex_fd_km);
 
-        //Reanudar el Mundo y reintentamos la asignacion
+        log_info(logger, "## Fin de compactación");
         pthread_mutex_unlock(&mutex_compactacion);
+
+        // Reintentar
         handle_mem_alloc(pcb, id_seg, tamanio, socket_cpu);
  
     } else {

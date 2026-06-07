@@ -55,4 +55,9 @@ void op_enviar_tabla_segmentos(int socket);
 
 void op_mandar_segment_max_size_a_cpu(int socket);
 
+//Aux
+int recibir_pid(int socket);
+
+int obtener_memoria_libre();
+
 #endif

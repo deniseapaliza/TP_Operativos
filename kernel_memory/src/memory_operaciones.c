@@ -136,10 +136,7 @@ void op_fetch(int socket) {
 
 
 void op_enviar_contexto(int socket) {
-    t_list* args = recibir_paquete(socket);
-    int* pid_ptr = (int *)list_get(args, 0);
-    int pid = *pid_ptr;
-    list_destroy_and_destroy_elements(args, free);
+    int pid = recibir_pid(socket);
 
     log_info(logger, "Memoria recibió pedido de contexto para PID: %d", pid);
 
@@ -221,13 +218,8 @@ void op_guardar_contexto(int socket) {
 
 
 void op_espacio(int socket) {
-    pthread_mutex_lock(&mutex_huecos);
-    int espacio = 0;
-    for (int i = 0; i < list_size(huecos_libres); i++) {
-        t_hueco* h = list_get(huecos_libres, i);
-        espacio += h->tamanio;
-    }
-    pthread_mutex_unlock(&mutex_huecos);
+    int espacio = obtener_memoria_libre();
+
     send(socket, &espacio, sizeof(int), 0);
 }
 
@@ -236,9 +228,7 @@ void op_espacio(int socket) {
 // ==========================================
 
 void op_suspender_proceso(int socket) {
-    t_list* args = recibir_paquete(socket);
-    int pid = *(int*) list_get(args, 0);
-    list_destroy_and_destroy_elements(args, free);
+    int pid = recibir_pid(socket);
 
     log_info(logger, "## Memoria: Solicitud de suspensión recibida para PID %d", pid);
 
@@ -287,9 +277,7 @@ void op_suspender_proceso(int socket) {
 }
 
 void op_des_suspender_proceso(int socket_scheduler) {
-    t_list* args = recibir_paquete(socket_scheduler);
-    int pid = *(int*)list_get(args, 0);
-    list_destroy_and_destroy_elements(args, free);
+    int pid = recibir_pid(socket_scheduler);
 
     log_info(logger, "## Evaluando des-suspensión para PID %d", pid);
 
@@ -321,13 +309,7 @@ void op_des_suspender_proceso(int socket_scheduler) {
         list_add(segmentos_recuperados, seg);
     }
 
-    pthread_mutex_lock(&mutex_huecos);
-    int total_libre = 0;
-    for (int i = 0; i < list_size(huecos_libres); i++) {
-        t_hueco* h = list_get(huecos_libres, i);
-        total_libre += h->tamanio;
-    }
-    pthread_mutex_unlock(&mutex_huecos);
+    int total_libre = obtener_memoria_libre();
 
     if (total_libre < tamanio_total_necesitado) {
         log_info(logger, "No hay espacio suficiente para des-suspender PID %d (Faltan bytes)", pid);
@@ -350,6 +332,11 @@ void op_des_suspender_proceso(int socket_scheduler) {
         int resultado = crear_segmento(pid, seg->id_segmento, seg->tamanio);
         
         if (resultado == -2) {
+            for (int j = i; j < list_size(segmentos_recuperados); j++) {
+                t_segmento_swap* s = list_get(segmentos_recuperados, j);
+                free(s->contenido);
+            }
+            list_destroy_and_destroy_elements(segmentos_recuperados, free);
             int rechazo = 0;
             send(socket_scheduler, &rechazo, sizeof(int), 0);
             return;
@@ -373,9 +360,7 @@ void op_des_suspender_proceso(int socket_scheduler) {
 }
 
 void op_finalizar_proceso(int socket) {
-    t_list* args = recibir_paquete(socket);
-    int pid = *(int*) list_get(args, 0);
-    list_destroy_and_destroy_elements(args, free);
+    int pid = recibir_pid(socket);
 
     finalizar_proceso(pid);
 
@@ -628,4 +613,24 @@ void op_mandar_segment_max_size_a_cpu(int socket) {
     send(socket, &max_segment_size, sizeof(int), 0); 
 }
 
+//Auxiliares
+int recibir_pid(int socket){
+    t_list* args = recibir_paquete(socket);
+    int pid = *(int*) list_get(args, 0);
+    list_destroy_and_destroy_elements(args, free);
+    return pid;
+}
+
+int obtener_memoria_libre(){
+    pthread_mutex_lock(&mutex_huecos);
+
+    int libre = 0;
+    for(int i = 0; i < list_size(huecos_libres); i++){
+        t_hueco* h = list_get(huecos_libres, i);
+        libre += h->tamanio;
+    }
+
+    pthread_mutex_unlock(&mutex_huecos);
+    return libre;
+}
 

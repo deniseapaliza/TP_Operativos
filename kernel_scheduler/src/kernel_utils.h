@@ -59,6 +59,7 @@ extern pthread_mutex_t mutex_cola_susp_ready;
 extern t_list* lista_mutex;
 extern pthread_mutex_t mutex_lista_mutex;
 extern pthread_mutex_t mutex_compactacion;
+extern pthread_mutex_t mutex_fd_km;
 
 // --- SEMÁFOROS DE PLANIFICACIÓN ---
 extern sem_t sem_procesos_new;

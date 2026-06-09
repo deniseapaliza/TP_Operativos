@@ -146,13 +146,13 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             accion = ejecutar_mov_in(ctx, tokens[1]);
             return accion;
 
-        case INS_MOV_OUT: //para check3
-            //TODO
-            break;
+        case INS_MOV_OUT:
+            accion = ejecutar_mov_out(ctx, tokens[1]);
+            return accion;
 
         case INS_COPY_MEM: //para check3
-            //TODO
-            break;
+            //accion = ejecutar_copy_mem();
+            return accion;
 
         case INS_SET:   
             accion = ejecutar_set(ctx, tokens[1], tokens[2]);
@@ -183,8 +183,14 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             return accion;
 
         case INS_MEM_ALLOC: //para check3
-            ctx->PC++;
-            return LLEGADA_DE_SYSCALL;
+            //accion = ejecutar_mem_alloc(); //VER PARAMETROS. RETORNA LLEGADA_DE_SYSCALL
+            //ctx->PC++;
+            return accion;
+
+        case INS_MEM_FREE: //para check3
+            //accion = ejecutar_mem_free(); //VER PARAMETROS. RETORNA LLEGADA_DE_SYSCALL
+            //ctx->PC++;
+            return accion;
             
         case INS_STDOUT:
             accion = ejecutar_stdout(ctx, tokens[1], tokens[2]);
@@ -194,17 +200,13 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             accion = ejecutar_stdin(ctx, tokens[1], tokens[2]);
             return LLEGADA_DE_IO;
 
-        case INS_INIT_PROC:
-            ctx->PC++;   // ENTRA EN UN BUCLE ETERNO SI NO SE CREARON 1100 PROCESOS CUANDO CORRI EL ARCHIVO NUEVO
-            return LLEGADA_DE_SYSCALL;
-
-        case INS_MEM_FREE: //para check3
-            ctx->PC++;
-            return LLEGADA_DE_SYSCALL;
-        
         case INS_SLEEP:
             accion = ejecutar_sleep(ctx, tokens[1]);
             return accion; // FIJARSE si hay que hacer llegada de syscall
+
+        case INS_INIT_PROC:
+            ctx->PC++;   // ENTRA EN UN BUCLE ETERNO SI NO SE CREARON 1100 PROCESOS CUANDO CORRI EL ARCHIVO NUEVO
+            return LLEGADA_DE_SYSCALL;
 
         case INS_EXIT:
             accion = ejecutar_exit();

@@ -217,6 +217,8 @@ void compactar_memoria(void) {
     pthread_mutex_unlock(&mutex_procesos);
 }
 
+
+
 int traducir_dir_logica(int pid, int dir_logica, int tamanio, int* dir_fisica_out) {
     int tam_max_seg = config_get_int_value(config, "SEGMENT_MAX_SIZE");
     int num_seg     = dir_logica / tam_max_seg;
@@ -249,6 +251,8 @@ int traducir_dir_logica(int pid, int dir_logica, int tamanio, int* dir_fisica_ou
     pthread_mutex_unlock(&mutex_procesos);
     return 0;
 }
+
+
 
 void agregar_hueco(int base, int tamanio) {
     t_hueco* hueco = malloc(sizeof(t_hueco));

@@ -315,16 +315,80 @@ pedir_memoria_a_scheduler(50)
 
 tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     int tamanio = calcular_tamanio_registro(registro_destino);
-    // 2. Traducimos la lógica de SI a Física (La etapa "Decode" teórica ocurre acá)
+
     int fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, tamanio);
     if (fisica == -1) {
-        return ERROR_SEGMENTACION; // Esto hace que el switch devuelva el error y desaloje!
+        return ERROR_SEGMENTACION;
     }
-    // 3. Le mandamos el paquete a la Memoria pidiendole leer en la direccion 'fisica'
-    // 4. Esperamos la respuesta de la Memoria
-    // 5. Guardamos el valor que nos respondió en el registro_destino
+
+    t_paquete* paquete = crear_paquete(LEER_MEMORIA);
+    agregar_a_paquete(paquete, &fisica, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
+
+    op_code codigo = recibir_operacion(fd_kernel_memory); //recibimos RESPUESTA_DE_LECTURA
+    if(codigo != RESPUESTA_DE_LECTURA) {
+        log_error(logger, "No se leyó correctamente.");
+        return ERROR_SEGMENTACION;
+    }
+    
+    t_list* respuesta = recibir_paquete(fd_kernel_memory);
+
+    void* valor_leido = list_get(respuesta, 0);
+    if (tamanio == 1) {
+        uint8_t* reg8 = buscar_registro_8(ctx, registro_destino);
+            *reg8 = *(uint8_t*)valor_leido;
+    } else {
+        uint32_t* reg32 = buscar_registro_32(ctx, registro_destino);
+            *reg32 = *(uint32_t*)valor_leido;
+    }
+
+    list_destroy_and_destroy_elements(respuesta, free);
+
     return CONTINUAR_EJECUCION;
 }
+
+
+
+tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
+    int tamanio = calcular_tamanio_registro(registro_origen);
+
+    int fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, tamanio);
+    if (fisica == -1) {
+        return ERROR_SEGMENTACION;
+    }
+
+    void* valor_a_enviar; 
+
+    if (tamanio == 1) {
+        uint8_t* reg8 = buscar_registro_8(ctx, registro_origen);
+        valor_a_enviar = reg8;
+    } else {
+        uint32_t* reg32 = buscar_registro_32(ctx, registro_origen);
+        valor_a_enviar = reg32;
+    }
+
+    t_paquete* paquete = crear_paquete(ESCRIBIR_MEMORIA); 
+    agregar_a_paquete(paquete, &fisica, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    
+    agregar_a_paquete(paquete, valor_a_enviar, tamanio); 
+
+    enviar_paquete(paquete, fd_kernel_memory);
+    eliminar_paquete(paquete);
+
+    op_code codigo = recibir_operacion(fd_kernel_memory); 
+    if(codigo != RESPUESTA_DE_ESCRITURA) { // acar eibimos RESPUESTA_DE_ESCRITURA.
+        log_error(logger, "La escritura en memoria malió sal.");
+        return ERROR_SEGMENTACION; 
+    }
+    
+    return CONTINUAR_EJECUCION;
+}
+
+
+
 
 
 

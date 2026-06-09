@@ -371,6 +371,7 @@ void op_finalizar_proceso(int socket) {
 // ==========================================
 //  FUNCIONES DE PARA STICKS
 // ==========================================
+
 void op_leer_memoria(int socket) {
     t_list* args   = recibir_paquete(socket);
     int pid        = *(int*) list_get(args, 0);

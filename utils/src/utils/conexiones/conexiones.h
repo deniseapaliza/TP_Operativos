@@ -93,6 +93,9 @@ typedef enum
     RESP_ERROR,
     RESP_SEG_FAULT,
     RESP_NECESITA_COMPACTAR,
+    RESPUESTA_DE_LECTURA,
+    RESPUESTA_DE_ESCRITURA,
+
 
     // ── Notificaciones Kernel Memory → Kernel Scheduler ──────
     NOTIF_MAS_MEMORIA,      // se conectó un stick nuevo

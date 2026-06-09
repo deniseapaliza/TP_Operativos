@@ -33,14 +33,13 @@ tipo_de_codigo_ins obtener_codigo(char* operacion) {
 
 
 //SET (Registro, Valor): Asigna al registro el valor pasado como parámetro.
-void ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
+tipo_de_accion ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
     // vemos si matchea con los de 8 bits
     uint8_t* reg8 = buscar_registro_8(ctx, nombre_reg);
     if (reg8 != NULL) {
         uint8_t valor = (uint8_t)atoi(valorPasado);
         *reg8 = valor; 
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
-        return;
     }
 
     // si no estaba debe entrar si o si por aca. en ls vonsigna acallara que se llaman con paarametros validos
@@ -49,15 +48,15 @@ void ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
         uint32_t valor = atoi(valorPasado);
         *reg32 = valor;
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
-        return;
     }
+    return CONTINUAR_EJECUCION;
 
 }
 
 
 // SUM (Registro Destino, Registro Origen): Suma al Registro Destino el Registro Origen y
 // deja el resultado en el Registro Destino.  AX=1    BX= 2   ->   BX=3
-void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
+tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     
     //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
     //a continuacion en el condicional
@@ -67,8 +66,8 @@ void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
         *reg_dest_de_8 += *reg_orig_de_8;
     /*    log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);*/
         log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_8, reg_dest, *reg_dest_de_8 - *reg_orig_de_8, *reg_dest_de_8);
-        return;
-    }
+
+        }
 
     uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_orig);
     uint32_t* reg_dest_de_32 = buscar_registro_32 (ctx, reg_dest);
@@ -76,13 +75,14 @@ void ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
         *reg_dest_de_32 += *reg_orig_de_32;
      //   log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
          log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_32, reg_dest, *reg_dest_de_32 - *reg_orig_de_32, *reg_dest_de_32);
-        return;
     }
+    return CONTINUAR_EJECUCION;
+
 }
     
 //SUB (Registro Destino, Registro Origen): Resta al Registro Destino el Registro Origen
 // y deja el resultado en el Registro Destino.
-void ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
+tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     
     //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
     //a continuacion en el condicional
@@ -91,7 +91,7 @@ void ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
         *reg_dest_de_8 -= *reg_orig_de_8;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
-        return;
+        
     }
 
     uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_orig);
@@ -99,8 +99,10 @@ void ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if(reg_orig_de_32){
         *reg_dest_de_32 -= *reg_orig_de_32;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
-        return;
+
     }    
+    return CONTINUAR_EJECUCION;
+
 }
 
 //JNZ (Registro, Instrucción): Si el valor del registro es distinto de cero, 
@@ -108,7 +110,7 @@ void ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
 
 //Si el valor del registro indicado no es cero, entonces el Program Counter (PC) debe saltar a una instrucción específica
 //Jump if Not Zero
-void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) { 
+tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) { 
     uint32_t nuevo_PC = (uint32_t)atoi(num_instruccion);
 
     uint8_t* reg_de_8 = buscar_registro_8 (ctx, registro);
@@ -116,7 +118,7 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
         if(*reg_de_8 !=0) {
             ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1. (solucion momentanea)
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
-            return;
+            return CONTINUAR_EJECUCION;
         }
     }
 
@@ -125,12 +127,13 @@ void ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) {
         if(*reg_de_32 !=0) {
             ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1.
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
-            return;
+            return CONTINUAR_EJECUCION;
         }
     }
     
     //si no entra en ningunn condicional entonces seguimos como si nada
     log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
+    return CONTINUAR_EJECUCION;
 }
 
 /* NO LO USAMOS MAS AL ENVIAR COSAS POR PAQUETE
@@ -161,7 +164,7 @@ void enviar_nombre_mutex_a_scheduler(char* nombre) {
 
 
 //-------------- Instrucciones Syscalls -----------
-void ejecutar_mutex_create(t_contexto* ctx, char* registro) {
+tipo_de_accion ejecutar_mutex_create(t_contexto* ctx, char* registro) {
     ctx->PC++;
     enviar_contexto_a_memoria(ctx);
 
@@ -173,10 +176,11 @@ void ejecutar_mutex_create(t_contexto* ctx, char* registro) {
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: MUTEX_CREATE - %s", ctx->pid, registro);
-  
+    
+    return MUTEX_ENVIADO;
 }
 
-void ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
+tipo_de_accion ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
     ctx->PC++;
     enviar_contexto_a_memoria(ctx);
 
@@ -187,9 +191,11 @@ void ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: MUTEX_UNLOCK - %s", ctx->pid, registro);
+
+    return MUTEX_ENVIADO;
 }
 
-void ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
+tipo_de_accion ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
     ctx->PC++;
     enviar_contexto_a_memoria(ctx);
 
@@ -200,9 +206,11 @@ void ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: MUTEX_LOCK - %s", ctx->pid, registro);
+
+    return MUTEX_ENVIADO;
 }
 
-void ejecutar_sleep(t_contexto* ctx, char* registro) {
+tipo_de_accion ejecutar_sleep(t_contexto* ctx, char* registro) {
     ctx->PC++;
     int tiempo_ms = atoi(registro);
 
@@ -220,9 +228,15 @@ void ejecutar_sleep(t_contexto* ctx, char* registro) {
     log_info(logger, "## PID: %d - Ejecutando: SLEEP - %s", ctx->pid, registro);
 
     eliminar_paquete(paquete);
+
+    return LLEGADA_DE_IO;
 }
 
-void ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
+tipo_de_accion ejecutar_exit(){
+    return FINALIZAR_EJECUCION_CPU;
+}
+
+tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     ctx->PC++;
 
     // leemos los valores de los registros 
@@ -239,9 +253,11 @@ void ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", ctx->pid, reg_dir, reg_tam);
+
+    return LLEGADA_DE_IO;
 }
 
-void ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
+tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     ctx->PC++;
 
     uint32_t dir_logica = *buscar_registro_32(ctx, reg_dir);
@@ -257,7 +273,15 @@ void ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
+    return LLEGADA_DE_IO; 
 }
+
+
+tipo_de_accion ejecutar_noop(){
+    return CONTINUAR_EJECUCION;
+}
+
+
 
 
 //-------------- Instrucciones de Memoria -----------
@@ -271,7 +295,7 @@ void ejecutar_mov_in(t_contexto* ctx, char* reg, int direccion){
 pedir_memoria_a_scheduler(50)
 }
 
-void ejecutar_mov_out(){
+tipo_ ejecutar_mov_out(){
     
 pedir_memoria_a_scheduler(50)
 
@@ -288,7 +312,7 @@ pedir_memoria_a_scheduler(50)
 
 */
 
-/* TODO
+
 tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     int tamanio = calcular_tamanio_registro(registro_destino);
     // 2. Traducimos la lógica de SI a Física (La etapa "Decode" teórica ocurre acá)
@@ -301,7 +325,7 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     // 5. Guardamos el valor que nos respondió en el registro_destino
     return CONTINUAR_EJECUCION;
 }
-*/
+
 
 
 

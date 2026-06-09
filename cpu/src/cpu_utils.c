@@ -48,7 +48,9 @@ int calcular_tamanio_registro(char* registro) {
         ||(strcmp(registro, "ECX") == 0) ||(strcmp(registro, "EDX") == 0)
         ||(strcmp(registro, "SI") == 0)||(strcmp(registro, "DI") == 0)){
         return 4;
-    }    
+    } else {
+        return -1;
+    }
 }
 
 
@@ -70,6 +72,35 @@ void empaquetar_contexto(t_paquete* paquete, t_contexto* ctx) {
 
 
 
+
+int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamanio) {
+    t_list* tabla = ctx->tabla_de_segmentos;
+
+    int num_segmento = dir_logica / TAM_MAX_SEGMENTO_GLOBAL;
+    int desplazamiento = dir_logica % TAM_MAX_SEGMENTO_GLOBAL;
+
+    t_segmento* segmento_real = NULL;
+
+    for (int i = 0; i < list_size(tabla); i++) {
+        t_segmento* seg_actual = list_get(tabla, i);
+        if (seg_actual->id_segmento == num_segmento) {
+            segmento_real = seg_actual;
+            break;
+        }
+    }
+
+   //para el segmentation Fault :o
+    if (segmento_real == NULL) {
+        return -1;
+    }
+    if ((desplazamiento + tamanio) > segmento_real->limite) { 
+        return -1;
+    }
+
+    int direccion_fisica = segmento_real->base + desplazamiento;
+
+    return direccion_fisica;
+}
 
 
 

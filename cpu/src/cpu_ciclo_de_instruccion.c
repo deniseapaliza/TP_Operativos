@@ -102,7 +102,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     proceso_terminado = true;       
                     break;
 
-                case FINALIZAR_PROCESO_CPU:
+                case FINALIZAR_EJECUCION_CPU:
                     log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
                     enviar_contexto_a_memoria(ctx);
                     pedir_desalojo_al_scheduler(ctx, MOTIVO_EXIT_SUCCESS);
@@ -135,16 +135,16 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
 
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     tipo_de_codigo_ins codigo = obtener_codigo(tokens[0]);
+    tipo_de_accion accion;
     
     switch (codigo) {
         case INS_NOOP:
-            return CONTINUAR_EJECUCION;
-            break;
+            accion = ejecutar_noop();
+            return accion;
 
         case INS_MOV_IN:
-            //ejecutar_mov_in(ctx, tokens[1]);
-            return CONTINUAR_EJECUCION;
-            break;
+            accion = ejecutar_mov_in(ctx, tokens[1]);
+            return accion;
 
         case INS_MOV_OUT: //para check3
             //TODO
@@ -155,65 +155,60 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             break;
 
         case INS_SET:   
-            ejecutar_set(ctx, tokens[1], tokens[2]); // VER PARAMETROS
-            return CONTINUAR_EJECUCION;
-            break;
+            accion = ejecutar_set(ctx, tokens[1], tokens[2]);
+            return accion;
 
         case INS_SUM:
-            ejecutar_sum(ctx, tokens[1], tokens[2]); //VER PARAMETROS
-            
-            return CONTINUAR_EJECUCION;
-            break;
+            accion = ejecutar_sum(ctx, tokens[1], tokens[2]);
+            return accion;
 
         case INS_SUB: 
-            ejecutar_sub(ctx, tokens[1], tokens[2]); 
-            return CONTINUAR_EJECUCION;
-            break;
+            accion = ejecutar_sub(ctx, tokens[1], tokens[2]);
+            return accion;
 
         case INS_JNZ: 
-            ejecutar_jnz(ctx, tokens[1], tokens[2]); 
-            return CONTINUAR_EJECUCION;
-            break;
+            accion = ejecutar_jnz(ctx, tokens[1], tokens[2]); 
+            return accion;
 
         case INS_MUTEX_CREATE: 
-            ejecutar_mutex_create(ctx, tokens[1]);
-            return MUTEX_ENVIADO;
-            break;
+            accion = ejecutar_mutex_create(ctx, tokens[1]);
+            return accion;
         
         case INS_MUTEX_UNLOCK: 
-            ejecutar_mutex_unlock(ctx, tokens[1]);
-            return MUTEX_ENVIADO;
-            break;
-            
+            accion = ejecutar_mutex_unlock(ctx, tokens[1]);
+            return accion;
+
+        case INS_MUTEX_LOCK: 
+            accion = ejecutar_mutex_lock(ctx, tokens[1]);
+            return accion;
+
         case INS_MEM_ALLOC: //para check3
             ctx->PC++;
             return LLEGADA_DE_SYSCALL;
+            
         case INS_STDOUT:
-            ejecutar_stdout(ctx, tokens[1], tokens[2]);
-            return LLEGADA_DE_IO;
-            break;
+            accion = ejecutar_stdout(ctx, tokens[1], tokens[2]);
+            return accion;
+
         case INS_STDIN:
-            ejecutar_stdin(ctx, tokens[1], tokens[2]);
+            accion = ejecutar_stdin(ctx, tokens[1], tokens[2]);
             return LLEGADA_DE_IO;
-            break;
+
         case INS_INIT_PROC:
             ctx->PC++;   // ENTRA EN UN BUCLE ETERNO SI NO SE CREARON 1100 PROCESOS CUANDO CORRI EL ARCHIVO NUEVO
             return LLEGADA_DE_SYSCALL;
+
         case INS_MEM_FREE: //para check3
             ctx->PC++;
             return LLEGADA_DE_SYSCALL;
-        case INS_MUTEX_LOCK: 
-            ejecutar_mutex_lock(ctx, tokens[1]);
-            return MUTEX_ENVIADO;
-            break;
         
         case INS_SLEEP:
-            ejecutar_sleep(ctx, tokens[1]);
-            return LLEGADA_DE_IO; // FIJARSE si hay que hacer llegada de syscall
-            break;
+            accion = ejecutar_sleep(ctx, tokens[1]);
+            return accion; // FIJARSE si hay que hacer llegada de syscall
 
         case INS_EXIT:
-            return FINALIZAR_PROCESO;
+            accion = ejecutar_exit();
+            return accion;
 
         default:
             return ERROR_SEGMENTACION;
@@ -243,35 +238,6 @@ bool esInstruccionDeMemoria(char* instruccion){
 }
 */
 
-
-int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamanio) {
-    t_list* tabla = ctx->tabla_de_segmentos;
-
-    int num_segmento = dir_logica / TAM_MAX_SEGMENTO_GLOBAL;
-    int desplazamiento = dir_logica % TAM_MAX_SEGMENTO_GLOBAL;
-
-    t_segmento* segmento_real = NULL;
-
-    for (int i = 0; i < list_size(tabla); i++) {
-        t_segmento* seg_actual = list_get(tabla, i);
-        if (seg_actual->id_segmento == num_segmento) {
-            segmento_real = seg_actual;
-            break;
-        }
-    }
-
-   //para el segmentation Fault :o
-    if (segmento_real == NULL) {
-        return -1;
-    }
-    if ((desplazamiento + tamanio) > segmento_real->limite) { 
-        return -1;
-    }
-
-    int direccion_fisica = segmento_real->base + desplazamiento;
-
-    return direccion_fisica;
-}
 
 
 

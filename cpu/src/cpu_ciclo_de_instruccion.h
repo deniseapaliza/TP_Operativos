@@ -28,14 +28,7 @@
     INS_SLEEP
 } tipo_de_codigo_ins;*/
 
-typedef enum {
-    CONTINUAR_EJECUCION,
-    LLEGADA_DE_SYSCALL,
-    LLEGADA_DE_IO,
-    FINALIZAR_PROCESO_CPU,
-    ERROR_SEGMENTACION,
-    MUTEX_ENVIADO 
-} tipo_de_accion; 
+
 
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens);
 void ejecutar_ciclo_instruccion(t_contexto* ctx);

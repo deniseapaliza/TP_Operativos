@@ -41,6 +41,18 @@ extern int TAM_MAX_SEGMENTO_GLOBAL;
 
 
 typedef enum {
+    CONTINUAR_EJECUCION,
+    LLEGADA_DE_SYSCALL,
+    LLEGADA_DE_IO,
+    FINALIZAR_EJECUCION_CPU,
+    ERROR_SEGMENTACION,
+    MUTEX_ENVIADO 
+} tipo_de_accion; 
+
+
+
+
+typedef enum {
     INS_NOOP,
     INS_SET,
     INS_MOV_IN,
@@ -68,6 +80,7 @@ uint8_t* buscar_registro_8(t_contexto* ctx, char* nombre);
 uint32_t* buscar_registro_32(t_contexto* ctx, char* nombre);
 
 
+
 typedef struct {
     int socket;
     int base_fisica;
@@ -77,6 +90,8 @@ typedef struct {
 void empaquetar_contexto(t_paquete* paquete, t_contexto* ctx);
 
 int calcular_tamanio_registro(char* registro);
+
+int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamanio);
 
 #endif
 

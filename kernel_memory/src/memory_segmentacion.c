@@ -219,7 +219,7 @@ void compactar_memoria(void) {
 
 
 
-int traducir_dir_logica(int pid, int dir_logica, int tamanio, int* dir_fisica_out) {
+/*int traducir_dir_logica(int pid, int dir_logica, int tamanio, int* dir_fisica_out) {
     int tam_max_seg = config_get_int_value(config, "SEGMENT_MAX_SIZE");
     int num_seg     = dir_logica / tam_max_seg;
     int desplaz     = dir_logica % tam_max_seg;
@@ -250,7 +250,7 @@ int traducir_dir_logica(int pid, int dir_logica, int tamanio, int* dir_fisica_ou
     *dir_fisica_out = seg->base + desplaz;
     pthread_mutex_unlock(&mutex_procesos);
     return 0;
-}
+}*/
 
 
 

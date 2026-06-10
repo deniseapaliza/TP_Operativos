@@ -30,29 +30,7 @@ int main(int argc, char* argv[]) {
 
     // Crear proceso inicial (PID 0)
     log_info(logger, "SWAP lista para recibir procesos");
-/*
-	char* ip_escucha = config_get_string_value(config, "IP_ESCUCHA");
-    char* puerto_escucha = config_get_string_value(config, "PUERTO_ESCUCHA");
-	
-	//INICIO EL KERNEL SCHEDULER COMO SERVIDOR
-	
-	int server = iniciar_servidor(ip_escucha, puerto_escucha);   
 
-	log_info(logger, "Kernel Scheduler listo para recibir conexiones");
-
-	/*Logger
-	logger = log_create("swap.log", "SWAP", 1, LOG_LEVEL_INFO);
-	
-	//config
-	config = config_create("src/swap.config"); // cambio de config del io, permitio no imprimir segmentation fault en la terminal 
-	if(config == NULL) {
-        log_error(logger, "Error: no se encontró swap.config");
-        log_destroy(logger);
-        return EXIT_FAILURE;
-	}
-	//Conexion a kernel memory
-	conectar_a_kernel_memory(config);
-*/
     while(1) {
        sleep(1);
     }

@@ -45,7 +45,7 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
                 log_info(logger, "Enviando a I/O %s petición de STDOUT (PID %d)", io->nombre, siguiente->pid);
                 
                 // Pedimos la lectura a Kernel Memory JUSTO antes de enviarla
-                void* buf = solicitar_lectura_kernel_memory(siguiente->pid, siguiente->io_dir_logica, siguiente->io_tamanio);
+                void* buf = solicitar_lectura_kernel_memory(siguiente->pid, siguiente->io_dir_fisica, siguiente->io_tamanio);
                 
                 if (buf != NULL) {
                     enviar_io_stdout(io->socket_cliente, siguiente->pid, buf, siguiente->io_tamanio);
@@ -134,7 +134,7 @@ void handle_io_stdin(int socket) {
     *ctx = *ctx_ptr;
 
     char* nombre_io = string_duplicate((char*) list_get(datos, 1));
-    uint32_t dir_logica = *(uint32_t*) list_get(datos, 2);
+    uint32_t dir_fisica = *(uint32_t*) list_get(datos, 2);
     int tamanio = *(int*) list_get(datos, 3);
 
     list_destroy_and_destroy_elements(datos, free);
@@ -169,7 +169,7 @@ void handle_io_stdin(int socket) {
 
     pcb->io_op_pendiente = OP_IO_STDIN;
     pcb->io_tamanio = tamanio;
-    pcb->io_dir_logica = dir_logica;
+    pcb->io_dir_fisica = dir_fisica;
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
@@ -196,7 +196,7 @@ void handle_io_stdout(int socket) {
     *ctx = *ctx_ptr;
 
     char* nombre_io = string_duplicate((char*) list_get(datos, 1));
-    uint32_t dir_logica = *(uint32_t*) list_get(datos, 2);
+    uint32_t dir_fisica = *(uint32_t*) list_get(datos, 2);
     int tamanio = *(int*) list_get(datos, 3);
 
     list_destroy_and_destroy_elements(datos, free);
@@ -232,7 +232,7 @@ void handle_io_stdout(int socket) {
 
     pcb->io_op_pendiente = OP_IO_STDOUT;
     pcb->io_tamanio = tamanio;
-    pcb->io_dir_logica = dir_logica;
+    pcb->io_dir_fisica = dir_fisica;
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
@@ -274,7 +274,7 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
     if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
         int bytes;
         void* datos = recibir_buffer(&bytes, socket); 
-        solicitar_escritura_kernel_memory(pcb_despertado->pid, pcb_despertado->io_dir_logica, datos, bytes);
+        solicitar_escritura_kernel_memory(pcb_despertado->pid, pcb_despertado->io_dir_fisica, datos, bytes);
         free(datos);
     }
     // STDOUT y SLEEP: no requieren acción extra en FIN_IO
@@ -328,23 +328,30 @@ void enviar_io_stdout(int socket_io, int pid, void* buffer, int tamanio) {
 
 // Comunicación con Kernel Memory
 
-void* solicitar_lectura_kernel_memory(int pid, uint32_t dir_logica, int tamanio) {
+void* solicitar_lectura_kernel_memory(int pid, uint32_t dir_fisica, int tamanio) {
+    pthread_mutex_lock(&mutex_fd_km);
+    
     t_paquete* p = crear_paquete(LEER_MEMORIA);
     agregar_a_paquete(p, &pid,        sizeof(int));
-    agregar_a_paquete(p, &dir_logica, sizeof(uint32_t));
+    agregar_a_paquete(p, &dir_fisica, sizeof(uint32_t));
     agregar_a_paquete(p, &tamanio,    sizeof(int));
     enviar_paquete(p, fd_kernel_memory);
     eliminar_paquete(p);
  
     int tamanio_buffer;
     void* buffer = recibir_buffer(&tamanio_buffer, fd_kernel_memory);
+    
+    pthread_mutex_unlock(&mutex_fd_km);
+
     return buffer;
 }
  
-void solicitar_escritura_kernel_memory(int pid, uint32_t dir_logica, void* datos, int tamanio) {
+void solicitar_escritura_kernel_memory(int pid, uint32_t dir_fisica, void* datos, int tamanio) {
+    pthread_mutex_lock(&mutex_fd_km);
+    
     t_paquete* p = crear_paquete(ESCRIBIR_MEMORIA);
     agregar_a_paquete(p, &pid,        sizeof(int));
-    agregar_a_paquete(p, &dir_logica, sizeof(uint32_t));
+    agregar_a_paquete(p, &dir_fisica, sizeof(uint32_t));
     agregar_a_paquete(p, &tamanio,    sizeof(int));
     agregar_a_paquete(p, datos,       tamanio);
     enviar_paquete(p, fd_kernel_memory);
@@ -353,4 +360,6 @@ void solicitar_escritura_kernel_memory(int pid, uint32_t dir_logica, void* datos
     // Esperar confirmación del KM
     int ok;
     recv(fd_kernel_memory, &ok, sizeof(int), MSG_WAITALL);
+
+    pthread_mutex_unlock(&mutex_fd_km);
 }

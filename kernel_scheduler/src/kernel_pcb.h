@@ -24,7 +24,7 @@ typedef struct {
     int tiempo_bloqueo_pendiente;
     t_estado estado;
     t_contexto* contexto;
-    uint32_t io_dir_logica;
+    uint32_t io_dir_fisica;
     int io_tamanio;
     int io_op_pendiente;
     long timestamp_suspension;

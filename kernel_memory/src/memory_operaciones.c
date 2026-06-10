@@ -374,50 +374,59 @@ void op_finalizar_proceso(int socket) {
 
 void op_leer_memoria(int socket) {
     t_list* args   = recibir_paquete(socket);
-    int pid        = *(int*) list_get(args, 0);
-    int dir_logica = *(int*) list_get(args, 1);
-    int tamanio    = *(int*) list_get(args, 2);
+    int pid             = *(int*) list_get(args, 0);
+    uint32_t dir_fisica = *(uint32_t*) list_get(args, 1);
+    int tamanio         = *(int*) list_get(args, 2);
     list_destroy_and_destroy_elements(args, free);
 
-    int dir_fisica;
+    /*int dir_fisica;
     if (traducir_dir_logica(pid, dir_logica, tamanio, &dir_fisica) != 0) {
         int zero = 0;
         send(socket, &zero, sizeof(int), 0);
         return;
-    }
+    }*/
 
-    log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d",
-             pid, dir_fisica, tamanio);
+    log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica, tamanio);
 
     void* buffer = leer_fisico((uint32_t)dir_fisica, tamanio);
 
-    send(socket, &tamanio, sizeof(int), 0);
-    send(socket, buffer,   tamanio,     0);
+    //send(socket, &tamanio, sizeof(int), 0);
+    //send(socket, buffer, tamanio, 0);
+    t_paquete* respuesta = crear_paquete(RESPUESTA_DE_LECTURA);
+
+    agregar_a_paquete(respuesta, buffer, tamanio);
+    enviar_paquete(respuesta, socket);
+    eliminar_paquete(respuesta);
+
     free(buffer);
 }
 
 void op_escribir_memoria(int socket) {
     t_list* args   = recibir_paquete(socket);
-    int pid        = *(int*) list_get(args, 0);
-    int dir_logica = *(int*) list_get(args, 1);
-    int tamanio    = *(int*) list_get(args, 2);
-    void* datos    =         list_get(args, 3);
+    int pid             = *(int*) list_get(args, 0);
+    uint32_t dir_fisica = *(uint32_t*) list_get(args, 1);
+    int tamanio         = *(int*) list_get(args, 2);
+    void* datos         =         list_get(args, 3);
 
-    int dir_fisica;
+    /*int dir_fisica;
     if (traducir_dir_logica(pid, dir_logica, tamanio, &dir_fisica) != 0) {
         list_destroy_and_destroy_elements(args, free);
         int err = -1;
         send(socket, &err, sizeof(int), 0);
         return;
-    }
+    }*/
 
     log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica, tamanio);
 
     escribir_fisico((uint32_t)dir_fisica, datos, tamanio);
     list_destroy_and_destroy_elements(args, free);
 
-    int ok = RESP_OK;
-    send(socket, &ok, sizeof(int), 0);
+    //int ok = RESP_OK;
+    //send(socket, &ok, sizeof(int), 0);
+    t_paquete* respuesta = crear_paquete(RESPUESTA_DE_ESCRITURA);
+
+    enviar_paquete(respuesta, socket);
+    eliminar_paquete(respuesta);
 }
 
 void op_enviar_sticks(int socket) {

@@ -73,7 +73,7 @@ void empaquetar_contexto(t_paquete* paquete, t_contexto* ctx) {
 
 
 
-int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamanio) {
+uint32_t traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamanio) {
     t_list* tabla = ctx->tabla_de_segmentos;
 
     int num_segmento = dir_logica / TAM_MAX_SEGMENTO_GLOBAL;

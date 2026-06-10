@@ -243,11 +243,16 @@ tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     uint32_t dir_logica = *buscar_registro_32(ctx, reg_dir);
     int tamanio = (int)*buscar_registro_32(ctx, reg_tam);
 
+    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
+
+    if(dir_fisica == -1)
+        return ERROR_SEGMENTACION;
+
     t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
     empaquetar_contexto(paquete, ctx);
     char* nombre_io = "STDOUT";
     agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
-    agregar_a_paquete(paquete, &dir_logica, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
     enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
@@ -263,11 +268,16 @@ tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     uint32_t dir_logica = *buscar_registro_32(ctx, reg_dir);
     int tamanio = (int)*buscar_registro_32(ctx, reg_tam);
 
+    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
+
+    if(dir_fisica == -1)
+        return ERROR_SEGMENTACION;
+
     t_paquete* paquete = crear_paquete(OP_IO_STDIN);
     empaquetar_contexto(paquete, ctx);
     char* nombre_io = "STDIN";
     agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
-    agregar_a_paquete(paquete, &dir_logica, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
     enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
@@ -322,6 +332,7 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     }
 
     t_paquete* paquete = crear_paquete(LEER_MEMORIA);
+    agregar_a_paquete(paquete, &(ctx->pid), sizeof(int));
     agregar_a_paquete(paquete, &fisica, sizeof(int));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
     enviar_paquete(paquete, fd_kernel_memory);
@@ -370,6 +381,7 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
     }
 
     t_paquete* paquete = crear_paquete(ESCRIBIR_MEMORIA); 
+    agregar_a_paquete(paquete, &(ctx->pid), sizeof(int));
     agregar_a_paquete(paquete, &fisica, sizeof(int));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
     
@@ -386,10 +398,3 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
     
     return CONTINUAR_EJECUCION;
 }
-
-
-
-
-
-
-

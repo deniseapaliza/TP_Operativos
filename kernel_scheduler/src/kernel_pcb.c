@@ -14,7 +14,7 @@ t_pcb* crear_pcb(int pid, uint32_t prioridad) {
     pcb->tiempo_bloqueo_pendiente = 0;
     pcb->io_op_pendiente = -1;
     pcb->io_tamanio = 0;       
-    pcb->io_dir_logica = 0;    
+    pcb->io_dir_fisica = 0;  
     pcb->quantum_id = 0; 
 
     pcb->contexto = NULL; // FIX: evitar basura en puntero

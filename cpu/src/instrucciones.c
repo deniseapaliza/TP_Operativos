@@ -326,7 +326,7 @@ pedir_memoria_a_scheduler(50)
 tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     int tamanio = calcular_tamanio_registro(registro_destino);
 
-    int fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, tamanio);
+    uint32_t fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, tamanio);
     if (fisica == -1) {
         return ERROR_SEGMENTACION;
     }
@@ -365,7 +365,7 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
 tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
     int tamanio = calcular_tamanio_registro(registro_origen);
 
-    int fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, tamanio);
+    uint32_t fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, tamanio);
     if (fisica == -1) {
         return ERROR_SEGMENTACION;
     }

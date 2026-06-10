@@ -57,7 +57,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
             //PREGUNTAR MAÑANA SI IDENTIFICAR SI ES DE MEMORIA ACA, EN EL DECODE. O EN EL EXECUTE, MAS CONVENEIENTE...
             /*
             if(esInstruccionDeMemoria(tokens[0])) {
-                int direccion_fisica = traducir_de_logica_a_fisica(ctx->tabla_de_segmentos, tokens[1]);
+                uint32_t direccion_fisica = traducir_de_logica_a_fisica(ctx->tabla_de_segmentos, tokens[1]);
                 if(direccion_fisica=-1) {  
                     devolver_contexto_a_memory(ctx);
                     DEVOLVER SEG_FAULT a scheduler

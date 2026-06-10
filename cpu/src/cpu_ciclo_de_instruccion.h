@@ -33,7 +33,7 @@
 tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens);
 void ejecutar_ciclo_instruccion(t_contexto* ctx);
 int check_interrupt();
-int traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int limite);
+uint32_t traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int limite);
 
 #endif
 

@@ -3,8 +3,6 @@
 
 t_log* logger;
 t_list* lista_de_sticks_conectados;
-t_list* lista_de_sticks_conectados;
-t_log* logger;
 
 
 int fd_scheduler;

@@ -21,8 +21,8 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig);
 // Operaciones de memoria (Requieren interacción con Kernel)
 tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino);
 tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen);
-//tipo_de_accion ejecutar_copy_mem();
-//tipo_de_accion ejecutar_mem_alloc();
+tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio);
+tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx)
 //tipo_de_accion ejecutar_mem_free();
 
 

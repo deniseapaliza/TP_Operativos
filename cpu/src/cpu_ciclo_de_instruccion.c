@@ -150,8 +150,8 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             accion = ejecutar_mov_out(ctx, tokens[1]);
             return accion;
 
-        case INS_COPY_MEM: //para check3
-            //accion = ejecutar_copy_mem();
+        case INS_COPY_MEM:
+            accion = ejecutar_copy_mem(ctx, tokens[1]);
             return accion;
 
         case INS_SET:   

@@ -338,12 +338,28 @@ void* solicitar_lectura_kernel_memory(int pid, uint32_t dir_fisica, int tamanio)
     enviar_paquete(p, fd_kernel_memory);
     eliminar_paquete(p);
  
-    int tamanio_buffer;
-    void* buffer = recibir_buffer(&tamanio_buffer, fd_kernel_memory);
-    
-    pthread_mutex_unlock(&mutex_fd_km);
+     op_code codigo = recibir_operacion(fd_kernel_memory); //recibimos RESPUESTA_DE_LECTURA_LOGICA
+    if(codigo != RESPUESTA_DE_LECTURA) {
+        log_error(logger, "No se leyó correctamente.");
+        pthread_mutex_unlock(&mutex_fd_km);
+        return NULL;
+    }
+   
+    t_list* respuesta = recibir_paquete(fd_kernel_memory);
 
-    return buffer;
+    void* buffer = list_get(respuesta, 0);
+
+
+    void* buffer_real = malloc(tamanio);
+    memcpy(buffer_real, buffer, tamanio);
+   
+    list_destroy_and_destroy_elements(respuesta, free);
+   
+    pthread_mutex_unlock(&mutex_fd_km);
+    return buffer_real;
+
+
+
 }
  
 void solicitar_escritura_kernel_memory(int pid, uint32_t dir_fisica, void* datos, int tamanio) {
@@ -356,10 +372,14 @@ void solicitar_escritura_kernel_memory(int pid, uint32_t dir_fisica, void* datos
     agregar_a_paquete(p, datos,       tamanio);
     enviar_paquete(p, fd_kernel_memory);
     eliminar_paquete(p);
- 
-    // Esperar confirmación del KM
-    int ok;
-    recv(fd_kernel_memory, &ok, sizeof(int), MSG_WAITALL);
+
+    op_code op = recibir_operacion(fd_kernel_memory);
+    
+    if (op != RESPUESTA_DE_ESCRITURA) {
+        log_error(logger, "Error al escribir desde IO. Codigo: %d", op);
+        pthread_mutex_unlock(&mutex_fd_km);
+        return;
+    }
 
     pthread_mutex_unlock(&mutex_fd_km);
 }

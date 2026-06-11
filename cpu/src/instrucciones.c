@@ -322,6 +322,20 @@ pedir_memoria_a_scheduler(50)
 
 */
 
+tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx) { 
+    ctx->PC++;
+
+    devolver_contexto_a_kernel_memory(ctx); 
+
+    t_paquete* paquete = crear_paquete(SYSCALL_MEMORIA_REQ);
+    agregar_a_paquete(paquete, &(ctx->pid), sizeof(int));
+    // ... agregar parámetros de la syscall si los necesita el KS ...
+    enviar_paquete(paquete, socket_kernel);
+    eliminar_paquete(paquete);
+
+    return LLEGADA_DE_IO; // O el tipo de acción que uses para cortar el ciclo de instrucción
+}
+
 
 tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     int tamanio = calcular_tamanio_registro(registro_destino);
@@ -398,3 +412,77 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
     
     return CONTINUAR_EJECUCION;
 }
+//toma si y copia la cantidad de btes de tamaño a la posicion apuntada por di
+
+// "COPY_MEM (Registro Tamaño): Toma la dirección apuntada por el registro SI y 
+//copia la cantidad de bytes indicadas en el registro tamaño a la posición de memoria apuntada por el registro DI."
+
+//tokens[1] = un registro (ej: AX) cuyo VALOR indica cuántos bytes copiar (no el tamaño del registro en sí)
+//SI = dirección lógica de origen (de donde leer)
+//DI = dirección lógica de destino (a donde escribir)
+//Es básicamente un MOV_IN + MOV_OUT encadenados: lee N bytes de SI y los escribe en DI.
+
+//INS BYTES 
+
+tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio){
+
+    int bytes_a_copiar = 0;
+    if (calcular_tamanio_registro(registro_tamanio) == 1) {
+    bytes_a_copiar = (int) *(buscar_registro_8(ctx, registro_tamanio));
+    } else {
+    bytes_a_copiar = (int) *(buscar_registro_32(ctx, registro_tamanio));
+    }
+
+    uint32_t fisica_SI = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, bytes_a_copiar);
+    if (fisica_SI == -1) {
+        return ERROR_SEGMENTACION;
+    }
+
+    t_paquete* paquete_lectura = crear_paquete(LEER_MEMORIA);
+    agregar_a_paquete(paquete_lectura, &(ctx->pid), sizeof(int));
+    agregar_a_paquete(paquete_lectura, &fisica_SI, sizeof(int));
+    agregar_a_paquete(paquete_lectura, &bytes_a_copiar, sizeof(int));
+    enviar_paquete(paquete_lectura, fd_kernel_memory);
+    eliminar_paquete(paquete_lectura);
+    
+    op_code codigo_lectura = recibir_operacion(fd_kernel_memory);
+    if(codigo_lectura != RESPUESTA_DE_LECTURA) {
+        log_error(logger, "No se leyó correctamente.");
+        return ERROR_SEGMENTACION;
+    }
+
+    t_list* respuesta = recibir_paquete(fd_kernel_memory);
+
+    void* valor_leido = list_get(respuesta, 0);
+
+
+    uint32_t fisica_DI = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, bytes_a_copiar);
+    if (fisica_DI == -1) {
+        return ERROR_SEGMENTACION;
+    }
+
+    t_paquete* paquete_escritura = crear_paquete(ESCRIBIR_MEMORIA); 
+    agregar_a_paquete(paquete_escritura, &(ctx->pid), sizeof(int));
+    agregar_a_paquete(paquete_escritura, &fisica_DI, sizeof(int));
+    agregar_a_paquete(paquete_escritura, &bytes_a_copiar, sizeof(int));
+    
+    agregar_a_paquete(paquete_escritura, valor_leido, bytes_a_copiar); 
+
+    enviar_paquete(paquete_escritura, fd_kernel_memory);
+    eliminar_paquete(paquete_escritura);
+
+    op_code codigo = recibir_operacion(fd_kernel_memory); 
+    if(codigo != RESPUESTA_DE_ESCRITURA) { // acar eibimos RESPUESTA_DE_ESCRITURA.
+        log_error(logger, "La escritura en memoria malió sal.");
+        list_destroy_and_destroy_elements(respuesta, free);
+        return ERROR_SEGMENTACION; 
+    }
+
+    list_destroy_and_destroy_elements(respuesta, free);
+    
+    return CONTINUAR_EJECUCION;
+}
+
+
+
+

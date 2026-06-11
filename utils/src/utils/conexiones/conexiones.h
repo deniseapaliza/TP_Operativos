@@ -35,6 +35,7 @@ typedef enum
     DESALOJO_PRIORIDAD,
     DESALOJO_PROCESO,       // cpu le pasa al scheduler para finalizar / solicitar syscall
     PAUSAR_POR_SYSCALL,     // cpu le pasa al scheduler para finalizar / solicitar syscall
+    SYSCALL_MEMORIA_REQ,
     FIN_PROCESO,
     DEVOLUCION_EXIT,
     DEVOLUCION_IO,

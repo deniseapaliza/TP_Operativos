@@ -33,50 +33,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 free(instruccion);
                 return;
             }
-                //MOV_IN AX //MOV_IN 15
-                //move in, move out, copy mem.     
 
-                /*
-                MOV_IN (Registro Datos): Lee el valor de memoria correspondiente a la Dirección Lógica que se encuentra
-                en el Registro SI y lo almacena en el Registro Datos.
-
-                c
-
-
-                MOV_OUT (Registro Datos): Lee el valor del Registro Datos y lo escribe en la dirección física de memoria
-                obtenida a partir de la Dirección Lógica almacenada en el Registro DI.
-
-
-                COPY_MEM (Registro Tamaño): Toma la dirección apuntada por el registro SI y copia la cantidad de bytes
-                indicadas en el registro tamaño a la posición de memoria apuntada por el registro DI.
-
-                */
-
-
-
-            //PREGUNTAR MAÑANA SI IDENTIFICAR SI ES DE MEMORIA ACA, EN EL DECODE. O EN EL EXECUTE, MAS CONVENEIENTE...
-            /*
-            if(esInstruccionDeMemoria(tokens[0])) {
-                uint32_t direccion_fisica = traducir_de_logica_a_fisica(ctx->tabla_de_segmentos, tokens[1]);
-                if(direccion_fisica=-1) {  
-                    devolver_contexto_a_memory(ctx);
-                    DEVOLVER SEG_FAULT a scheduler
-                }
-            */
-
-
-
-                //le pedimos al stick que lea de la direccion fisica
-                //guardamos 
-
-
-            /*
-            SI (Source Index o Índice de Origen): Es un registro que guarda una "dirección de memoria de donde vamos a LEER".
-            DI (Destination Index o Índice de Destino): Es un registro que guarda una "dirección de memoria a donde vamos a ESCRIBIR".
-            Ambos guardan Direcciones Lógicas. Tu CPU tendrá que traducir esa dirección lógica a una dirección física
-            (pidiéndole ayuda a sus tablas/memoria) antes de hacer la operación real.
-            */
-                    
 
             //EXECUTE: se ejecuta la instruccion
             tipo_de_accion accion = ejecutar_instruccion(ctx, tokens);
@@ -85,7 +42,6 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                 case CONTINUAR_EJECUCION:
                     ctx->PC++;
                     break;
-
 
                 case LLEGADA_DE_SYSCALL:
                     enviar_contexto_a_memoria(ctx);
@@ -182,14 +138,12 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             accion = ejecutar_mutex_lock(ctx, tokens[1]);
             return accion;
 
-        case INS_MEM_ALLOC: //para check3
-            //accion = ejecutar_mem_alloc(); //VER PARAMETROS. RETORNA LLEGADA_DE_SYSCALL
-            //ctx->PC++;
+        case INS_MEM_ALLOC:
+            accion = ejecutar_mem_alloc(ctx, tokens[1], tokens[2]);
             return accion;
 
-        case INS_MEM_FREE: //para check3
-            //accion = ejecutar_mem_free(); //VER PARAMETROS. RETORNA LLEGADA_DE_SYSCALL
-            //ctx->PC++;
+        case INS_MEM_FREE:
+            accion = ejecutar_mem_free(ctx);
             return accion;
             
         case INS_STDOUT:
@@ -205,7 +159,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             return accion; // FIJARSE si hay que hacer llegada de syscall
 
         case INS_INIT_PROC:
-            ctx->PC++;   // ENTRA EN UN BUCLE ETERNO SI NO SE CREARON 1100 PROCESOS CUANDO CORRI EL ARCHIVO NUEVO
+            accion = ejecutar_init_proc(ctx);
             return LLEGADA_DE_SYSCALL;
 
         case INS_EXIT:
@@ -230,6 +184,16 @@ int check_interrupt() {
     return -1;
 }
 
+
+/*
+if(esInstruccionDeMemoria(tokens[0])) {
+    uint32_t direccion_fisica = traducir_de_logica_a_fisica(ctx->tabla_de_segmentos, tokens[1]);
+if(direccion_fisica=-1) {  
+    devolver_contexto_a_memory(ctx);
+    DEVOLVER SEG_FAULT a scheduler
+}
+*/
+
 /*
 bool esInstruccionDeMemoria(char* instruccion){
     if((strcpm(instruccion, "MOV IN")==0) || strcpm(instruccion, "COPY MEM")==0 || strcpm(instruccion, "MOV OUT")==0) {
@@ -241,30 +205,11 @@ bool esInstruccionDeMemoria(char* instruccion){
 */
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+            /*
+            SI (Source Index o Índice de Origen): Es un registro que guarda una "dirección de memoria de donde vamos a LEER".
+            DI (Destination Index o Índice de Destino): Es un registro que guarda una "dirección de memoria a donde vamos a ESCRIBIR".
+            Ambos guardan Direcciones Lógicas. Tu CPU tendrá que traducir esa dirección lógica a una dirección física
+            (pidiéndole ayuda a sus tablas/memoria) antes de hacer la operación real.
+            */
+                    
 

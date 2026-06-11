@@ -22,8 +22,8 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig);
 tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino);
 tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen);
 tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio);
-tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx)
-//tipo_de_accion ejecutar_mem_free();
+tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx, char* id_seg_str, char* tamanio_str);
+tipo_de_accion ejecutar_mem_free(t_contexto* ctx);
 
 
 // Operaciones de flujo
@@ -46,6 +46,8 @@ tipo_de_accion ejecutar_sleep(t_contexto* ctx, char* registro);
 
 tipo_de_accion ejecutar_exit();
 tipo_de_accion ejecutar_noop();
+tipo_de_accion ejecutar_init_proc(t_contexto* ctx);
+
 
 
 #endif

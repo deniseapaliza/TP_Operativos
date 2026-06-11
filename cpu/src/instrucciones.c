@@ -322,22 +322,34 @@ pedir_memoria_a_scheduler(50)
 
 */
 
-tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx) { 
+tipo_de_accion ejecutar_init_proc(t_contexto* ctx) {
     ctx->PC++;
+    return LLEGADA_DE_SYSCALL;
+}
 
-    devolver_contexto_a_kernel_memory(ctx); 
 
-    t_paquete* paquete = crear_paquete(SYSCALL_MEMORIA_REQ);
-    agregar_a_paquete(paquete, &(ctx->pid), sizeof(int));
-    // ... agregar parámetros de la syscall si los necesita el KS ...
-    enviar_paquete(paquete, socket_kernel);
+tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx, char* id_seg_str, char* tamanio_str) { 
+    ctx->PC++;
+    enviar_contexto_a_memoria(ctx); 
+
+    t_paquete* paquete = crear_paquete(PAUSAR_POR_SYSCALL);
+    
+    char* instruccion = "MEM_ALLOC";
+    
+    agregar_a_paquete(paquete, &(ctx->pid), sizeof(int)); 
+    agregar_a_paquete(paquete, instruccion, strlen(instruccion) + 1);
+    agregar_a_paquete(paquete, id_seg_str, strlen(id_seg_str) + 1);
+    agregar_a_paquete(paquete, tamanio_str, strlen(tamanio_str) + 1);
+
+    enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
 
-    return LLEGADA_DE_IO; // O el tipo de acción que uses para cortar el ciclo de instrucción
+    return LLEGADA_DE_SYSCALL; 
 }
 
 
 tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
+    
     int tamanio = calcular_tamanio_registro(registro_destino);
 
     uint32_t fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, tamanio);
@@ -377,6 +389,7 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
 
 
 tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
+    
     int tamanio = calcular_tamanio_registro(registro_origen);
 
     uint32_t fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, tamanio);
@@ -484,5 +497,13 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio){
 }
 
 
+//al eliminar un segmento recibe como parametro pid e id del segmento a eliminar. y elimino dicha entrada de la tabla de segmentos
+//fnalmente marco ese espacio como libre en memoria
+//es una syscall... la cpu libera memoria
+//pausa por syscall y le envia memfree a escheduler
+tipo_de_accion ejecutar_mem_free(t_contexto* ctx){
+    ctx->PC++;
+    return LLEGADA_DE_SYSCALL;
+}
 
 

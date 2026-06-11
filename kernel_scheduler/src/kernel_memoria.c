@@ -31,10 +31,12 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
  
     if (resultado == 0) {
         // oK: el proceso sigue ejecutando
+        pcb->estado = EXEC;
         enviar_contexto_a_cpu(pcb, socket_cpu);
+        pcb->socket_cpu_asignada = -1;
  
     } else if (resultado == -2) {
-        log_info(logger, "## Inicio de compactación");
+        log_info(logger, "## Compactación: Se solicitó compactación");
 
         // FRENAR EL MUNDO: Bloqueamos la barrera para que el corto plazo no envíe más procesos
         pthread_mutex_lock(&mutex_compactacion);
@@ -103,7 +105,9 @@ void handle_mem_free(t_pcb* pcb, int id_seg, int socket_cpu) {
     ver_de_des_suspender_procesos();
     
     // El proceso sigue ejecutando
+    pcb->estado = EXEC;
     enviar_contexto_a_cpu(pcb, socket_cpu);
+    pcb->socket_cpu_asignada = -1;
 }
 
 

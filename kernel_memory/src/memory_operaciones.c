@@ -6,9 +6,9 @@ pthread_mutex_t mutex_memoria;
 /* manejar_operacion                                                  */
 /* ------------------------------------------------------------------ */
 void manejar_operacion(int socket, op_code op) {
- 
+
     log_info(logger, "Memoria recibió código de operación: %d", op);
-   // TODO var. t_list* args = recibir_paquete(socket); y modificar en cada op 
+    // TODO var. t_list* args = recibir_paquete(socket); y modificar en cada op 
 
     switch (op) {
         case INICIAR_ESTRUCTURAS_MEMORIA:
@@ -104,7 +104,7 @@ void op_fetch(int socket) {
     int delay = config_get_int_value(config, "INSTRUCTION_DELAY");
     usleep(delay * 1000);
 
-    log_info(logger, "DEBUG: Recibí pedido de FETCH. PID: %d, PC: %d", pid, pc);
+    log_debug(logger, "DEBUG: Recibí pedido de FETCH. PID: %d, PC: %d", pid, pc);
 
 
     char* instr = obtener_instruccion(pid, pc);
@@ -196,7 +196,7 @@ void op_guardar_contexto(int socket) {
         list_add(ctx.tabla_de_segmentos, seg);
     }
 
-    log_info(logger, "DEBUG GUARDAR: Recibí PID: %d, PC: %d, AX: %d", ctx.pid, ctx.PC, ctx.registros.AX);
+    log_debug(logger, "DEBUG GUARDAR: Recibí PID: %d, PC: %d, AX: %d", ctx.pid, ctx.PC, ctx.registros.AX);
 
     pthread_mutex_lock(&mutex_procesos);
     t_proceso_memoria* p = buscar_proceso(ctx.pid);
@@ -436,6 +436,7 @@ void op_enviar_sticks(int socket) {
         agregar_a_paquete(paquete, s->ip, strlen(s->ip) + 1);
 
         agregar_a_paquete(paquete, s->puerto, strlen(s->puerto) + 1);
+        agregar_a_paquete(paquete, &(s->tamanio), sizeof(int));
     }
 
     pthread_mutex_unlock(&mutex_sticks);
@@ -597,12 +598,7 @@ void op_enviar_tabla_segmentos(int socket) {
 */
 
 void op_mandar_segment_max_size_a_cpu(int socket) {
-    t_list* args = recibir_paquete(socket);
-    if (args == NULL) {
-        log_error(logger, "Error al recibir el paquete de petición del SEGMENT_MAX_SIZE");
-        return;
-    }
-
+    //t_list* args = recibir_paquete(socket);
     int max_segment_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
     send(socket, &max_segment_size, sizeof(int), 0); 
 }

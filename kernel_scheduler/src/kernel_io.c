@@ -67,13 +67,26 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
 void handle_io_sleep(int socket) {
     // recibimos el paquete con contexto, nombre_io y tiempo
     t_list* datos = recibir_paquete(socket);
+    int indice = 0;
 
-    t_contexto* ctx_ptr = (t_contexto*) list_get(datos, 0);
     t_contexto* ctx = malloc(sizeof(t_contexto));
-    *ctx = *ctx_ptr;
+    ctx->pid = *(int*) list_get(datos, indice++);
+    ctx->PC = *(uint32_t*) list_get(datos, indice++);
+    ctx->registros = *(t_registros*) list_get(datos, indice++);
+    
+    int cant_segmentos = *(int*) list_get(datos, indice++);
+    ctx->tabla_de_segmentos = list_create();
+    for(int i = 0; i < cant_segmentos; i++) {
+        t_segmento* seg = malloc(sizeof(t_segmento));
+        seg->id_segmento = *(int*) list_get(datos, indice++);
+        seg->base = *(int*) list_get(datos, indice++);
+        seg->limite = *(int*) list_get(datos, indice++);
+        list_add(ctx->tabla_de_segmentos, seg);
+    }
 
-    char* nombre_io = string_duplicate((char*) list_get(datos, 1));
-    int tiempo_ms = *(int*) list_get(datos, 2);
+
+    char* nombre_io = string_duplicate((char*) list_get(datos, indice++));
+    int tiempo_ms = *(int*) list_get(datos, indice++);
 
     list_destroy_and_destroy_elements(datos, free);
 
@@ -128,14 +141,26 @@ void handle_io_sleep(int socket) {
 void handle_io_stdin(int socket) {
     // recibimos el paquete con contexto, nombre_io, dir_logica y tamanio
     t_list* datos = recibir_paquete(socket);
+    int indice = 0;
 
-    t_contexto* ctx_ptr = (t_contexto*) list_get(datos, 0);
     t_contexto* ctx = malloc(sizeof(t_contexto));
-    *ctx = *ctx_ptr;
+    ctx->pid = *(int*) list_get(datos, indice++);
+    ctx->PC = *(uint32_t*) list_get(datos, indice++);
+    ctx->registros = *(t_registros*) list_get(datos, indice++);
+    
+    int cant_segmentos = *(int*) list_get(datos, indice++);
+    ctx->tabla_de_segmentos = list_create();
+    for(int i = 0; i < cant_segmentos; i++) {
+        t_segmento* seg = malloc(sizeof(t_segmento));
+        seg->id_segmento = *(int*) list_get(datos, indice++);
+        seg->base = *(int*) list_get(datos, indice++);
+        seg->limite = *(int*) list_get(datos, indice++);
+        list_add(ctx->tabla_de_segmentos, seg);
+    }
 
-    char* nombre_io = string_duplicate((char*) list_get(datos, 1));
-    uint32_t dir_fisica = *(uint32_t*) list_get(datos, 2);
-    int tamanio = *(int*) list_get(datos, 3);
+    char* nombre_io = string_duplicate((char*) list_get(datos, indice++));
+    uint32_t dir_fisica = *(uint32_t*) list_get(datos, indice++);
+    int tamanio = *(int*) list_get(datos, indice++);
 
     list_destroy_and_destroy_elements(datos, free);
 
@@ -190,14 +215,26 @@ void handle_io_stdin(int socket) {
 void handle_io_stdout(int socket) {
     // recibimos el paquete con contexto, nombre_io, dir_logica y tamanio
     t_list* datos = recibir_paquete(socket);
+    int indice = 0;
 
-    t_contexto* ctx_ptr = (t_contexto*) list_get(datos, 0);
     t_contexto* ctx = malloc(sizeof(t_contexto));
-    *ctx = *ctx_ptr;
+    ctx->pid = *(int*) list_get(datos, indice++);
+    ctx->PC = *(uint32_t*) list_get(datos, indice++);
+    ctx->registros = *(t_registros*) list_get(datos, indice++);
+    
+    int cant_segmentos = *(int*) list_get(datos, indice++);
+    ctx->tabla_de_segmentos = list_create();
+    for(int i = 0; i < cant_segmentos; i++) {
+        t_segmento* seg = malloc(sizeof(t_segmento));
+        seg->id_segmento = *(int*) list_get(datos, indice++);
+        seg->base = *(int*) list_get(datos, indice++);
+        seg->limite = *(int*) list_get(datos, indice++);
+        list_add(ctx->tabla_de_segmentos, seg);
+    }
 
-    char* nombre_io = string_duplicate((char*) list_get(datos, 1));
-    uint32_t dir_fisica = *(uint32_t*) list_get(datos, 2);
-    int tamanio = *(int*) list_get(datos, 3);
+    char* nombre_io = string_duplicate((char*) list_get(datos, indice++));
+    uint32_t dir_fisica = *(uint32_t*) list_get(datos, indice++);
+    int tamanio = *(int*) list_get(datos, indice++);
 
     list_destroy_and_destroy_elements(datos, free);
 

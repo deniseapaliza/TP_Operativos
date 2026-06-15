@@ -14,6 +14,8 @@
 //void iniciar_io(char* path_config);
 void conectar_a_scheduler();
 
+extern int fd_scheduler;
+
 extern char* tipo_io;
 
 #endif

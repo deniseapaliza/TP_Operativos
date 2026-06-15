@@ -120,9 +120,9 @@ void handle_io_sleep(int socket) {
 
     t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
     args_susp->pcb = pcb;
-    pthread_t hilo_susp;
-    pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
-    pthread_detach(hilo_susp);
+    //pthread_t hilo_susp; TODO
+    //pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    //pthread_detach(hilo_susp);
 
     pcb->io_op_pendiente = OP_IO_SLEEP;
     pcb->tiempo_bloqueo_pendiente = tiempo_ms;
@@ -199,9 +199,9 @@ void handle_io_stdin(int socket) {
     t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
     
     args_susp->pcb = pcb;
-    pthread_t hilo_susp;
-    pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
-    pthread_detach(hilo_susp);
+    //pthread_t hilo_susp; TODO
+    //pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    //pthread_detach(hilo_susp);
 
     pcb->io_op_pendiente = OP_IO_STDIN;
     pcb->io_tamanio = tamanio;
@@ -279,9 +279,9 @@ void handle_io_stdout(int socket) {
 
     t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
     args_susp->pcb = pcb;
-    pthread_t hilo_susp;
-    pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
-    pthread_detach(hilo_susp);
+    ///pthread_t hilo_susp; TODO
+    //pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    //pthread_detach(hilo_susp);
 
     pcb->io_op_pendiente = OP_IO_STDOUT;
     pcb->io_tamanio = tamanio;
@@ -311,7 +311,7 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
  
     t_list* datos = recibir_paquete(socket);
     int pid_terminado = *(int*) list_get(datos, 0);
-    list_destroy_and_destroy_elements(datos, free);
+    //list_destroy_and_destroy_elements(datos, free);
 
     // Sacar el proceso que terminó la IO
     pthread_mutex_lock(&io_conectada->mutex_cola);
@@ -325,11 +325,15 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
  
     // Si fue STDIN: la IO devuelve los bytes leídos → el KS los escribe en KM
     if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
-        int bytes;
-        void* datos = recibir_buffer(&bytes, socket); 
-        solicitar_escritura_kernel_memory(pcb_despertado->pid, pcb_despertado->io_dir_fisica, datos, bytes);
-        free(datos);
+        //int bytes;
+        char* texto_ingresado = (char*) list_get(datos, 1);
+        //void* datos = recibir_buffer(&bytes, socket); 
+        solicitar_escritura_kernel_memory(pcb_despertado->pid, pcb_despertado->io_dir_fisica, texto_ingresado, pcb_despertado->io_tamanio);
+        //free(datos);
     }
+
+    list_destroy_and_destroy_elements(datos, free);
+
     // STDOUT y SLEEP: no requieren acción extra en FIN_IO
  
     // Pasar a READY
@@ -343,9 +347,8 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
         pthread_mutex_unlock(&mutex_cola_susp_ready);
          
     } else {
-        pcb_despertado->estado = READY;
-        log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_despertado->pid);
         pasar_a_ready(pcb_despertado);
+        //log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_despertado->pid);
     }
     pthread_mutex_unlock(&mutex_lista_global);
  

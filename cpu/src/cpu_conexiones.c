@@ -244,7 +244,7 @@ t_contexto pedir_contexto_a_memoria(int pid) {
     list_destroy_and_destroy_elements(args, free);
 
     
-    log_info(logger, "DEBUG: sizeof(t_contexto) es %ld", (long)sizeof(t_contexto));
+    log_debug(logger, "DEBUG: sizeof(t_contexto) es %ld", (long)sizeof(t_contexto));
     log_info(logger, "## PID: %d - Contexto recibido. PC inicial: %d", pid, contexto_recibido.PC);
     log_info(logger, "DEBUG PEDIR: Recibí de memoria PID: %d, PC: %d, AX: %d, BX: %d", contexto_recibido.pid, contexto_recibido.PC, contexto_recibido.registros.AX, contexto_recibido.registros.BX);
 

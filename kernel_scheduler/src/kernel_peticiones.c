@@ -117,12 +117,11 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
             else if (strcmp(nombre_ins, "MEM_ALLOC") == 0){
                 int id_seg = atoi((char *)list_get(datos, 2));
                 int tamanio = atoi((char *)list_get(datos, 3)); // llegan como strings asi los manda la CPU
-                log_info(logger, "## (%d) - Solicitó syscall: MEM_ALLOC", pid);
+                
                 handle_mem_alloc(pcb, id_seg, tamanio, socket);
             }
             else if (strcmp(nombre_ins, "MEM_FREE") == 0){
                 int id_seg = atoi((char *)list_get(datos, 2));
-                log_info(logger, "## (%d) - Solicitó syscall: MEM_FREE", pid);
                 handle_mem_free(pcb, id_seg, socket);
             }
 

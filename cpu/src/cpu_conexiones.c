@@ -121,15 +121,6 @@ void conectar_a_scheduler(){
 	send(fd_scheduler, &mi_identidad, sizeof(t_modulo), 0);//Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
     send(fd_scheduler, &id_cpu, sizeof(int), 0);
 	log_info(logger, "CPU %d conectada al Kernel Scheduler", id_cpu);
-
-	//SE QUEDA ESPERANDO ORDENES
-	/*
-    while(1) {
-        int cod_op = recibir_operacion(fd_scheduler);
-        if(cod_op == -1) break; // Se desconectó
-    }
-	*/
-	//close(fd_scheduler);
 	
 }
 
@@ -161,8 +152,6 @@ void conectar_a_memory_stick(int id_cpu, t_config* config){
 	//close(fd_memory_stick);
 
 */
-
-
 /*
 void finalizar_ejecucion_en_cpu(t_contexto* ctx, t_motivo_desalojo motivo) {
     t_paquete* paquete = crear_paquete(DEVOLUCION_EXIT);
@@ -181,9 +170,6 @@ void enviar_desalojo(t_contexto* ctx, t_motivo_desalojo motivo) {
     eliminar_paquete(paquete);
 }
 */
-
-
-
 
 void solicitar_syscall_al_kernel(int pid, char** tokens) {
     t_paquete* paquete = crear_paquete(PAUSAR_POR_SYSCALL);
@@ -204,7 +190,6 @@ void solicitar_syscall_al_kernel(int pid, char** tokens) {
     enviar_paquete(paquete, fd_scheduler);
     eliminar_paquete(paquete);
 }
-
 
 
 void enviar_contexto_a_memoria(t_contexto* ctx) {
@@ -288,7 +273,7 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
         return strdup("ERROR");
     }
 
-    log_info(logger, "DEBUG FETCH cod_op=%d", cod_op);//debug
+    log_debug(logger, "DEBUG FETCH cod_op=%d", cod_op);//debug
 
     t_list* args = recibir_paquete(fd_kernel_memory);
     

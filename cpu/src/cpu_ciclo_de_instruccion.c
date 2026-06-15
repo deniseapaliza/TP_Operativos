@@ -152,7 +152,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
 
         case INS_STDIN:
             accion = ejecutar_stdin(ctx, tokens[1], tokens[2]);
-            return LLEGADA_DE_IO;
+            return accion;
 
         case INS_SLEEP:
             accion = ejecutar_sleep(ctx, tokens[1]);
@@ -160,7 +160,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
 
         case INS_INIT_PROC:
             accion = ejecutar_init_proc(ctx);
-            return LLEGADA_DE_SYSCALL;
+            return accion;
 
         case INS_EXIT:
             accion = ejecutar_exit();

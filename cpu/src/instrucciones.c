@@ -17,7 +17,8 @@ tipo_de_codigo_ins obtener_codigo(char* operacion) {
     if (strcmp(operacion, "JNZ") == 0) return INS_JNZ;
     if (strcmp(operacion, "COPY_MEM") == 0) return INS_COPY_MEM;
     if (strcmp(operacion, "EXIT") == 0) return INS_EXIT;
-    if (strcmp (operacion, "MUTEX_CREATE")==0) return INS_MUTEX_CREATE;
+    if (strcmp(operacion, "MUTEX_CREATE")==0) return INS_MUTEX_CREATE;
+    if (strcmp(operacion, "MEM_ALLOC")==0) return INS_MEM_ALLOC;
     if (strcmp(operacion, "MUTEX_UNLOCK") == 0) return INS_MUTEX_UNLOCK;
     if (strcmp(operacion, "STDOUT") == 0) return INS_STDOUT;
     if (strcmp(operacion, "SLEEP") == 0) return INS_SLEEP;
@@ -328,22 +329,8 @@ tipo_de_accion ejecutar_init_proc(t_contexto* ctx) {
 }
 
 
-tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx, char* id_seg_str, char* tamanio_str) { 
+tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx) { 
     ctx->PC++;
-    enviar_contexto_a_memoria(ctx); 
-
-    t_paquete* paquete = crear_paquete(PAUSAR_POR_SYSCALL);
-    
-    char* instruccion = "MEM_ALLOC";
-    
-    agregar_a_paquete(paquete, &(ctx->pid), sizeof(int)); 
-    agregar_a_paquete(paquete, instruccion, strlen(instruccion) + 1);
-    agregar_a_paquete(paquete, id_seg_str, strlen(id_seg_str) + 1);
-    agregar_a_paquete(paquete, tamanio_str, strlen(tamanio_str) + 1);
-
-    enviar_paquete(paquete, fd_scheduler);
-    eliminar_paquete(paquete);
-
     return LLEGADA_DE_SYSCALL; 
 }
 

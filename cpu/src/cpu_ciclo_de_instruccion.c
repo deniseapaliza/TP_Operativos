@@ -139,7 +139,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
             return accion;
 
         case INS_MEM_ALLOC:
-            accion = ejecutar_mem_alloc(ctx, tokens[1], tokens[2]);
+            accion = ejecutar_mem_alloc(ctx);
             return accion;
 
         case INS_MEM_FREE:

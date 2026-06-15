@@ -44,6 +44,8 @@ void pedir_sticks_a_memoria(){
 
 
 void conectar_y_guardar_stick(char* ip, char* puerto, int tamanio, int base_fisica) {
+    
+    
     int nuevo_socket = crear_conexion(ip, puerto); 
     
     if(nuevo_socket == -1) {

@@ -22,9 +22,9 @@ void conectar_a_kernel_memory(){
 
 
     //hilo para que se quede escuchando para siempre al memory a ver si llegan sticks
-    pthread_t hilo_escucha_memory;
-    pthread_create(&hilo_escucha_memory, NULL, hilo_escuchar_memoria, NULL);
-    pthread_detach(hilo_escucha_memory);
+    //pthread_t hilo_escucha_memory;
+    //pthread_create(&hilo_escucha_memory, NULL, hilo_escuchar_memoria, NULL);
+    //pthread_detach(hilo_escucha_memory);
 
 }
 

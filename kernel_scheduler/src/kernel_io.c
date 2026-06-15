@@ -76,11 +76,16 @@ void handle_io_sleep(int socket) {
     
     int cant_segmentos = *(int*) list_get(datos, indice++);
     ctx->tabla_de_segmentos = list_create();
+    
+    
     for(int i = 0; i < cant_segmentos; i++) {
+        t_segmento* seg_recibido = (t_segmento*) list_get(datos, indice++);
         t_segmento* seg = malloc(sizeof(t_segmento));
-        seg->id_segmento = *(int*) list_get(datos, indice++);
-        seg->base = *(int*) list_get(datos, indice++);
-        seg->limite = *(int*) list_get(datos, indice++);
+        
+        seg->id_segmento = seg_recibido->id_segmento;
+        seg->base = seg_recibido->base;
+        seg->limite = seg_recibido->limite;
+        
         list_add(ctx->tabla_de_segmentos, seg);
     }
 
@@ -150,11 +155,16 @@ void handle_io_stdin(int socket) {
     
     int cant_segmentos = *(int*) list_get(datos, indice++);
     ctx->tabla_de_segmentos = list_create();
+
+
     for(int i = 0; i < cant_segmentos; i++) {
+        t_segmento* seg_recibido = (t_segmento*) list_get(datos, indice++);
         t_segmento* seg = malloc(sizeof(t_segmento));
-        seg->id_segmento = *(int*) list_get(datos, indice++);
-        seg->base = *(int*) list_get(datos, indice++);
-        seg->limite = *(int*) list_get(datos, indice++);
+        
+        seg->id_segmento = seg_recibido->id_segmento;
+        seg->base = seg_recibido->base;
+        seg->limite = seg_recibido->limite;
+        
         list_add(ctx->tabla_de_segmentos, seg);
     }
 
@@ -185,7 +195,8 @@ void handle_io_stdin(int socket) {
         return;
     }
 
-    pcb->estado = BLOCK;t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
+    pcb->estado = BLOCK;
+    t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
     
     args_susp->pcb = pcb;
     pthread_t hilo_susp;
@@ -224,13 +235,18 @@ void handle_io_stdout(int socket) {
     
     int cant_segmentos = *(int*) list_get(datos, indice++);
     ctx->tabla_de_segmentos = list_create();
+    
     for(int i = 0; i < cant_segmentos; i++) {
+        t_segmento* seg_recibido = (t_segmento*) list_get(datos, indice++);
         t_segmento* seg = malloc(sizeof(t_segmento));
-        seg->id_segmento = *(int*) list_get(datos, indice++);
-        seg->base = *(int*) list_get(datos, indice++);
-        seg->limite = *(int*) list_get(datos, indice++);
+        
+        seg->id_segmento = seg_recibido->id_segmento;
+        seg->base = seg_recibido->base;
+        seg->limite = seg_recibido->limite;
+        
         list_add(ctx->tabla_de_segmentos, seg);
     }
+
 
     char* nombre_io = string_duplicate((char*) list_get(datos, indice++));
     uint32_t dir_fisica = *(uint32_t*) list_get(datos, indice++);

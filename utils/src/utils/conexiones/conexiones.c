@@ -100,16 +100,16 @@ t_list* recibir_paquete(int socket_cliente)
 	int tamanio;
 
 	buffer = recibir_buffer(&size, socket_cliente);
-	log_debug(logger, "DEBUG paquete size total=%d", size); 
+	//log_debug(logger, "DEBUG paquete size total=%d", size); 
 
 	while(desplazamiento < size)
 	{
 		memcpy(&tamanio, buffer + desplazamiento, sizeof(int));
-		log_debug(logger, "DEBUG item tamaño=%d", tamanio);
+		//log_debug(logger, "DEBUG item tamaño=%d", tamanio);
 		desplazamiento+=sizeof(int);
 		char* valor = malloc(tamanio);
 		memcpy(valor, buffer+desplazamiento, tamanio);
-		log_debug(logger, "DEBUG item contenido=%s", valor); 
+		//log_debug(logger, "DEBUG item contenido=%s", valor); 
 		desplazamiento+=tamanio;
 		list_add(valores, valor);
 	}

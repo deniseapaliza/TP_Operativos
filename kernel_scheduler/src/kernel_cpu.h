@@ -6,6 +6,7 @@
 #include "kernel_pcb.h"
 
 typedef struct {
+    int id;
     int socket;
     bool libre;
     t_pcb* proceso_actual;

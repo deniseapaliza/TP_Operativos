@@ -11,6 +11,7 @@ void iniciar_planificador() {
     cola_exit = list_create();
     cola_block = list_create();
     cola_susp_ready= list_create();
+    cola_exec = list_create();
 
     // FIX: faltaba inicializar lista global
     lista_procesos_global = list_create();
@@ -23,6 +24,7 @@ void iniciar_planificador() {
     pthread_mutex_init(&mutex_cola_exit, NULL);
     pthread_mutex_init(&mutex_cola_block, NULL);
     pthread_mutex_init(&mutex_cola_susp_ready, NULL);
+    pthread_mutex_init(&mutex_cola_exec, NULL);
     pthread_mutex_init(&mutex_compactacion, NULL);
     pthread_mutex_init(&mutex_fd_km, NULL);
 
@@ -239,16 +241,24 @@ static t_pcb* pop_proceso_mas_prioritario() {
         }
         return NULL;
     } else {
-        // FIFO o RR: cola única
+        if (list_is_empty(colas_ready[0])) {
+            return NULL;
+        }
         return list_remove(colas_ready[0],0);
     }
 }
 
 void* hilo_planificador_corto_plazo(void* arg) {
     while(1) {
-        // Esperamos que haya un proceso en READY y una CPU libre
+        log_info(logger, "DEBUG: Esperando procesos ready...");
         sem_wait(&sem_procesos_ready);
+        
+        log_info(logger, "DEBUG: Esperando CPU libre...");
         sem_wait(&sem_cpu_libre);
+
+        log_info(logger, "DEBUG: Tengo proceso y CPU, planificando...");
+
+        t_cpu* cpu = obtener_cpu_libre();
 
         // Si hay una compactación en curso, el mutex estará tomado y el planificador se frenará acá
         pthread_mutex_lock(&mutex_compactacion);
@@ -258,8 +268,15 @@ void* hilo_planificador_corto_plazo(void* arg) {
         t_pcb* pcb = pop_proceso_mas_prioritario();
         pthread_mutex_unlock(&mutex_cola_ready);
 
-        if (pcb != NULL)
-            pasar_a_exec(pcb);
+
+        if (pcb != NULL && cpu != NULL) {
+            pasar_a_exec(pcb, cpu); 
+        } else {
+            // Esto no debería ocurrir si la lógica de semáforos es correcta.
+            // Si ocurre, devolvemos los recursos para no perderlos:
+            sem_post(&sem_cpu_libre);
+            sem_post(&sem_procesos_ready);
+        }
     }
     return NULL;
 }
@@ -303,29 +320,16 @@ void planificador_desalojar_por_compactacion(t_pcb* pcb_desalojado, int socket_c
     marcar_cpu_libre(socket_cpu);
 }
 
-void pasar_a_exec(t_pcb* pcb){
-    pcb->estado = EXEC;
-    log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
-
-    t_cpu* cpu = obtener_cpu_libre();
-
-    // FIX: antes perdías el proceso si no había CPU
-    if(cpu == NULL){
-        pcb->estado = READY; // volver a READY antes de encolar
-        pasar_a_ready(pcb);
-        sem_post(&sem_cpu_libre);
-        return;
-    }
-    pthread_mutex_lock(&mutex_cpus); // FIX: proteger acceso
+void pasar_a_exec(t_pcb* pcb, t_cpu* cpu) {
+    pthread_mutex_lock(&mutex_cpus);
     cpu->libre = false;
     cpu->proceso_actual = pcb;
-
-    pcb->estado = EXEC;
     pthread_mutex_unlock(&mutex_cpus);
 
+    pcb->estado = EXEC;
+    log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
+    
     enviar_pid_cpu(cpu->socket, pcb->pid);
-
-    //para RR
     iniciar_quantum(pcb, cpu->socket);
 }
 
@@ -390,7 +394,9 @@ void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit mo
     liberar_mutex_por_fin_proceso(pcb); 
     
     //Liberar CPU
-    marcar_cpu_libre(socket_cpu);
+    if (socket_cpu != -1) {
+        marcar_cpu_libre(socket_cpu);
+    }
 
     t_paquete* p = crear_paquete(FINALIZAR_PROCESO_MEMORIA);
     agregar_a_paquete(p, &(pcb->pid), sizeof(int));
@@ -496,9 +502,9 @@ void planificador_desalojar_proceso(t_pcb* pcb_desalojado, int socket_cpu) {
         int prio = pcb_desalojado->prioridad_actual;
         if (prio >= 0 && prio < cantidad_colas)
             list_add(colas_ready[prio], pcb_desalojado);
-        } else {
-            list_add(colas_ready[0], pcb_desalojado);
-        }
+    } else {
+        list_add(colas_ready[0], pcb_desalojado);
+    }
         pthread_mutex_unlock(&mutex_cola_ready);
 
         loguear_cola_ready();
@@ -543,7 +549,7 @@ void ejecutar_bsod() {
     
     pthread_mutex_unlock(&mutex_lista_global);
     
-    // Cerramos el Scheduler de manera abrupta
+    // Cerramos el Scheduler de manera abupta
     log_error(logger, "Sistema detenido por completo debido a BSOD.");
     terminar_kernel();
     exit(EXIT_FAILURE); 

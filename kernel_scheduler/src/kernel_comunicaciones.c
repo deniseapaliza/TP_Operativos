@@ -182,11 +182,6 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
             agregar_cpu(socket); 
             
             log_info(logger, "## CPU %d Conectada", id_cpu);             
-            
-
-            // 3. Avisar al planificador que hay una CPU nueva
-            
-            sem_post(&sem_cpu_libre);
 
             break;
         

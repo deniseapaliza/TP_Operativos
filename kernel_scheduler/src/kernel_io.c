@@ -65,6 +65,7 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
 
 // Handlers de syscall
 void handle_io_sleep(int socket) {
+    log_warning(logger, "ENTRE A HANDLE_IO_SLEEP");
     // recibimos el paquete con contexto, nombre_io y tiempo
     t_list* datos = recibir_paquete(socket);
     int indice = 0;
@@ -128,6 +129,8 @@ void handle_io_sleep(int socket) {
     pcb->tiempo_bloqueo_pendiente = tiempo_ms;
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
+
+    marcar_cpu_libre(socket);
 
     pthread_mutex_lock(&io->mutex_cola);
     queue_push(io->cola_espera, pcb);
@@ -209,6 +212,8 @@ void handle_io_stdin(int socket) {
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
+    marcar_cpu_libre(socket);
+
     pthread_mutex_lock(&io->mutex_cola);
     queue_push(io->cola_espera, pcb);
     int size = queue_size(io->cola_espera);
@@ -289,6 +294,8 @@ void handle_io_stdout(int socket) {
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
+    marcar_cpu_libre(socket);
+
     pthread_mutex_lock(&io->mutex_cola);
     queue_push(io->cola_espera, pcb);
     int size = queue_size(io->cola_espera);
@@ -339,16 +346,17 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
     // Pasar a READY
     pthread_mutex_lock(&mutex_lista_global);
     if (pcb_despertado->estado == SUSP_BLOCK) {
-        pcb_despertado->estado = SUSP_READY;
+        log_info(logger,"## (%d) finalizó IO y pasa a SUSP_READY", pcb_despertado->pid);
         log_info(logger, "## (%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", pcb_despertado->pid);
+        pcb_despertado->estado = SUSP_READY;
         
         pthread_mutex_lock(&mutex_cola_susp_ready);
         list_add(cola_susp_ready, pcb_despertado);
         pthread_mutex_unlock(&mutex_cola_susp_ready);
          
     } else {
+        log_info(logger,"## (%d) finalizó IO y pasa a READY", pcb_despertado->pid);
         pasar_a_ready(pcb_despertado);
-        //log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_despertado->pid);
     }
     pthread_mutex_unlock(&mutex_lista_global);
  

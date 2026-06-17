@@ -19,6 +19,8 @@ void agregar_cpu(int socket) {
     pthread_mutex_lock(&mutex_cpus);
     list_add(cpus, cpu);
     pthread_mutex_unlock(&mutex_cpus);
+
+    sem_post(&sem_cpu_libre);
 }
 
 t_cpu* obtener_cpu_libre() {

@@ -320,8 +320,9 @@ void ejecutar_mem_alloc (t_contexto* ctx, ) {
 pedir_memoria_a_scheduler(50)
 }
 
-
 */
+
+
 
 tipo_de_accion ejecutar_init_proc(t_contexto* ctx) {
     ctx->PC++;
@@ -335,6 +336,7 @@ tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx) {
 }
 
 
+
 tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     
     int tamanio = calcular_tamanio_registro(registro_destino);
@@ -344,32 +346,43 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
         return ERROR_SEGMENTACION;
     }
 
-    t_paquete* paquete = crear_paquete(LEER_MEMORIA);
-    agregar_a_paquete(paquete, &(ctx->pid), sizeof(int));
-    agregar_a_paquete(paquete, &fisica, sizeof(int));
-    agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, fd_kernel_memory);
-    eliminar_paquete(paquete);
 
-    op_code codigo = recibir_operacion(fd_kernel_memory); //recibimos RESPUESTA_DE_LECTURA
-    if(codigo != RESPUESTA_DE_LECTURA) {
-        log_error(logger, "No se leyó correctamente.");
-        return ERROR_SEGMENTACION;
+    int socket_stick = -1;
+    int direccion_local = 0;
+    for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
+        t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
+        if(fisica >= stick->base_fisica && fisica < (stick->base_fisica + stick->tamanio)) {
+            socket_stick = stick->socket;
+            direccion_local = fisica - stick->base_fisica;
+            break;
+        }
     }
     
-    t_list* respuesta = recibir_paquete(fd_kernel_memory);
+    if (socket_stick == -1) {
+        log_error(logger, "MOV_IN: No se encontró stick para dir física %d", fisica);
+        return ERROR_SEGMENTACION;
+    }
 
+
+    t_paquete* paquete = crear_paquete(OP_LECTURA);
+    agregar_a_paquete(paquete, &direccion_local, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    enviar_paquete(paquete, socket_stick);
+    eliminar_paquete(paquete);
+    op_code codigo = recibir_operacion(socket_stick);
+    if(codigo != RESPUESTA_DE_LECTURA) {
+        return ERROR_SEGMENTACION;
+    }
+    t_list* respuesta = recibir_paquete(socket_stick); // ACÁ ESTABA EL ERROR
     void* valor_leido = list_get(respuesta, 0);
     if (tamanio == 1) {
         uint8_t* reg8 = buscar_registro_8(ctx, registro_destino);
-            *reg8 = *(uint8_t*)valor_leido;
+        *reg8 = *(uint8_t*)valor_leido;
     } else {
         uint32_t* reg32 = buscar_registro_32(ctx, registro_destino);
-            *reg32 = *(uint32_t*)valor_leido;
+        *reg32 = *(uint32_t*)valor_leido;
     }
-
     list_destroy_and_destroy_elements(respuesta, free);
-
     return CONTINUAR_EJECUCION;
 }
 
@@ -394,24 +407,38 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
         valor_a_enviar = reg32;
     }
 
-    t_paquete* paquete = crear_paquete(ESCRIBIR_MEMORIA); 
-    agregar_a_paquete(paquete, &(ctx->pid), sizeof(int));
-    agregar_a_paquete(paquete, &fisica, sizeof(int));
-    agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    
-    agregar_a_paquete(paquete, valor_a_enviar, tamanio); 
 
-    enviar_paquete(paquete, fd_kernel_memory);
+    // 1. Buscamos el stick correspondiente
+    int socket_stick = -1;
+    int direccion_local = 0;
+    for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
+        t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
+        if(fisica >= stick->base_fisica && fisica < (stick->base_fisica + stick->tamanio)) {
+            socket_stick = stick->socket;
+            direccion_local = fisica - stick->base_fisica;
+            break;
+        }
+    }
+
+    if (socket_stick == -1){
+        return ERROR_SEGMENTACION;
+    }
+
+    t_paquete* paquete = crear_paquete(OP_ESCRITURA);
+    agregar_a_paquete(paquete, &direccion_local, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    agregar_a_paquete(paquete, valor_a_enviar, tamanio);
+    enviar_paquete(paquete, socket_stick);
     eliminar_paquete(paquete);
 
-    op_code codigo = recibir_operacion(fd_kernel_memory); 
-    if(codigo != RESPUESTA_DE_ESCRITURA) { // acar eibimos RESPUESTA_DE_ESCRITURA.
-        log_error(logger, "La escritura en memoria malió sal.");
-        return ERROR_SEGMENTACION; 
-    }
+
+    op_code codigo = recibir_operacion(socket_stick);
+    if(codigo != RESPUESTA_DE_ESCRITURA) return ERROR_SEGMENTACION;
     
     return CONTINUAR_EJECUCION;
 }
+
+
 //toma si y copia la cantidad de btes de tamaño a la posicion apuntada por di
 
 // "COPY_MEM (Registro Tamaño): Toma la dirección apuntada por el registro SI y 
@@ -424,62 +451,69 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
 
 //INS BYTES 
 
-tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio){
-
+tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
     int bytes_a_copiar = 0;
     if (calcular_tamanio_registro(registro_tamanio) == 1) {
-    bytes_a_copiar = (int) *(buscar_registro_8(ctx, registro_tamanio));
+        bytes_a_copiar = (int) *(buscar_registro_8(ctx, registro_tamanio));
     } else {
-    bytes_a_copiar = (int) *(buscar_registro_32(ctx, registro_tamanio));
+        bytes_a_copiar = (int) *(buscar_registro_32(ctx, registro_tamanio));
     }
-
+    // --- PARTE 1: LECTURA DESDE 'SI' ---
     uint32_t fisica_SI = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, bytes_a_copiar);
-    if (fisica_SI == -1) {
-        return ERROR_SEGMENTACION;
+    if (fisica_SI == -1) return ERROR_SEGMENTACION;
+    int socket_stick_lectura = -1;
+    int dir_local_lectura = 0;
+    for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
+        t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
+        if(fisica_SI >= stick->base_fisica && fisica_SI < (stick->base_fisica + stick->tamanio)) {
+            socket_stick_lectura = stick->socket;
+            dir_local_lectura = fisica_SI - stick->base_fisica;
+            break;
+        }
     }
-
-    t_paquete* paquete_lectura = crear_paquete(LEER_MEMORIA);
-    agregar_a_paquete(paquete_lectura, &(ctx->pid), sizeof(int));
-    agregar_a_paquete(paquete_lectura, &fisica_SI, sizeof(int));
+    if (socket_stick_lectura == -1) return ERROR_SEGMENTACION;
+    t_paquete* paquete_lectura = crear_paquete(OP_LECTURA);
+    agregar_a_paquete(paquete_lectura, &dir_local_lectura, sizeof(int));
     agregar_a_paquete(paquete_lectura, &bytes_a_copiar, sizeof(int));
-    enviar_paquete(paquete_lectura, fd_kernel_memory);
+    enviar_paquete(paquete_lectura, socket_stick_lectura);
     eliminar_paquete(paquete_lectura);
-    
-    op_code codigo_lectura = recibir_operacion(fd_kernel_memory);
-    if(codigo_lectura != RESPUESTA_DE_LECTURA) {
-        log_error(logger, "No se leyó correctamente.");
-        return ERROR_SEGMENTACION;
-    }
-
-    t_list* respuesta = recibir_paquete(fd_kernel_memory);
-
+    op_code codigo_lectura = recibir_operacion(socket_stick_lectura);
+    if(codigo_lectura != RESPUESTA_DE_LECTURA) return ERROR_SEGMENTACION;
+    t_list* respuesta = recibir_paquete(socket_stick_lectura);
     void* valor_leido = list_get(respuesta, 0);
-
-
+    // --- PARTE 2: ESCRITURA HACIA 'DI' ---
     uint32_t fisica_DI = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, bytes_a_copiar);
     if (fisica_DI == -1) {
+        list_destroy_and_destroy_elements(respuesta, free);
         return ERROR_SEGMENTACION;
     }
-
-    t_paquete* paquete_escritura = crear_paquete(ESCRIBIR_MEMORIA); 
-    agregar_a_paquete(paquete_escritura, &(ctx->pid), sizeof(int));
-    agregar_a_paquete(paquete_escritura, &fisica_DI, sizeof(int));
+    int socket_stick_escritura = -1;
+    int dir_local_escritura = 0;
+    for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
+        t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
+        if(fisica_DI >= stick->base_fisica && fisica_DI < (stick->base_fisica + stick->tamanio)) {
+            socket_stick_escritura = stick->socket;
+            dir_local_escritura = fisica_DI - stick->base_fisica;
+            break;
+        }
+    }
+    if (socket_stick_escritura == -1) {
+        list_destroy_and_destroy_elements(respuesta, free);
+        return ERROR_SEGMENTACION;
+    }
+    t_paquete* paquete_escritura = crear_paquete(OP_ESCRITURA); 
+    agregar_a_paquete(paquete_escritura, &dir_local_escritura, sizeof(int));
     agregar_a_paquete(paquete_escritura, &bytes_a_copiar, sizeof(int));
-    
     agregar_a_paquete(paquete_escritura, valor_leido, bytes_a_copiar); 
-
-    enviar_paquete(paquete_escritura, fd_kernel_memory);
+    enviar_paquete(paquete_escritura, socket_stick_escritura);
     eliminar_paquete(paquete_escritura);
-
-    op_code codigo = recibir_operacion(fd_kernel_memory); 
-    if(codigo != RESPUESTA_DE_ESCRITURA) { // acar eibimos RESPUESTA_DE_ESCRITURA.
+    op_code codigo = recibir_operacion(socket_stick_escritura); 
+    if(codigo != RESPUESTA_DE_ESCRITURA) {
         log_error(logger, "La escritura en memoria malió sal.");
         list_destroy_and_destroy_elements(respuesta, free);
         return ERROR_SEGMENTACION; 
     }
-
     list_destroy_and_destroy_elements(respuesta, free);
-    
     return CONTINUAR_EJECUCION;
 }
 

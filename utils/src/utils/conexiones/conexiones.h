@@ -90,7 +90,6 @@ typedef enum
     RESPUESTA_STICKS,
 
     // ── Respuestas ───────────────────────────────────────────
-    RESP_OK,
     RESP_ERROR,
     RESP_SEG_FAULT,
     RESP_NECESITA_COMPACTAR,

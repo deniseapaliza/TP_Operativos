@@ -36,15 +36,28 @@ void* leer_de_stick(t_info_stick* stick, int dir_local, int tamanio) {
     t_modulo mi_id = MOD_MEMORY;
     send(fd, &mi_id, sizeof(t_modulo), 0);
 
-    op_code op = OP_LECTURA;
-    send(fd, &op, sizeof(op_code), 0);
-    send(fd, &dir_local, sizeof(int), 0);
-    send(fd, &tamanio, sizeof(int), 0);
+    t_paquete* paquete = crear_paquete(OP_LECTURA);
+    agregar_a_paquete(paquete, &dir_local, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    enviar_paquete(paquete, fd);
+    eliminar_paquete(paquete);
 
-    void* buffer = malloc(tamanio);
-    recv(fd, buffer, tamanio, MSG_WAITALL);
+    op_code cod = recibir_operacion(fd);
+    if(cod != RESPUESTA_DE_LECTURA) { 
+        close(fd); 
+        return NULL; 
+    }
+
+    t_list* respuesta = recibir_paquete(fd);
+    void* buffer_recibido = list_get(respuesta, 0);
+    
+    void* buffer_final = malloc(tamanio);
+    memcpy(buffer_final, buffer_recibido, tamanio);
+    
+    list_destroy_and_destroy_elements(respuesta, free);
+
     close(fd);
-    return buffer;
+    return buffer_final;
 }
 
 /*
@@ -60,21 +73,21 @@ void escribir_en_stick(t_info_stick* stick, int dir_local, void* datos, int tama
     t_modulo mi_id = MOD_MEMORY;
     send(fd, &mi_id, sizeof(t_modulo), 0);
 
-    op_code op = OP_ESCRITURA;
-    send(fd, &op, sizeof(op_code), 0);
-    send(fd, &dir_local, sizeof(int), 0);
-    send(fd, &tamanio, sizeof(int), 0);
-    send(fd, datos, tamanio, 0);
+    t_paquete* paquete = crear_paquete(OP_ESCRITURA);
+    agregar_a_paquete(paquete, &dir_local, sizeof(int));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    agregar_a_paquete(paquete, datos, tamanio);
+    enviar_paquete(paquete, fd);
+    eliminar_paquete(paquete);
+    
+    op_code resp = recibir_operacion(fd);
+    if(resp != RESPUESTA_DE_ESCRITURA) {
+        log_error(logger, "Error escribiendo en el stick");
+    }
 
-    op_code resp;
-    recv(fd, &resp, sizeof(op_code), MSG_WAITALL);
     close(fd);
-}
+    }
 
-/*
- * Lee `tamanio` bytes a partir de `dir_fisica` (puede abarcar varios sticks).
- * Devuelve un buffer con los datos; el caller lo libera.
- */
 void* leer_fisico(uint32_t dir_fisica, int tamanio) {
     void*    buffer   = malloc(tamanio);
     int      leido    = 0;

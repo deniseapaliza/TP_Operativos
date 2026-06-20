@@ -212,6 +212,10 @@ void enviar_contexto_a_memoria(t_contexto* ctx) {
 
 
 t_contexto pedir_contexto_a_memoria(int pid) {
+    t_contexto contexto_de_error;
+    contexto_de_error.pid = -1;
+    contexto_de_error.tabla_de_segmentos = NULL;
+
     t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
     agregar_a_paquete(paquete, &pid, sizeof(int));
     enviar_paquete(paquete, fd_kernel_memory);
@@ -220,9 +224,16 @@ t_contexto pedir_contexto_a_memoria(int pid) {
     int cod_op = recibir_operacion(fd_kernel_memory);
     if(cod_op != CONTEXTO) {
         log_error(logger, "No se recibió contexto o no es válido");
+        return contexto_de_error;
     }
 
     t_list* args = recibir_paquete(fd_kernel_memory);
+
+    if (args == NULL) {
+        log_error(logger, "Recibir_paquete devolvió NULL");
+        return contexto_de_error;
+    }
+
     int indice = 0;
    
     t_contexto contexto_recibido;

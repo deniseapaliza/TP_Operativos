@@ -353,7 +353,14 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
         return ERROR_SEGMENTACION;
     }
 
-
+    ///////////////////////
+    void* valor_leido = leer_de_memoria(fisica, tamanio);
+    if (valor_leido == NULL) {
+        return ERROR_SEGMENTACION;
+    }
+    //////////////////////
+    //todo esto lo muevo a una funcion nueva en los utils. cambia la logica ademas
+    /*
     int socket_stick = -1;
     int direccion_local = 0;
     for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
@@ -380,8 +387,9 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     if(codigo != RESPUESTA_DE_LECTURA) {
         return ERROR_SEGMENTACION;
     }
-    t_list* respuesta = recibir_paquete(socket_stick); // ACÁ ESTABA EL ERROR
-    void* valor_leido = list_get(respuesta, 0);
+    */
+    //t_list* respuesta = recibir_paquete(socket_stick);
+    //void* valor_leido = list_get(respuesta, 0);
     if (tamanio == 1) {
         uint8_t* reg8 = buscar_registro_8(ctx, registro_destino);
         *reg8 = *(uint8_t*)valor_leido;
@@ -389,8 +397,10 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
         uint32_t* reg32 = buscar_registro_32(ctx, registro_destino);
         *reg32 = *(uint32_t*)valor_leido;
     }
-    list_destroy_and_destroy_elements(respuesta, free);
+    //list_destroy_and_destroy_elements(respuesta, free);
+    free(valor_leido);
     return CONTINUAR_EJECUCION;
+    
 }
 
 
@@ -414,8 +424,12 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
         valor_a_enviar = reg32;
     }
 
+    bool exito = escribir_en_memoria(fisica, valor_a_enviar, tamanio);
+    if (!exito) {
+        return ERROR_SEGMENTACION;
+    }
 
-    // 1. Buscamos el stick correspondiente
+    /*
     int socket_stick = -1;
     int direccion_local = 0;
     for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
@@ -441,7 +455,8 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
 
     op_code codigo = recibir_operacion(socket_stick);
     if(codigo != RESPUESTA_DE_ESCRITURA) return ERROR_SEGMENTACION;
-    
+    */
+
     return CONTINUAR_EJECUCION;
 }
 
@@ -465,11 +480,30 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
     } else {
         bytes_a_copiar = (int) *(buscar_registro_32(ctx, registro_tamanio));
     }
-    // --- PARTE 1: LECTURA DESDE 'SI' ---
+
+
     uint32_t fisica_SI = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, bytes_a_copiar);
     if (fisica_SI == UINT32_MAX) {
         return ERROR_SEGMENTACION;
     }
+
+    void* valor_leido = leer_de_memoria(fisica_SI, bytes_a_copiar);
+    if (valor_leido == NULL){ 
+        return ERROR_SEGMENTACION;
+    }
+
+    uint32_t fisica_DI = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, bytes_a_copiar);
+    if (fisica_DI == UINT32_MAX) {
+        free(valor_leido);
+        return ERROR_SEGMENTACION;
+    }
+    bool exito = escribir_en_memoria(fisica_DI, valor_leido, bytes_a_copiar);
+    free(valor_leido); 
+    if (!exito){
+        return ERROR_SEGMENTACION;
+    }
+
+    /*
     int socket_stick_lectura = -1;
     int dir_local_lectura = 0;
     for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
@@ -523,6 +557,7 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
         return ERROR_SEGMENTACION; 
     }
     list_destroy_and_destroy_elements(respuesta, free);
+    */
     return CONTINUAR_EJECUCION;
 }
 

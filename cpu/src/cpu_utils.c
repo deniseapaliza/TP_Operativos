@@ -102,7 +102,94 @@ uint32_t traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamani
 }
 
 
+void* leer_de_memoria(uint32_t fisica_inicial, int tamanio_total) {
+    void* buffer = malloc(tamanio_total);
+    int bytes_leidos = 0;
+    uint32_t fisica_actual = fisica_inicial;
 
+    while (bytes_leidos < tamanio_total) {
+        t_conexion_stick* stick_encontrado = NULL;
+        for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
+            t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
+            if (fisica_actual >= stick->base_fisica && fisica_actual < (stick->base_fisica + stick->tamanio)) {
+                stick_encontrado = stick;
+                break;
+            }
+        }
+        if (stick_encontrado == NULL) {
+            free(buffer);
+            return NULL; 
+        }
+        int direccion_local = fisica_actual - stick_encontrado->base_fisica;
+        int bytes_disponibles_en_stick = stick_encontrado->tamanio - direccion_local;
+        int bytes_a_leer = tamanio_total - bytes_leidos;
+        
+        if (bytes_a_leer > bytes_disponibles_en_stick) {
+            bytes_a_leer = bytes_disponibles_en_stick;
+        }
+
+        t_paquete* paquete = crear_paquete(OP_LECTURA);
+        agregar_a_paquete(paquete, &direccion_local, sizeof(int));
+        agregar_a_paquete(paquete, &bytes_a_leer, sizeof(int));
+        enviar_paquete(paquete, stick_encontrado->socket);
+        eliminar_paquete(paquete);
+        op_code codigo = recibir_operacion(stick_encontrado->socket);
+        if (codigo != RESPUESTA_DE_LECTURA) {
+            free(buffer);
+            return NULL;
+        }
+        t_list* respuesta = recibir_paquete(stick_encontrado->socket);
+        void* valor_leido = list_get(respuesta, 0);
+        memcpy(buffer + bytes_leidos, valor_leido, bytes_a_leer);
+        list_destroy_and_destroy_elements(respuesta, free);
+        bytes_leidos += bytes_a_leer;
+        fisica_actual += bytes_a_leer;
+    }
+    return buffer;
+}
+
+
+
+bool escribir_en_memoria(uint32_t fisica_inicial, void* valor_a_escribir, int tamanio_total) {
+    int bytes_escritos = 0;
+    uint32_t fisica_actual = fisica_inicial;
+    
+    while (bytes_escritos < tamanio_total) {
+        t_conexion_stick* stick_encontrado = NULL;
+        for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
+            t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
+            if (fisica_actual >= stick->base_fisica && fisica_actual < (stick->base_fisica + stick->tamanio)) {
+                stick_encontrado = stick;
+                break;
+            }
+        }
+        if (stick_encontrado == NULL) {
+            return false; 
+        }
+        int direccion_local = fisica_actual - stick_encontrado->base_fisica;
+        int bytes_disponibles_en_stick = stick_encontrado->tamanio - direccion_local;
+        int bytes_a_escribir = tamanio_total - bytes_escritos;
+        
+        if (bytes_a_escribir > bytes_disponibles_en_stick) {
+            bytes_a_escribir = bytes_disponibles_en_stick;
+        }
+
+        t_paquete* paquete = crear_paquete(OP_ESCRITURA);
+        agregar_a_paquete(paquete, &direccion_local, sizeof(int));
+        agregar_a_paquete(paquete, &bytes_a_escribir, sizeof(int));
+        agregar_a_paquete(paquete, valor_a_escribir + bytes_escritos, bytes_a_escribir);
+        
+        enviar_paquete(paquete, stick_encontrado->socket);
+        eliminar_paquete(paquete);
+        op_code codigo = recibir_operacion(stick_encontrado->socket);
+        if (codigo != RESPUESTA_DE_ESCRITURA) {
+            return false;
+        }
+        bytes_escritos += bytes_a_escribir;
+        fisica_actual += bytes_a_escribir;
+    }
+    return true; 
+}
 
 
 

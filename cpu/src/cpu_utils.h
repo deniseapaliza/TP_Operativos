@@ -94,6 +94,11 @@ int calcular_tamanio_registro(char* registro);
 
 uint32_t traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamanio);
 
+bool escribir_en_memoria(uint32_t fisica_inicial, void* valor_a_escribir, int tamanio_total);
+
+void* leer_de_memoria(uint32_t fisica_inicial, int tamanio_total);
+
+
 #endif
 
 

@@ -17,8 +17,30 @@ void pedir_sticks_a_memoria(){
         return;
     }
 
-    int cant = *(int*) list_get(lista_de_sticks, 0);
+    int cant_total = *(int*) list_get(lista_de_sticks, 0);
+    
+    int sticks_ya_conectados = list_size(lista_de_sticks_conectados);
+    if (cant_total > sticks_ya_conectados) {
+        log_info(logger, "Se detectaron %d sticks nuevos. Conectando...", cant_total - sticks_ya_conectados);
+        
+        int indice = 1; 
+        int base_acumulada = 0;
+        for(int i = 0; i < sticks_ya_conectados; i++) {
+            indice += 2;
+            int tamanio = *(int*) list_get(lista_de_sticks, indice++);
+            base_acumulada += tamanio;
+        }
+        
+        for(int i = sticks_ya_conectados; i < cant_total; i++) {
+            char* ip = list_get(lista_de_sticks, indice++);     
+            char* puerto = list_get(lista_de_sticks, indice++);   
+            int tamanio = *(int*) list_get(lista_de_sticks, indice++);
+            conectar_y_guardar_stick(ip, puerto, tamanio, base_acumulada);
+            base_acumulada += tamanio;
+        }
+    }
 
+    /*
     log_info(logger, "Recibi %d memory sticks", cant);
 
     int indice = 1; 
@@ -36,6 +58,7 @@ void pedir_sticks_a_memoria(){
 
         conectar_y_guardar_stick(ip, puerto, tamanio, base_fisica_de_este_stick);
     }
+    */
 
     list_destroy_and_destroy_elements(lista_de_sticks, free);
 }

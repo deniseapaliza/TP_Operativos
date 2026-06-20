@@ -22,6 +22,7 @@ void procesar() {
 
 
 
+        pedir_sticks_a_memoria();
         
         t_contexto ctx = pedir_contexto_a_memoria(pid);
         //El Kernel Memory les devuelve los registros (AX en 0, BX en 0) Y LA TABLA DE SEGMENTOS
@@ -36,7 +37,7 @@ void procesar() {
             agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
             enviar_paquete(paquete, fd_scheduler_procesos);
             eliminar_paquete(paquete);
-            
+
         } else {
             // Esta función va a seguir corriendo hasta que llegue una interrupción
             log_info(logger, "## PID: %d - Proceso recibido, PC: %d", ctx.pid, ctx.PC);

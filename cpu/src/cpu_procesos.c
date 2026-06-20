@@ -39,6 +39,9 @@ void procesar() {
         //int cod_guardar = GUARDAR_CONTEXTO;
         //send(fd_kernel_memory, &cod_guardar, sizeof(int), 0);
         //send(fd_kernel_memory, &ctx, sizeof(t_contexto), 0);
+        if (ctx.tabla_de_segmentos != NULL) {
+            list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
+        }
         
         log_info(logger, "## CPU libre. Esperando próximo proceso.");
  

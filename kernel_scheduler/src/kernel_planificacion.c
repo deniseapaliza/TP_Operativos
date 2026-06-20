@@ -396,8 +396,8 @@ void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit mo
     enviar_paquete(p, fd_kernel_memory);
     eliminar_paquete(p);
 
-    //int confirmacion;
-    //recv(fd_kernel_memory, &confirmacion, sizeof(int), MSG_WAITALL);
+    int confirmacion;
+    recv(fd_kernel_memory, &confirmacion, sizeof(int), MSG_WAITALL);
 
     ver_de_des_suspender_procesos();
 

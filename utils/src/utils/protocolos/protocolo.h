@@ -9,8 +9,9 @@
 // ========================
 
 typedef enum {
-    MOD_CPU,
+    MOD_CPU_PROCESOS,
     MOD_KERNEL, //KERNEL SCHEDULER
+    MOD_CPU_INTERRUPCIONES,
     MOD_MEMORY,
     MOD_IO,
     MOD_MEMORY_STICK,

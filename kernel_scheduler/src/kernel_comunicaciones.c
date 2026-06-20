@@ -168,7 +168,7 @@ void* atender_cliente_scheduler(void* arg){
 t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
     t_io_interfaz* io_conectada = NULL;
     switch(modulo) {
-        case MOD_CPU:
+        case MOD_CPU_PROCESOS: {
             // recibimos el id
             int id_cpu;
             if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0) {
@@ -176,16 +176,22 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
                 close(socket);
                 return NULL;
             }
+            registrar_socket_procesos(id_cpu, socket);
+            log_info(logger, "## CPU %d Conectada (CANAL PARA PROCESOS)", id_cpu);
 
+            sem_post(&sem_cpu_libre); 
+
+            /*
             // registramos como disponible a la cpu
             fd_cpu = socket;
             agregar_cpu(socket); 
             
             log_info(logger, "## CPU %d Conectada", id_cpu);             
-
+            */
             break;
+        }
         
-        case MOD_IO:
+        case MOD_IO: {
             char* nombre_io_recibido = recibir_string(socket);
             log_info(logger, "## IO Conectada: %s", nombre_io_recibido);
             
@@ -201,7 +207,17 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
 
             free(nombre_io_recibido);
             break;
-        
+        }
+
+        case MOD_CPU_INTERRUPCIONES: {
+            int id_cpu;
+            if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0) return NULL;
+            
+            registrar_socket_interrupciones(id_cpu, socket);
+            
+            log_info(logger, "## CPU %d Conectada (CANAL PARA INTERRUPCIONES)", id_cpu);
+            break;
+        }
         default:
             log_warning(logger, "Se conectó módulo desconocido");
             break;
@@ -244,5 +260,55 @@ void ejecutar_servidor_kernel() {
 }
 
 
+void registrar_socket_procesos(int id_cpu, int socket) {
+    pthread_mutex_lock(&mutex_cpus);
+    
+    bool encontrada = false;
+    for(int i = 0; i < list_size(cpus); i++) {
+        t_cpu* cpu = list_get(cpus, i);
+        if(cpu->id == id_cpu) {
+            cpu->socket = socket;
+            encontrada = true;
+            break;
+        }
+    }
+    
 
+    if(!encontrada) {
+        t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
+        nueva_cpu->id = id_cpu;
+        nueva_cpu->socket = socket;
+        nueva_cpu->socket_interrupciones = -1;
+        nueva_cpu->libre = true;
+        nueva_cpu->proceso_actual = NULL;
+        list_add(cpus, nueva_cpu);
+    }
+    
+    pthread_mutex_unlock(&mutex_cpus);
+}
+void registrar_socket_interrupciones(int id_cpu, int socket) {
+    pthread_mutex_lock(&mutex_cpus);
+    
+    bool encontrada = false;
+    for(int i = 0; i < list_size(cpus); i++) {
+        t_cpu* cpu = list_get(cpus, i);
+        if(cpu->id == id_cpu) {
+            cpu->socket_interrupciones = socket;
+            encontrada = true;
+            break;
+        }
+    }
+    
+    if(!encontrada) {
+        t_cpu* nueva_cpu = malloc(sizeof(t_cpu));
+        nueva_cpu->id = id_cpu;
+        nueva_cpu->socket_interrupciones = socket;
+        nueva_cpu->socket = -1;
+        nueva_cpu->libre = true;
+        nueva_cpu->proceso_actual = NULL;
+        list_add(cpus, nueva_cpu);
+    }
+    
+    pthread_mutex_unlock(&mutex_cpus);
+}
 

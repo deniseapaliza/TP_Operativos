@@ -9,7 +9,7 @@ int recibir_handshake(int socket){
 
 void manejar_handshake(int socket, int modulo) {
     switch (modulo) {
-        case MOD_CPU:
+        case MOD_CPU_PROCESOS:
             manejar_cpu(socket);
             break;
         case MOD_KERNEL:
@@ -169,7 +169,7 @@ void* atender_cliente(void* arg) {
  
     /* si el módulo es desconocido, manejar_handshake ya logueó el warning;
        cerramos igualmente para no dejar el socket colgado */
-    if (modulo != MOD_CPU    &&
+    if (modulo != MOD_CPU_PROCESOS    &&
         modulo != MOD_KERNEL &&
         modulo != MOD_MEMORY_STICK &&
         modulo != MOD_SWAP) {

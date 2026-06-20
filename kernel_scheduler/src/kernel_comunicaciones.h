@@ -7,7 +7,8 @@
 #include "kernel_cpu.h"
 #include "kernel_planificacion.h"
 
-
+void registrar_socket_interrupciones(int id_cpu, int socket);
+void registrar_socket_procesos(int id_cpu, int socket);
 
 void conectar_a_kernel_memory();
 

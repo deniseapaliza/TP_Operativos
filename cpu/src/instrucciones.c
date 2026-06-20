@@ -173,7 +173,7 @@ tipo_de_accion ejecutar_mutex_create(t_contexto* ctx, char* registro) {
     empaquetar_contexto(paquete, ctx);
     agregar_a_paquete(paquete, registro, strlen(registro)+1);
             
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: MUTEX_CREATE - %s", ctx->pid, registro);
@@ -188,7 +188,7 @@ tipo_de_accion ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
     t_paquete* paquete = crear_paquete(OP_MUTEX_UNLOCK);
     empaquetar_contexto(paquete, ctx);
     agregar_a_paquete(paquete, registro, strlen(registro) + 1);
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: MUTEX_UNLOCK - %s", ctx->pid, registro);
@@ -203,7 +203,7 @@ tipo_de_accion ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
     t_paquete* paquete = crear_paquete(OP_MUTEX_LOCK);
     empaquetar_contexto(paquete, ctx);
     agregar_a_paquete(paquete, registro, strlen(registro) + 1);
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: MUTEX_LOCK - %s", ctx->pid, registro);
@@ -225,7 +225,7 @@ tipo_de_accion ejecutar_sleep(t_contexto* ctx, char* registro) {
     // mandamos el tiempo
     agregar_a_paquete(paquete, &tiempo_ms, sizeof(int));
 
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     log_info(logger, "## PID: %d - Ejecutando: SLEEP - %s", ctx->pid, registro);
 
     eliminar_paquete(paquete);
@@ -255,7 +255,7 @@ tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
     agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", ctx->pid, reg_dir, reg_tam);
@@ -280,7 +280,7 @@ tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
     agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);

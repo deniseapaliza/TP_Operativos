@@ -28,8 +28,9 @@ extern t_log* logger;
 extern t_list* lista_de_sticks_conectados;
 extern t_log* logger;
 
-
-extern int fd_scheduler;
+extern int fd_scheduler_procesos;
+extern int fd_scheduler_interrupciones;
+//extern int fd_scheduler;
 extern int fd_kernel_memory;
 extern int fd_memory_stick;
 

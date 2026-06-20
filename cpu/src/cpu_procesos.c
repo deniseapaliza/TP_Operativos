@@ -5,7 +5,7 @@ void procesar() {
 	while(1) {
         // esperamos el id del proceso
 
-        int cod_op = recibir_operacion(fd_scheduler);
+        int cod_op = recibir_operacion(fd_scheduler_procesos);
         if(cod_op == -1) {
             log_error(logger, "Se desconectó el Scheduler");
             break;
@@ -13,7 +13,7 @@ void procesar() {
 
         int pid;
 
-        if(recv(fd_scheduler, &pid, sizeof(int), MSG_WAITALL) <= 0){
+        if(recv(fd_scheduler_procesos, &pid, sizeof(int), MSG_WAITALL) <= 0){
             log_error(logger, "Se desconectó el Kernel Scheduler");
             break;
         }

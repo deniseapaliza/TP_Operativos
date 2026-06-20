@@ -4,8 +4,9 @@
 t_log* logger;
 t_list* lista_de_sticks_conectados;
 
-
-int fd_scheduler;
+int fd_scheduler_procesos;
+int fd_scheduler_interrupciones;
+//int fd_scheduler;
 int fd_kernel_memory;
 int fd_memory_stick;
 

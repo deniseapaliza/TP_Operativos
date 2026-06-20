@@ -314,18 +314,20 @@ void planificador_desalojar_por_compactacion(t_pcb* pcb_desalojado, int socket_c
 void pasar_a_exec(t_pcb* pcb, t_cpu* cpu) {
     pthread_mutex_lock(&mutex_cpus);
     cpu->libre = false;
+
     cpu->proceso_actual = pcb;
     pthread_mutex_unlock(&mutex_cpus);
 
     pcb->estado = EXEC;
+    
     log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
     
     enviar_pid_cpu(cpu->socket, pcb->pid);
-    iniciar_quantum(pcb, cpu->socket);
+    iniciar_quantum(pcb, cpu->socket_interrupciones);
 }
 
-void enviar_interrupcion_cpu(int socket_cpu, int motivo_interrupcion) {
-    if (send(socket_cpu, &motivo_interrupcion, sizeof(int), 0) == -1) {
+void enviar_interrupcion_cpu(int socket_cpu_interrupciones, int motivo_interrupcion) {
+    if (send(socket_cpu_interrupciones, &motivo_interrupcion, sizeof(int), 0) == -1) {
         log_error(logger, "Error al enviar la interrupción a la CPU");
     } else {
         log_warning(logger, "Señal de interrupción (%d) enviada a la CPU", motivo_interrupcion);

@@ -28,8 +28,9 @@ extern t_log* logger;
 extern t_list* lista_de_sticks_conectados;
 extern t_log* logger;
 
-
-extern int fd_scheduler;
+extern int fd_scheduler_procesos;
+extern int fd_scheduler_interrupciones;
+//extern int fd_scheduler;
 extern int fd_kernel_memory;
 extern int fd_memory_stick;
 
@@ -92,6 +93,11 @@ void empaquetar_contexto(t_paquete* paquete, t_contexto* ctx);
 int calcular_tamanio_registro(char* registro);
 
 uint32_t traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamanio);
+
+bool escribir_en_memoria(uint32_t fisica_inicial, void* valor_a_escribir, int tamanio_total);
+
+void* leer_de_memoria(uint32_t fisica_inicial, int tamanio_total);
+
 
 #endif
 

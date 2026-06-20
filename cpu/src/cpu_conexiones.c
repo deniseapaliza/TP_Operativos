@@ -17,8 +17,30 @@ void pedir_sticks_a_memoria(){
         return;
     }
 
-    int cant = *(int*) list_get(lista_de_sticks, 0);
+    int cant_total = *(int*) list_get(lista_de_sticks, 0);
+    
+    int sticks_ya_conectados = list_size(lista_de_sticks_conectados);
+    if (cant_total > sticks_ya_conectados) {
+        log_info(logger, "Se detectaron %d sticks nuevos. Conectando...", cant_total - sticks_ya_conectados);
+        
+        int indice = 1; 
+        int base_acumulada = 0;
+        for(int i = 0; i < sticks_ya_conectados; i++) {
+            indice += 2;
+            int tamanio = *(int*) list_get(lista_de_sticks, indice++);
+            base_acumulada += tamanio;
+        }
+        
+        for(int i = sticks_ya_conectados; i < cant_total; i++) {
+            char* ip = list_get(lista_de_sticks, indice++);     
+            char* puerto = list_get(lista_de_sticks, indice++);   
+            int tamanio = *(int*) list_get(lista_de_sticks, indice++);
+            conectar_y_guardar_stick(ip, puerto, tamanio, base_acumulada);
+            base_acumulada += tamanio;
+        }
+    }
 
+    /*
     log_info(logger, "Recibi %d memory sticks", cant);
 
     int indice = 1; 
@@ -36,6 +58,7 @@ void pedir_sticks_a_memoria(){
 
         conectar_y_guardar_stick(ip, puerto, tamanio, base_fisica_de_este_stick);
     }
+    */
 
     list_destroy_and_destroy_elements(lista_de_sticks, free);
 }
@@ -53,7 +76,7 @@ void conectar_y_guardar_stick(char* ip, char* puerto, int tamanio, int base_fisi
         return;
     }
     
-    t_modulo mi_identidad = MOD_CPU;
+    t_modulo mi_identidad = MOD_CPU_PROCESOS;
     send(nuevo_socket, &mi_identidad, sizeof(t_modulo), 0);
     send(nuevo_socket, &id_cpu, sizeof(int), 0);
 
@@ -80,7 +103,7 @@ void conectar_a_kernel_memory() {
 		exit(EXIT_FAILURE);
 	}
 
-	t_modulo mi_identidad = MOD_CPU;
+	t_modulo mi_identidad = MOD_CPU_PROCESOS;
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0);
     send(fd_kernel_memory, &id_cpu, sizeof(int), 0);
@@ -94,7 +117,6 @@ void conectar_a_kernel_memory() {
     pedir_sticks_a_memoria(); //este es opcional porque tranquilamente cou podria arrancar con la lsita vacia y pedir a medida que necesite
 }
 
-
 void pedir_config_a_memory(){
     op_code op = OBTENER_SEGMENT_MAX_SIZE;
     send(fd_kernel_memory, &op, sizeof(op_code), 0);
@@ -104,26 +126,29 @@ void pedir_config_a_memory(){
     log_info(logger, "El tamaño max de segmento es %d", TAM_MAX_SEGMENTO_GLOBAL);
 }
 
-
-
 void conectar_a_scheduler(){
 
 	char* ip = config_get_string_value(config, "IP_SCHEDULER");
 	char* puerto = config_get_string_value(config, "PUERTO_SCHEDULER");
 	
-	fd_scheduler = crear_conexion(ip, puerto);
-	if(fd_scheduler == -1){
+	fd_scheduler_procesos = crear_conexion(ip, puerto);
+	if(fd_scheduler_procesos == -1){
 		log_error(logger, "Error al conectar con Kernel Scheduler");
 		exit(EXIT_FAILURE);
 	}
 
 	//LE DECIMOS QUE SOMOS EL CIENTE CPU AL SERVIDOR
-	t_modulo mi_identidad = MOD_CPU;
+	t_modulo mi_identidad = MOD_CPU_PROCESOS;
 
-	send(fd_scheduler, &mi_identidad, sizeof(t_modulo), 0);//Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
-    send(fd_scheduler, &id_cpu, sizeof(int), 0);
-	log_info(logger, "CPU %d conectada al Kernel Scheduler", id_cpu);
+	send(fd_scheduler_procesos, &mi_identidad, sizeof(t_modulo), 0);//Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
+    send(fd_scheduler_procesos, &id_cpu, sizeof(int), 0);
+	log_info(logger, "CPU %d conectada al Kernel Scheduler (PROCESOS)", id_cpu);
 	
+    fd_scheduler_interrupciones = crear_conexion(ip, puerto);
+    t_modulo mi_identidad_int = MOD_CPU_INTERRUPCIONES;
+    send(fd_scheduler_interrupciones, &mi_identidad_int, sizeof(t_modulo), 0);
+    send(fd_scheduler_interrupciones, &id_cpu, sizeof(int), 0);
+    log_info(logger, "CPU %d conectada al Kernel Scheduler (INTERRUPCIONES)", id_cpu);
 }
 
 /*
@@ -189,7 +214,7 @@ void solicitar_syscall_al_kernel(int pid, char** tokens) {
         agregar_a_paquete(paquete, tokens[2], strlen(tokens[2]) + 1);
     }
 
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 }
 
@@ -210,6 +235,10 @@ void enviar_contexto_a_memoria(t_contexto* ctx) {
 
 
 t_contexto pedir_contexto_a_memoria(int pid) {
+    t_contexto contexto_de_error;
+    contexto_de_error.pid = -1;
+    contexto_de_error.tabla_de_segmentos = NULL;
+
     t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
     agregar_a_paquete(paquete, &pid, sizeof(int));
     enviar_paquete(paquete, fd_kernel_memory);
@@ -218,9 +247,16 @@ t_contexto pedir_contexto_a_memoria(int pid) {
     int cod_op = recibir_operacion(fd_kernel_memory);
     if(cod_op != CONTEXTO) {
         log_error(logger, "No se recibió contexto o no es válido");
+        return contexto_de_error;
     }
 
     t_list* args = recibir_paquete(fd_kernel_memory);
+
+    if (args == NULL) {
+        log_error(logger, "Recibir_paquete devolvió NULL");
+        return contexto_de_error;
+    }
+
     int indice = 0;
    
     t_contexto contexto_recibido;
@@ -316,7 +352,7 @@ void pedir_desalojo_al_scheduler(t_contexto *ctx, t_motivo_desalojo motivo) {
 
     agregar_a_paquete(paquete, &motivo, sizeof(t_motivo_desalojo));
 
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 }
 

@@ -88,7 +88,7 @@ void* atender_cliente(void* arg) {
         close(socket);
         return NULL;
     }
-    if(modulo == MOD_CPU){
+    if(modulo == MOD_CPU_PROCESOS){
         int id_cpu;
         if(recv(socket, &id_cpu, sizeof(int), MSG_WAITALL) <= 0){
             log_error(logger, "Error al recibir ID CPU");

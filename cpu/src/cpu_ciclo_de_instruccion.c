@@ -50,6 +50,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     break;
 
                 case MUTEX_ENVIADO:
+                    enviar_contexto_a_memoria(ctx);
                     proceso_terminado=true;
                     break;
 
@@ -176,7 +177,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
 int check_interrupt() {
     int motivo_interrupcion;
     
-    int bytes_recibidos = recv(fd_scheduler, &motivo_interrupcion, sizeof(int), MSG_DONTWAIT);
+    int bytes_recibidos = recv(fd_scheduler_interrupciones, &motivo_interrupcion, sizeof(int), MSG_DONTWAIT);
     
     if (bytes_recibidos > 0) {
         return motivo_interrupcion;

@@ -9,7 +9,7 @@ int recibir_handshake(int socket){
 
 void manejar_handshake(int socket, int modulo) {
     switch (modulo) {
-        case MOD_CPU:
+        case MOD_CPU_PROCESOS:
             manejar_cpu(socket);
             break;
         case MOD_KERNEL:
@@ -100,8 +100,8 @@ void manejar_memory_stick(int socket){
     /* NUEVO (check 3): notificar al Kernel Scheduler que hay más memoria disponible */
     if (fd_kernel_scheduler != -1) {
         pthread_mutex_lock(&mutex_fd_ks);  //proteger send concurrente
-        op_code codigo = NOTIF_MAS_MEMORIA;
-        send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0); 
+        //op_code codigo = NOTIF_MAS_MEMORIA; //REVISAR
+        //send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0); //REVISAR
         pthread_mutex_unlock(&mutex_fd_ks); 
     }
 }
@@ -169,7 +169,7 @@ void* atender_cliente(void* arg) {
  
     /* si el módulo es desconocido, manejar_handshake ya logueó el warning;
        cerramos igualmente para no dejar el socket colgado */
-    if (modulo != MOD_CPU    &&
+    if (modulo != MOD_CPU_PROCESOS    &&
         modulo != MOD_KERNEL &&
         modulo != MOD_MEMORY_STICK &&
         modulo != MOD_SWAP) {

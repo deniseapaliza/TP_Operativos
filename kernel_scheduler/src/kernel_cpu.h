@@ -7,7 +7,8 @@
 
 typedef struct {
     int id;
-    int socket;
+    int socket; //me gustaria cambiarle el nombre a socket_procesos
+    int socket_interrupciones;
     bool libre;
     t_pcb* proceso_actual;
 } t_cpu;

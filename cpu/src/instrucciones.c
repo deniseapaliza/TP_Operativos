@@ -5,6 +5,9 @@ DISCLAIMER:
 por consigna se asume que los parametros que reciban las instrucciones van a ser apropiados
 y los tipos van a matchear con lo que esperen. no se contemplan casos de error.
 */
+/*
+DISCLAIMER DEL DISCLAIMER: estamos re sobrados y ahora contemplamos todo
+*/
 
 
 tipo_de_codigo_ins obtener_codigo(char* operacion) {
@@ -41,17 +44,21 @@ tipo_de_accion ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado
         uint8_t valor = (uint8_t)atoi(valorPasado);
         *reg8 = valor; 
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
+        return CONTINUAR_EJECUCION;
     }
 
     // si no estaba debe entrar si o si por aca. en ls vonsigna acallara que se llaman con paarametros validos
+    //ignoro el comentario de arriba porque ahora contempla errores asi brillamos!!
     uint32_t* reg32 = buscar_registro_32(ctx, nombre_reg);
     if (reg32 != NULL) {
         uint32_t valor = atoi(valorPasado);
         *reg32 = valor;
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
+        return CONTINUAR_EJECUCION;
     }
-    return CONTINUAR_EJECUCION;
-
+        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    
 }
 
 
@@ -61,13 +68,13 @@ tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     
     //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
     //a continuacion en el condicional
-    uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_dest);
-    uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_orig);
+    uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_orig);
+    uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_dest);
     if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
         *reg_dest_de_8 += *reg_orig_de_8;
     /*    log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);*/
         log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_8, reg_dest, *reg_dest_de_8 - *reg_orig_de_8, *reg_dest_de_8);
-
+        return CONTINUAR_EJECUCION;
         }
 
     uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_orig);
@@ -76,9 +83,11 @@ tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
         *reg_dest_de_32 += *reg_orig_de_32;
      //   log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
          log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_32, reg_dest, *reg_dest_de_32 - *reg_orig_de_32, *reg_dest_de_32);
+         return CONTINUAR_EJECUCION;
     }
-    return CONTINUAR_EJECUCION;
-
+        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    
 }
     
 //SUB (Registro Destino, Registro Origen): Resta al Registro Destino el Registro Origen
@@ -92,7 +101,7 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
         *reg_dest_de_8 -= *reg_orig_de_8;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
-        
+        return CONTINUAR_EJECUCION;
     }
 
     uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_orig);
@@ -100,10 +109,11 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if(reg_orig_de_32){
         *reg_dest_de_32 -= *reg_orig_de_32;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
-
-    }    
-    return CONTINUAR_EJECUCION;
-
+        return CONTINUAR_EJECUCION;
+    }
+        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    
 }
 
 //JNZ (Registro, Instrucción): Si el valor del registro es distinto de cero, 
@@ -121,8 +131,7 @@ tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instrucci
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
             return CONTINUAR_EJECUCION;
         }
-    }
-
+    } 
     uint32_t* reg_de_32 = buscar_registro_32 (ctx, registro);
     if(reg_de_32 != NULL) {
         if(*reg_de_32 !=0) {
@@ -131,10 +140,8 @@ tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instrucci
             return CONTINUAR_EJECUCION;
         }
     }
-    
-    //si no entra en ningunn condicional entonces seguimos como si nada
-    log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
-    return CONTINUAR_EJECUCION;
+        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
 }
 
 /* NO LO USAMOS MAS AL ENVIAR COSAS POR PAQUETE
@@ -167,13 +174,13 @@ void enviar_nombre_mutex_a_scheduler(char* nombre) {
 //-------------- Instrucciones Syscalls -----------
 tipo_de_accion ejecutar_mutex_create(t_contexto* ctx, char* registro) {
     ctx->PC++;
-    enviar_contexto_a_memoria(ctx);
+    //enviar_contexto_a_memoria(ctx);
 
     t_paquete* paquete = crear_paquete(OP_MUTEX_CREATE); 
     empaquetar_contexto(paquete, ctx);
     agregar_a_paquete(paquete, registro, strlen(registro)+1);
             
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: MUTEX_CREATE - %s", ctx->pid, registro);
@@ -183,12 +190,12 @@ tipo_de_accion ejecutar_mutex_create(t_contexto* ctx, char* registro) {
 
 tipo_de_accion ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
     ctx->PC++;
-    enviar_contexto_a_memoria(ctx);
+    //enviar_contexto_a_memoria(ctx);
 
     t_paquete* paquete = crear_paquete(OP_MUTEX_UNLOCK);
     empaquetar_contexto(paquete, ctx);
     agregar_a_paquete(paquete, registro, strlen(registro) + 1);
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: MUTEX_UNLOCK - %s", ctx->pid, registro);
@@ -198,12 +205,12 @@ tipo_de_accion ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
 
 tipo_de_accion ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
     ctx->PC++;
-    enviar_contexto_a_memoria(ctx);
+    //enviar_contexto_a_memoria(ctx);
 
     t_paquete* paquete = crear_paquete(OP_MUTEX_LOCK);
     empaquetar_contexto(paquete, ctx);
     agregar_a_paquete(paquete, registro, strlen(registro) + 1);
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: MUTEX_LOCK - %s", ctx->pid, registro);
@@ -225,7 +232,7 @@ tipo_de_accion ejecutar_sleep(t_contexto* ctx, char* registro) {
     // mandamos el tiempo
     agregar_a_paquete(paquete, &tiempo_ms, sizeof(int));
 
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     log_info(logger, "## PID: %d - Ejecutando: SLEEP - %s", ctx->pid, registro);
 
     eliminar_paquete(paquete);
@@ -246,7 +253,7 @@ tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
 
     uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
 
-    if(dir_fisica == -1)
+    if(dir_fisica == UINT32_MAX)
         return ERROR_SEGMENTACION;
 
     t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
@@ -255,7 +262,7 @@ tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
     agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", ctx->pid, reg_dir, reg_tam);
@@ -271,7 +278,7 @@ tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
 
     uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
 
-    if(dir_fisica == -1)
+    if(dir_fisica == UINT32_MAX)
         return ERROR_SEGMENTACION;
 
     t_paquete* paquete = crear_paquete(OP_IO_STDIN);
@@ -280,7 +287,7 @@ tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
     agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler);
+    enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
@@ -342,11 +349,18 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     int tamanio = calcular_tamanio_registro(registro_destino);
 
     uint32_t fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, tamanio);
-    if (fisica == -1) {
+    if (fisica == UINT32_MAX) {
         return ERROR_SEGMENTACION;
     }
 
-
+    ///////////////////////
+    void* valor_leido = leer_de_memoria(fisica, tamanio);
+    if (valor_leido == NULL) {
+        return ERROR_SEGMENTACION;
+    }
+    //////////////////////
+    //todo esto lo muevo a una funcion nueva en los utils. cambia la logica ademas
+    /*
     int socket_stick = -1;
     int direccion_local = 0;
     for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
@@ -373,8 +387,9 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     if(codigo != RESPUESTA_DE_LECTURA) {
         return ERROR_SEGMENTACION;
     }
-    t_list* respuesta = recibir_paquete(socket_stick); // ACÁ ESTABA EL ERROR
-    void* valor_leido = list_get(respuesta, 0);
+    */
+    //t_list* respuesta = recibir_paquete(socket_stick);
+    //void* valor_leido = list_get(respuesta, 0);
     if (tamanio == 1) {
         uint8_t* reg8 = buscar_registro_8(ctx, registro_destino);
         *reg8 = *(uint8_t*)valor_leido;
@@ -382,8 +397,10 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
         uint32_t* reg32 = buscar_registro_32(ctx, registro_destino);
         *reg32 = *(uint32_t*)valor_leido;
     }
-    list_destroy_and_destroy_elements(respuesta, free);
+    //list_destroy_and_destroy_elements(respuesta, free);
+    free(valor_leido);
     return CONTINUAR_EJECUCION;
+    
 }
 
 
@@ -393,7 +410,7 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
     int tamanio = calcular_tamanio_registro(registro_origen);
 
     uint32_t fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, tamanio);
-    if (fisica == -1) {
+    if (fisica == UINT32_MAX) {
         return ERROR_SEGMENTACION;
     }
 
@@ -407,8 +424,12 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
         valor_a_enviar = reg32;
     }
 
+    bool exito = escribir_en_memoria(fisica, valor_a_enviar, tamanio);
+    if (!exito) {
+        return ERROR_SEGMENTACION;
+    }
 
-    // 1. Buscamos el stick correspondiente
+    /*
     int socket_stick = -1;
     int direccion_local = 0;
     for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
@@ -434,7 +455,8 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
 
     op_code codigo = recibir_operacion(socket_stick);
     if(codigo != RESPUESTA_DE_ESCRITURA) return ERROR_SEGMENTACION;
-    
+    */
+
     return CONTINUAR_EJECUCION;
 }
 
@@ -458,9 +480,30 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
     } else {
         bytes_a_copiar = (int) *(buscar_registro_32(ctx, registro_tamanio));
     }
-    // --- PARTE 1: LECTURA DESDE 'SI' ---
+
+
     uint32_t fisica_SI = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, bytes_a_copiar);
-    if (fisica_SI == -1) return ERROR_SEGMENTACION;
+    if (fisica_SI == UINT32_MAX) {
+        return ERROR_SEGMENTACION;
+    }
+
+    void* valor_leido = leer_de_memoria(fisica_SI, bytes_a_copiar);
+    if (valor_leido == NULL){ 
+        return ERROR_SEGMENTACION;
+    }
+
+    uint32_t fisica_DI = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, bytes_a_copiar);
+    if (fisica_DI == UINT32_MAX) {
+        free(valor_leido);
+        return ERROR_SEGMENTACION;
+    }
+    bool exito = escribir_en_memoria(fisica_DI, valor_leido, bytes_a_copiar);
+    free(valor_leido); 
+    if (!exito){
+        return ERROR_SEGMENTACION;
+    }
+
+    /*
     int socket_stick_lectura = -1;
     int dir_local_lectura = 0;
     for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
@@ -483,7 +526,7 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
     void* valor_leido = list_get(respuesta, 0);
     // --- PARTE 2: ESCRITURA HACIA 'DI' ---
     uint32_t fisica_DI = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, bytes_a_copiar);
-    if (fisica_DI == -1) {
+    if (fisica_DI == UINT32_MAX) {
         list_destroy_and_destroy_elements(respuesta, free);
         return ERROR_SEGMENTACION;
     }
@@ -514,6 +557,7 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
         return ERROR_SEGMENTACION; 
     }
     list_destroy_and_destroy_elements(respuesta, free);
+    */
     return CONTINUAR_EJECUCION;
 }
 

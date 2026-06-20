@@ -30,7 +30,9 @@ void iniciar_lista_mutexes(void);
 // Operaciones (llamadas desde el handler de syscalls)
 t_mutex* crear_mutex(t_pcb* pcb, char* nombre);           
 void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu);  
-void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu);  
+void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu); 
+void aplicar_herencia(t_pcb* duenio);
+void aplicar_restauracion(t_pcb* pcb); 
 void ejecutar_wait_mutex(t_pcb* proceso_solicitante, t_mutex* mutex);
 void ejecutar_signal_mutex(t_mutex* mutex);
 void propagar_herencia_prioridad(t_pcb* pcb_bloqueado);

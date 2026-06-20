@@ -7,6 +7,7 @@ t_pcb* crear_pcb(int pid, uint32_t prioridad) {
 
     pcb->prioridad = prioridad;
     pcb->prioridad_actual = prioridad;
+    pcb->prioridad_base = prioridad;
 
     pcb->estado = NEW;
     pcb->program_counter = 0;
@@ -20,6 +21,10 @@ t_pcb* crear_pcb(int pid, uint32_t prioridad) {
     pcb->contexto = NULL; // FIX: evitar basura en puntero
 
     pcb->recurso_esperando = NULL;
+    pcb->mutex_poseidos = list_create();   
+    pcb->socket_cpu_asignada = -1;          
+    pcb->timestamp_suspension = 0;
+
     return pcb;
 }
 

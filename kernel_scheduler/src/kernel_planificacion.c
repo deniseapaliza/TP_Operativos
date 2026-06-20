@@ -54,17 +54,8 @@ void iniciar_planificador() {
 }
 
 void iniciar_nuevo_proceso(char* path_instrucciones, uint32_t prioridad){
-    t_pcb* nuevo_proceso = malloc(sizeof(t_pcb));
-
-    nuevo_proceso->pid               = generador_pid++;
-    nuevo_proceso->estado            = NEW;
-    nuevo_proceso->prioridad         = prioridad;
-    nuevo_proceso->prioridad_actual  = prioridad;
-    nuevo_proceso->program_counter   = 0;
-    nuevo_proceso->tiempo_ejecutado  = 0;
-    nuevo_proceso->tiempo_bloqueo_pendiente = 0;
-    nuevo_proceso->contexto          = NULL;
-    nuevo_proceso->recurso_esperando = NULL;
+    
+    t_pcb* nuevo_proceso = crear_pcb(generador_pid++, prioridad);
 
     log_info(logger, "## (%d) Se crea el proceso - Estado: NEW", nuevo_proceso->pid);
 
@@ -519,7 +510,7 @@ bool comparar_prioridad(void* pcb1, void* pcb2) {
     t_pcb* p1 = (t_pcb*)pcb1;
     t_pcb* p2 = (t_pcb*)pcb2;
     
-    return p1->prioridad_actual > p2->prioridad_actual;
+    return p1->prioridad_actual < p2->prioridad_actual; //menor numero mayor prioridad
 }
 
 bool comparar_susp_ready(void* a, void* b) {

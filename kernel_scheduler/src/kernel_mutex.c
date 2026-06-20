@@ -130,7 +130,8 @@ void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu){
 
     if (m->duenio == NULL) {
         // Mutex libre: el proceso lo toma y sigue ejecutando
-        m->duenio = pcb;
+        m->duenio = pcb; // registra que ahora lo posee
+        list_add(pcb->mutex_poseidos, m); 
         pthread_mutex_unlock(&m->mutex_interno);
 
         log_info(logger, "## (%d) Toma el Mutex %s", pcb->pid, nombre);
@@ -138,6 +139,7 @@ void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu){
     } else {
         // Mutex tomado: bloquear el proceso
         list_add(m->cola_espera, pcb);
+        t_pcb* duenio = m->duenio;
         pthread_mutex_unlock(&m->mutex_interno);
 
         pcb->estado           = BLOCK;
@@ -145,12 +147,13 @@ void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu){
 
         log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
 
-        t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
+        /*t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
         args_susp->pcb = pcb;
         pthread_t hilo_susp;
         pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
-        pthread_detach(hilo_susp);
-
+        pthread_detach(hilo_susp); */
+        
+        aplicar_herencia(duenio);
         // Liberar la CPU para que atienda otro proceso
         marcar_cpu_libre(socket_cpu);
         // sin este post el planificador queda dormido en sem_wait(&sem_procesos_ready)
@@ -178,10 +181,15 @@ void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu){
     log_info(logger, "## (%d) Libera el Mutex %s", pcb->pid, nombre);
 
     pthread_mutex_lock(&(mutex->mutex_interno));
+
+    list_remove_element(pcb->mutex_poseidos, mutex);
+
     if (!list_is_empty(mutex->cola_espera)) {
         t_pcb* pcb_desbloqueado = list_remove(mutex->cola_espera,0);
         
         mutex->duenio = pcb_desbloqueado; 
+
+        list_add(pcb_desbloqueado->mutex_poseidos, mutex);
 
         pthread_mutex_unlock(&(mutex->mutex_interno));
     
@@ -190,25 +198,35 @@ void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu){
             pcb_desbloqueado->recurso_esperando = NULL;
         }
         log_info(logger, "## (%d) Toma el Mutex %s", pcb_desbloqueado->pid, nombre);
-        pthread_mutex_lock(&mutex_lista_global);
-        if (pcb_desbloqueado->estado == SUSP_BLOCK) {
-            pcb_desbloqueado->estado = SUSP_READY;
-            log_info(logger, "## (%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", pcb_desbloqueado->pid);
-            
-            pthread_mutex_lock(&mutex_cola_susp_ready);
-            list_add(cola_susp_ready, pcb_desbloqueado);
-            pthread_mutex_unlock(&mutex_cola_susp_ready);
+         
+         // restaurar la prioridad del que libera (ya no bloquea a este esperante)
+        aplicar_restauracion(pcb);
 
-            ver_de_des_suspender_procesos();
-        } else {
-            log_info(logger, "## (%d) Pasa del estado BLOCK al estado READY", pcb_desbloqueado->pid);
-            pasar_a_ready(pcb_desbloqueado); 
-        }
-        pthread_mutex_unlock(&mutex_lista_global);
+        // psar el nuevo dueño a ready
+        pasar_a_ready(pcb_desbloqueado);
          
     } else {
         mutex->duenio = NULL;
         pthread_mutex_unlock(&(mutex->mutex_interno));
+
+        aplicar_restauracion(pcb);
+    }
+}
+
+void aplicar_restauracion(t_pcb* pcb) {
+    int prio_nueva = calcular_prioridad_actual_proceso(pcb);
+
+    if (prio_nueva != pcb->prioridad_actual) {
+        log_info(logger, "## %d Cambio de prioridad: %d - %d",
+                 pcb->pid, pcb->prioridad_actual, prio_nueva);
+
+        pcb->prioridad_actual = prio_nueva;
+
+        if (pcb->estado == READY) {
+            pthread_mutex_lock(&mutex_cola_ready);
+            reordenar_cola_ready();
+            pthread_mutex_unlock(&mutex_cola_ready);
+        }
     }
 }
 
@@ -286,17 +304,17 @@ void liberar_mutex_por_fin_proceso(t_pcb* pcb) {
 
 //BUSQUEDA
 int obtener_prioridad_maxima_bloqueados(t_mutex* mutex) {
-   int max_prio = 0; // O el valor mínimo de prioridad de tu sistema
+   int max_prio = -1; // O el valor mínimo de prioridad de tu sistema -- Se necesita que el valor incial sea -1 para que llame la funcion sepa que no hay nadie esperando
 
     for (int i = 0; i < list_size(mutex->cola_espera); i++) {
         t_pcb* pcb_bloqueado = (t_pcb*) list_get(mutex->cola_espera, i);
         
-        if (pcb_bloqueado->prioridad_actual > max_prio) {
+        if (max_prio == -1 || pcb_bloqueado->prioridad_actual < max_prio) {
             max_prio = pcb_bloqueado->prioridad_actual;
         }
     }
     
-    return max_prio;
+    return max_prio; 
 }
 
 t_pcb* encontrar_proceso_menor_prioridad_en_exec(int prioridad_candidata) {
@@ -325,7 +343,7 @@ void verificar_desalojo_por_prioridad(int nueva_prioridad) {
         t_proceso_exec* exec = (t_proceso_exec*)list_get(cola_exec, i);
         
         // Si el proceso en ejecución tiene menor prioridad, lo desalojamos
-        if (exec->pcb->prioridad_actual < nueva_prioridad) {
+        if (exec->pcb->prioridad_actual > nueva_prioridad) {
             log_info(logger, "DESALOJO: PID %d desalojado", exec->pcb->pid);
             enviar_interrupcion_cpu(exec->socket_cpu, MOTIVO_DESALOJO_PRIORIDAD);
         }
@@ -335,23 +353,53 @@ void verificar_desalojo_por_prioridad(int nueva_prioridad) {
 }
 
 int calcular_prioridad_actual_proceso(t_pcb* pcb) {
-    int max_prio = pcb->prioridad_base;
+
+    int prio_resultante = pcb->prioridad_base;
 
     pthread_mutex_lock(&mutex_lista_mutex);
-    
+
     for (int i = 0; i < list_size(pcb->mutex_poseidos); i++) {
-        t_mutex* m = (t_mutex*)list_get(pcb->mutex_poseidos, i);
-        
+        t_mutex* m = (t_mutex*) list_get(pcb->mutex_poseidos, i);
+
         pthread_mutex_lock(&m->mutex_interno);
-        int prio_en_este_mutex = obtener_prioridad_maxima_bloqueados(m);
-        
-        if (prio_en_este_mutex > max_prio) {
-            max_prio = prio_en_este_mutex;
-        }
+        int prio_esperando = obtener_prioridad_maxima_bloqueados(m);  // -1 si nadie espera
         pthread_mutex_unlock(&m->mutex_interno);
+
+        // si alguien espera este mutex y es mas prioritario heredamos
+        if (prio_esperando != -1 && prio_esperando < prio_resultante) {
+            prio_resultante = prio_esperando;
+        }
     }
-    
+
     pthread_mutex_unlock(&mutex_lista_mutex);
-    
-    return max_prio;
+
+    return prio_resultante;
+}
+
+void aplicar_herencia(t_pcb* duenio) {
+    if (duenio == NULL) return;
+
+    int prio_nueva = calcular_prioridad_actual_proceso(duenio);
+
+    if (prio_nueva != duenio->prioridad_actual) {
+        log_info(logger, "## %d Cambio de prioridad: %d - %d",
+                 duenio->pid, duenio->prioridad_actual, prio_nueva);
+
+        duenio->prioridad_actual = prio_nueva;
+
+        // si el dueño esta en ready, su posición en la cola cambió
+        if (duenio->estado == READY) {
+            pthread_mutex_lock(&mutex_cola_ready);
+            reordenar_cola_ready();
+            pthread_mutex_unlock(&mutex_cola_ready);
+        }
+
+        // esta es la parte mas loca si el dueño esta esperando otro mutex, hacemos herencia transitiva
+        if (duenio->estado == BLOCK && duenio->recurso_esperando != NULL) {
+            t_mutex* m_esperado = buscar_mutex(duenio->recurso_esperando);
+            if (m_esperado != NULL && m_esperado->duenio != NULL) {
+                aplicar_herencia(m_esperado->duenio);   // recursivo
+            }
+        }
+    }
 }

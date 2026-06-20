@@ -246,7 +246,7 @@ tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
 
     uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
 
-    if(dir_fisica == -1)
+    if(dir_fisica == UINT32_MAX)
         return ERROR_SEGMENTACION;
 
     t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
@@ -271,7 +271,7 @@ tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
 
     uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
 
-    if(dir_fisica == -1)
+    if(dir_fisica == UINT32_MAX)
         return ERROR_SEGMENTACION;
 
     t_paquete* paquete = crear_paquete(OP_IO_STDIN);
@@ -342,7 +342,7 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     int tamanio = calcular_tamanio_registro(registro_destino);
 
     uint32_t fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, tamanio);
-    if (fisica == -1) {
+    if (fisica == UINT32_MAX) {
         return ERROR_SEGMENTACION;
     }
 
@@ -393,7 +393,7 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
     int tamanio = calcular_tamanio_registro(registro_origen);
 
     uint32_t fisica = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, tamanio);
-    if (fisica == -1) {
+    if (fisica == UINT32_MAX) {
         return ERROR_SEGMENTACION;
     }
 
@@ -460,7 +460,9 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
     }
     // --- PARTE 1: LECTURA DESDE 'SI' ---
     uint32_t fisica_SI = traducir_de_logica_a_fisica(ctx, ctx->registros.SI, bytes_a_copiar);
-    if (fisica_SI == -1) return ERROR_SEGMENTACION;
+    if (fisica_SI == UINT32_MAX) {
+        return ERROR_SEGMENTACION;
+    }
     int socket_stick_lectura = -1;
     int dir_local_lectura = 0;
     for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
@@ -483,7 +485,7 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
     void* valor_leido = list_get(respuesta, 0);
     // --- PARTE 2: ESCRITURA HACIA 'DI' ---
     uint32_t fisica_DI = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, bytes_a_copiar);
-    if (fisica_DI == -1) {
+    if (fisica_DI == UINT32_MAX) {
         list_destroy_and_destroy_elements(respuesta, free);
         return ERROR_SEGMENTACION;
     }

@@ -90,10 +90,10 @@ uint32_t traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamani
 
    //para el segmentation Fault :o
     if (segmento_real == NULL) {
-        return -1;
+        return UINT32_MAX; //lo pongo porque se que en condicones normales nunca se va a devolver. curiosamente esto y -1 valen lo mismo por atras!
     }
     if ((desplazamiento + tamanio) > segmento_real->limite) { 
-        return -1;
+        return UINT32_MAX;
     }
 
     int direccion_fisica = segmento_real->base + desplazamiento;

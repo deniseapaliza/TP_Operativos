@@ -125,7 +125,7 @@ void manejar_desconexion_stick(int socket) {
 
     if (fd_kernel_scheduler != -1) {
         pthread_mutex_lock(&mutex_fd_ks);  //proteger send concurrente
-        op_code bsod = NOTIF_BSOD;
+        op_code bsod = NOTIF_CORRUPCION_MEMORIA;
         send(fd_kernel_scheduler, &bsod, sizeof(op_code), 0);
         pthread_mutex_unlock(&mutex_fd_ks);
         log_error(logger, "## BSOD notificado al Kernel Scheduler");

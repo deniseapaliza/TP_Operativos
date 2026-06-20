@@ -42,6 +42,8 @@ void* hilo_escuchar_memoria(void* arg) { //RACE CONDITION
                 log_info(logger, "Compactación lista. Verificando procesos suspendidos.");
                 ver_de_des_suspender_procesos();
                 break;
+
+            case NOTIF_BSOD: // al parecer hacen lo mismo
             case NOTIF_CORRUPCION_MEMORIA:
                 log_error(logger, "BSOD: Kernel Memory detectó corrupción (Memory Stick desconectado).");
                 ejecutar_bsod();
@@ -95,7 +97,7 @@ void ver_de_des_suspender_procesos() {
     
     pthread_mutex_unlock(&mutex_cola_susp_ready);
 }
-
+/*
 void* escuchar_kernel_memory(void* arg) {
    while (1) {
        op_code op = recibir_operacion(fd_kernel_memory);
@@ -112,6 +114,7 @@ void* escuchar_kernel_memory(void* arg) {
    }
    return NULL;
 }
+*/
 
 /*void enviar_proceso_a_cpu(int socket_cpu, t_contexto* ctx) {
     t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
@@ -133,17 +136,6 @@ void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu) {
     // el proceso sigue ejecutando, lo devolvemos a la CPU
     enviar_pid_cpu(socket_cpu, pcb->pid);
     iniciar_quantum(pcb, socket_cpu);
-}
-
-void despachar_proceso(t_pcb* pcb, int fd_cpu) {
-    // 1. Cambiamos el estado del PCB administrativo
-    pcb->estado = EXEC;
-    log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
-
-    // 2. Le enviamos SOLAMENTE el PID a la CPU [cite: 257]
-    // La CPU, al recibir esto, sabrá que debe pedirle el contexto al KM
-    //send(fd_cpu, &(pcb->pid), sizeof(int), 0);
-    enviar_pid_cpu(fd_cpu, pcb->pid);
 }
 
 void* atender_cliente_scheduler(void* arg){

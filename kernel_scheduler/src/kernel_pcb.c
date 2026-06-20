@@ -40,3 +40,18 @@ char* estado_a_string(t_estado e) {
         default:         return "DESCONOCIDO";
     }
 }
+
+void destruir_pcb(void* elemento) {
+    t_pcb* pcb = (t_pcb*) elemento;
+
+    if (pcb->contexto != NULL) {
+        free(pcb->contexto);   // el contexto del pcb no carga tabla, solo PC+registros
+    }
+    if (pcb->recurso_esperando != NULL) {
+        free(pcb->recurso_esperando);
+    }
+    if (pcb->mutex_poseidos != NULL) {
+        list_destroy(pcb->mutex_poseidos);   // solo la lista, NO los mutex compartidos
+    }
+    free(pcb);
+}

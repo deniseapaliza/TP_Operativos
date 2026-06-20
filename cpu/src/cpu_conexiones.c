@@ -68,7 +68,6 @@ void pedir_sticks_a_memoria(){
 
 void conectar_y_guardar_stick(char* ip, char* puerto, int tamanio, int base_fisica) {
     
-    
     int nuevo_socket = crear_conexion(ip, puerto); 
     
     if(nuevo_socket == -1) {
@@ -149,6 +148,8 @@ void conectar_a_scheduler(){
     send(fd_scheduler_interrupciones, &mi_identidad_int, sizeof(t_modulo), 0);
     send(fd_scheduler_interrupciones, &id_cpu, sizeof(int), 0);
     log_info(logger, "CPU %d conectada al Kernel Scheduler (INTERRUPCIONES)", id_cpu);
+
+    usleep(100000); //REVISAR
 }
 
 /*

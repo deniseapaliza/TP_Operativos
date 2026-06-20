@@ -244,17 +244,40 @@ tipo_de_accion ejecutar_exit(){
     return FINALIZAR_EJECUCION_CPU;
 }
 
+/*
 tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     ctx->PC++;
+    
+    uint32_t dir_logica;
+    uint8_t* reg8_dir = buscar_registro_8(ctx, reg_dir);
+    uint32_t* reg32_dir = buscar_registro_32(ctx, reg_dir);
 
-    // leemos los valores de los registros 
-    uint32_t dir_logica = *buscar_registro_32(ctx, reg_dir);
-    int tamanio = (int)*buscar_registro_32(ctx, reg_tam);
+    if (reg8_dir != NULL) {
+        dir_logica = (uint32_t)(*reg8_dir);
+    } else if (reg32_dir != NULL) {
+        dir_logica = *reg32_dir;
+    } else {
+        log_error(logger, "## PID: %d - ERROR: el registro de dirección es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    }
+
+    int tamanio;
+    uint8_t* reg8_tam = buscar_registro_8(ctx, reg_tam);
+    uint32_t* reg32_tam = buscar_registro_32(ctx, reg_tam);
+
+    if (reg8_tam != NULL) {
+        tamanio = (int)(*reg8_tam);
+    } else if (reg32_tam != NULL) {
+        tamanio = (int)(*reg32_tam);
+    } else {
+        log_error(logger, "## PID: %d - ERROR: el registro de tamaño es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    }
 
     uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
-
-    if(dir_fisica == UINT32_MAX)
+    if(dir_fisica == UINT32_MAX) {
         return ERROR_SEGMENTACION;
+    }
 
     t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
     empaquetar_contexto(paquete, ctx);
@@ -262,24 +285,47 @@ tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
     agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler_procesos);
+    enviar_paquete(paquete, fd_scheduler_procesos); 
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", ctx->pid, reg_dir, reg_tam);
-
     return LLEGADA_DE_IO;
 }
 
+
 tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     ctx->PC++;
+    
+    uint32_t dir_logica;
+    uint8_t* reg8_dir = buscar_registro_8(ctx, reg_dir);
+    uint32_t* reg32_dir = buscar_registro_32(ctx, reg_dir);
 
-    uint32_t dir_logica = *buscar_registro_32(ctx, reg_dir);
-    int tamanio = (int)*buscar_registro_32(ctx, reg_tam);
+    if (reg8_dir != NULL) {
+        dir_logica = (uint32_t)(*reg8_dir);
+    } else if (reg32_dir != NULL) {
+        dir_logica = *reg32_dir;
+    } else {
+        log_error(logger, "## PID: %d - ERROR: el registro de dirección es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    }
+
+    int tamanio;
+    uint8_t* reg8_tam = buscar_registro_8(ctx, reg_tam);
+    uint32_t* reg32_tam = buscar_registro_32(ctx, reg_tam);
+
+    if (reg8_tam != NULL) {
+        tamanio = (int)(*reg8_tam);
+    } else if (reg32_tam != NULL) {
+        tamanio = (int)(*reg32_tam);
+    } else {
+        log_error(logger, "## PID: %d - ERROR: el registro de tamaño es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    }
 
     uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
-
-    if(dir_fisica == UINT32_MAX)
+    if(dir_fisica == UINT32_MAX) {
         return ERROR_SEGMENTACION;
+    }
 
     t_paquete* paquete = crear_paquete(OP_IO_STDIN);
     empaquetar_contexto(paquete, ctx);
@@ -293,6 +339,165 @@ tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
     return LLEGADA_DE_IO; 
 }
+*/
+/*
+SOL> EXP valen
+tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
+    ctx->PC++;
+
+    uint32_t dir_logica;
+    uint8_t* dir8 = buscar_registro_8(ctx, reg_dir);
+    if (dir8 != NULL) {
+        dir_logica = (uint32_t)(*dir8);
+    } else {
+        uint32_t* dir32 = buscar_registro_32(ctx, reg_dir);
+        if (dir32 == NULL) {
+            log_error(logger, "No se pasó un registro de dirección válido.");
+            return ERROR_SEGMENTACION;
+        }
+        dir_logica = *dir32;
+    }
+
+    int tamanio;
+    uint8_t* tam8 = buscar_registro_8(ctx, reg_tam);
+    if (tam8 != NULL) {
+        tamanio = (int)(*tam8);
+    } else {
+        uint32_t* tam32 = buscar_registro_32(ctx, reg_tam);
+        if (tam32 == NULL) {
+            log_error(logger, "No se pasó un registro de tamaño válido.");
+            return ERROR_SEGMENTACION;
+        }
+        tamanio = (int)(*tam32);
+    }
+
+    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
+    if (dir_fisica == UINT32_MAX)
+        return ERROR_SEGMENTACION;
+
+    t_paquete* paquete = crear_paquete(OP_IO_STDIN);
+    empaquetar_contexto(paquete, ctx);
+    char* nombre_io = "STDIN";
+    agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
+    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    enviar_paquete(paquete, fd_scheduler_procesos);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
+    return LLEGADA_DE_IO;
+}*/
+
+
+
+//SOL. EXP denise 2
+tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
+    ctx->PC++;
+    
+    uint32_t dir_logica = 0;
+    int tamanio = 0;
+
+    // 1. Buscamos punteros a los registros de DIRECCIÓN
+    uint8_t* ptr_dir_8 = buscar_registro_8(ctx, reg_dir);
+    uint32_t* ptr_dir_32 = buscar_registro_32(ctx, reg_dir);
+
+    // 2. Nos fijamos cuál no es NULL y RECIÉN AHI usamos el asterisco
+    if (ptr_dir_8 != NULL) {
+        dir_logica = (uint32_t)(*ptr_dir_8);
+    } else if (ptr_dir_32 != NULL) {
+        dir_logica = *ptr_dir_32;
+    } else {
+        log_error(logger, "## PID: %d - ERROR: el registro de dirección es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    }
+
+    // 3. Buscamos punteros a los registros de TAMAÑO
+    uint8_t* ptr_tam_8 = buscar_registro_8(ctx, reg_tam);
+    uint32_t* ptr_tam_32 = buscar_registro_32(ctx, reg_tam);
+
+    if (ptr_tam_8 != NULL) {
+        tamanio = (int)(*ptr_tam_8);
+    } else if (ptr_tam_32 != NULL) {
+        tamanio = (int)(*ptr_tam_32);
+    } else {
+        log_error(logger, "## PID: %d - ERROR: el registro de tamaño es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    }
+
+    // 4. Traducimos la dirección lógica a física (siempre devuelve uint32_t)
+    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
+
+    if(dir_fisica == UINT32_MAX)
+        return ERROR_SEGMENTACION;
+
+    // 5. Armamos el paquete
+    t_paquete* paquete = crear_paquete(OP_IO_STDIN);
+    empaquetar_contexto(paquete, ctx);
+    char* nombre_io = "STDIN";
+    agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
+    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t)); // <--- SIEMPRE uint32_t
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));         // <--- SIEMPRE int
+    enviar_paquete(paquete, fd_scheduler_procesos);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
+    return LLEGADA_DE_IO; 
+}
+
+
+
+tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
+    ctx->PC++;
+
+    uint32_t dir_logica = 0;
+    int tamanio = 0;
+
+    // 1. Buscamos punteros a los registros de DIRECCIÓN
+    uint8_t* ptr_dir_8 = buscar_registro_8(ctx, reg_dir);
+    uint32_t* ptr_dir_32 = buscar_registro_32(ctx, reg_dir);
+
+    if (ptr_dir_8 != NULL) {
+        dir_logica = (uint32_t)(*ptr_dir_8);
+    } else if (ptr_dir_32 != NULL) {
+        dir_logica = *ptr_dir_32;
+    } else {
+        log_error(logger, "## PID: %d - ERROR: el registro de dirección STDOUT es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    }
+
+    // 2. Buscamos punteros a los registros de TAMAÑO
+    uint8_t* ptr_tam_8 = buscar_registro_8(ctx, reg_tam);
+    uint32_t* ptr_tam_32 = buscar_registro_32(ctx, reg_tam);
+
+    if (ptr_tam_8 != NULL) {
+        tamanio = (int)(*ptr_tam_8);
+    } else if (ptr_tam_32 != NULL) {
+        tamanio = (int)(*ptr_tam_32);
+    } else {
+        log_error(logger, "## PID: %d - ERROR: el registro de tamaño STDOUT es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    }
+
+    // 3. Traducimos la dirección lógica a física
+    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
+
+    if(dir_fisica == UINT32_MAX)
+        return ERROR_SEGMENTACION;
+
+    // 4. Armamos el paquete para enviarlo
+    t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
+    empaquetar_contexto(paquete, ctx);
+    char* nombre_io = "STDOUT";
+    agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
+    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t)); 
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+    enviar_paquete(paquete, fd_scheduler_procesos);
+    eliminar_paquete(paquete);
+
+    log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", ctx->pid, reg_dir, reg_tam);
+    return LLEGADA_DE_IO;
+}
+
 
 
 tipo_de_accion ejecutar_noop(){

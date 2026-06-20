@@ -46,5 +46,5 @@ typedef struct {
 t_pcb* crear_pcb(int pid, uint32_t prioridad);
 
 char* estado_a_string(t_estado e);
-
+void destruir_pcb(void* elemento);
 #endif

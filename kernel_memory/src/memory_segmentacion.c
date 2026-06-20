@@ -91,6 +91,13 @@ int eliminar_segmento(int pid, int id_seg) {
 }
 
 int crear_segmento(int pid, int id_seg, int tamanio) {
+    int max_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
+
+    if(tamanio > max_size){
+        log_error(logger,"PID %d intenta crear segmento %d de tamaño %d > SEGMENT_MAX_SIZE (%d)",pid, id_seg, tamanio, max_size);
+
+        return -1; // o el código que ya usen para error
+    }
 
     pthread_mutex_lock(&mutex_procesos);
     pthread_mutex_lock(&mutex_huecos);

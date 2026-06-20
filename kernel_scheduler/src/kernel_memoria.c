@@ -16,6 +16,11 @@ void desalojar_todas_las_cpus(void) {
 
 void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
     //  le pide al kernel memory que cree el segmente
+    const int MAX_INTENTOS = 2;   // 1 alloc + 1 reintento post-compactación deberían bastar
+    int intentos = 0;
+    
+    while (intentos < MAX_INTENTOS) {
+
     t_paquete* p = crear_paquete(OP_MEM_ALLOC);
     agregar_a_paquete(p, &pcb->pid, sizeof(int));
     agregar_a_paquete(p, &id_seg,   sizeof(int));
@@ -34,7 +39,8 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
         pcb->estado = EXEC;
         enviar_contexto_a_cpu(pcb, socket_cpu);
         pcb->socket_cpu_asignada = -1;
- 
+        return;
+
     } else if (resultado == -2) {
         log_info(logger, "## Compactación: Se solicitó compactación");
 
@@ -80,14 +86,19 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
         pthread_mutex_unlock(&mutex_compactacion);
 
         // Reintentar
-        handle_mem_alloc(pcb, id_seg, tamanio, socket_cpu);
+        intentos++;
  
     } else {
         // -1: no hay memoria suficiente → finalizar proceso
         log_info(logger, "## (%d) finalizó su ejecución con motivo de SEG_FAULT", pcb->pid);
         pasar_a_exit(pcb);
         marcar_cpu_libre(socket_cpu);
+        return;
     }
+}
+ log_error(logger, "## (%d) MEM_ALLOC: sin espacio aún después de compactar, finalizando", pcb->pid);
+    pasar_a_exit(pcb);
+    marcar_cpu_libre(socket_cpu);
 }
  
 void handle_mem_free(t_pcb* pcb, int id_seg, int socket_cpu) {
@@ -95,19 +106,23 @@ void handle_mem_free(t_pcb* pcb, int id_seg, int socket_cpu) {
     t_paquete* p = crear_paquete(OP_MEM_FREE);
     agregar_a_paquete(p, &pcb->pid, sizeof(int));
     agregar_a_paquete(p, &id_seg,   sizeof(int));
+
+    int ok;
+
+    pthread_mutex_lock(&mutex_fd_km);
     enviar_paquete(p, fd_kernel_memory);
     eliminar_paquete(p);
  
-    // Esperar confirmación
-    int ok;
     recv(fd_kernel_memory, &ok, sizeof(int), MSG_WAITALL);
- 
+    pthread_mutex_unlock(&mutex_fd_km);
+
     ver_de_des_suspender_procesos();
     
     // El proceso sigue ejecutando
     pcb->estado = EXEC;
     enviar_contexto_a_cpu(pcb, socket_cpu);
     pcb->socket_cpu_asignada = -1;
+    iniciar_quantum(pcb, socket_cpu);
 }
 
 

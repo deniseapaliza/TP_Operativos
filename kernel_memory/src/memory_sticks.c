@@ -56,7 +56,7 @@ void* leer_de_stick(t_info_stick* stick, int dir_local, int tamanio) {
     
     list_destroy_and_destroy_elements(respuesta, free);
 
-    close(fd);
+    //close(fd);
     return buffer_final;
 }
 
@@ -85,29 +85,39 @@ void escribir_en_stick(t_info_stick* stick, int dir_local, void* datos, int tama
         log_error(logger, "Error escribiendo en el stick");
     }
 
-    close(fd);
+    //close(fd);
     }
 
 void* leer_fisico(uint32_t dir_fisica, int tamanio) {
-    void*    buffer   = malloc(tamanio);
-    int      leido    = 0;
-    uint32_t dir_act  = dir_fisica;
+    void* buffer = malloc(tamanio);
+    int leido = 0;
+    uint32_t dir_act = dir_fisica;
 
     while (leido < tamanio) {
         int offset_local;
         t_info_stick* stick = obtener_stick_para_dir(dir_act, &offset_local);
-        if (!stick) break;
+        if (!stick) {
+            log_error(logger, "Lectura inválida. Dirección física %u fuera de cualquier stick", dir_act);
+
+            free(buffer);
+            return NULL;
+        }
 
         int disponible = stick->tamanio - offset_local;
         int leer_ahora = MIN(tamanio - leido, disponible);
 
         void* chunk = leer_de_stick(stick, offset_local, leer_ahora);
-        if (chunk) {
-            memcpy((char*)buffer + leido, chunk, leer_ahora);
-            free(chunk);
-        }
 
-        leido   += leer_ahora;
+        if (!chunk) {
+            log_error(logger, "Error leyendo stick en dirección %u", dir_act);
+
+            free(buffer);
+            return NULL;
+        }
+        memcpy((char*)buffer + leido, chunk, leer_ahora);
+        free(chunk);
+
+        leido += leer_ahora;
         dir_act += leer_ahora;
     }
 
@@ -118,14 +128,16 @@ void* leer_fisico(uint32_t dir_fisica, int tamanio) {
  * Escribe `tamanio` bytes de `datos` a partir de `dir_fisica` (puede abarcar varios sticks).
  */
 void escribir_fisico(uint32_t dir_fisica, void* datos, int tamanio) {
-    int      escrito = 0;
+    int escrito = 0;
     uint32_t dir_act = dir_fisica;
 
     while (escrito < tamanio) {
         int offset_local;
         t_info_stick* stick = obtener_stick_para_dir(dir_act, &offset_local);
-        if (!stick) break;
-
+        if (!stick) {
+            log_error(logger, "Escritura inválida. Dirección física %u fuera de cualquier stick", dir_act);
+            return;
+        }
         int disponible   = stick->tamanio - offset_local;
         int escribir_ahora = MIN(tamanio - escrito, disponible);
 

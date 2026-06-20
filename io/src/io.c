@@ -20,7 +20,7 @@ int main(int argc, char* argv[]) {
 
     tipo_io = argv[2];	//TIPOS ADMISIBLES: SLEEP, STDIN, STDOUT
 
-    // 🔴 Logger desde config
+
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
     t_log_level log_level = log_level_from_string(log_level_str);
 
@@ -78,14 +78,21 @@ int main(int argc, char* argv[]) {
                 log_info(logger, "## PID: %d - Inicio de IO", pid);
                 log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, cantidad);
                 
-                char* buffer = calloc(cantidad + 1, sizeof(char)); // calloc inicializa todo en 0 automaticamente, por si el usuario escribe menos caracteres que los pedidos
-                char input[256]; // 256 limite 
+                char* buffer = calloc(cantidad + 1, sizeof(char));
+                char* input  = calloc(cantidad + 2, sizeof(char)); // +1 para '\n' que puede dejar fgets, +1 para '\0'
 
-                fgets(input, 256, stdin);
-                int len = strlen(input);
-                if(len > 0 && input[len-1] == '\n') // input = "hola\n" queda hola osea esto sirve para que termine con el enter
-                    input[len-1] = '\0';
-                strncpy(buffer, input, cantidad);
+                if (fgets(input, cantidad + 2, stdin) == NULL) {
+                    log_warning(logger, "## PID: %d - No se pudo leer entrada (EOF o error de stdin)", pid);
+                } else {
+                    int len = strlen(input);
+                    if (len > 0 && input[len-1] == '\n')
+                        input[len-1] = '\0';
+                    strncpy(buffer, input, cantidad);
+                }
+                free(input);
+                /*if(len > 0 && input[len-1] == '\n') // input = "hola\n" queda hola osea esto sirve para que termine con el enter
+                    input[len-1] = '\0';*/
+                //strncpy(buffer, input, cantidad);
                 
                 // mandamos lo leido al scheduler para que lo escriba en memoria
                 // incluimos el pid para que el scheduler sepa a qué proceso corresponde
@@ -108,7 +115,7 @@ int main(int argc, char* argv[]) {
 
                 log_info(logger, "## PID: %d - Inicio de IO", pid);
                 log_info(logger, "## PID: %d - %.*s", pid, tamanio, contenido); // log obligatorio
-                printf("%s\n", contenido);  // lo imprimimos por pantalla
+                printf("%.*s\n", tamanio, contenido);  // lo imprimimos por pantalla
                 
                 // avisamos al scheduler que terminamos de imprimir
                 t_paquete* respuesta = crear_paquete(FIN_IO);

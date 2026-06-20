@@ -16,8 +16,6 @@ void enviar_pid_cpu(int socket_cpu, int pid);
 
 void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu);
 
-void despachar_proceso(t_pcb* pcb, int fd_cpu);
-
 void* atender_cliente_scheduler(void* arg);
 
 t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo);

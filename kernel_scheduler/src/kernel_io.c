@@ -141,7 +141,7 @@ void handle_io_sleep(int socket) {
         despachar_siguiente_en_io(io);
     }
 
-    marcar_cpu_libre(socket);
+    //DE mas? marcar_cpu_libre(socket);
     free(nombre_io);
     destruir_contexto(ctx);
 }
@@ -223,7 +223,7 @@ void handle_io_stdin(int socket) {
         despachar_siguiente_en_io(io);
     }
 
-    marcar_cpu_libre(socket);
+    // DE MAS? marcar_cpu_libre(socket);
     free(nombre_io);
     destruir_contexto(ctx);
 }
@@ -305,7 +305,7 @@ void handle_io_stdout(int socket) {
         despachar_siguiente_en_io(io);
     }
 
-    marcar_cpu_libre(socket);
+    // DE MAS? marcar_cpu_libre(socket);
     free(nombre_io);
     destruir_contexto(ctx);
 }
@@ -402,7 +402,7 @@ void* solicitar_lectura_kernel_memory(int pid, uint32_t dir_fisica, int tamanio)
     enviar_paquete(p, fd_kernel_memory);
     eliminar_paquete(p);
  
-     op_code codigo = recibir_operacion(fd_kernel_memory); //recibimos RESPUESTA_DE_LECTURA_LOGICA
+    op_code codigo = recibir_operacion(fd_kernel_memory);
     if(codigo != RESPUESTA_DE_LECTURA) {
         log_error(logger, "No se leyó correctamente.");
         pthread_mutex_unlock(&mutex_fd_km);
@@ -413,7 +413,6 @@ void* solicitar_lectura_kernel_memory(int pid, uint32_t dir_fisica, int tamanio)
 
     void* buffer = list_get(respuesta, 0);
 
-
     void* buffer_real = malloc(tamanio);
     memcpy(buffer_real, buffer, tamanio);
    
@@ -421,10 +420,8 @@ void* solicitar_lectura_kernel_memory(int pid, uint32_t dir_fisica, int tamanio)
    
     pthread_mutex_unlock(&mutex_fd_km);
     return buffer_real;
-
-
-
 }
+
  
 void solicitar_escritura_kernel_memory(int pid, uint32_t dir_fisica, void* datos, int tamanio) {
     pthread_mutex_lock(&mutex_fd_km);
@@ -438,6 +435,13 @@ void solicitar_escritura_kernel_memory(int pid, uint32_t dir_fisica, void* datos
     eliminar_paquete(p);
 
     op_code op = recibir_operacion(fd_kernel_memory);
+
+
+    //log_info(logger, "Antes de recibir paquete");
+    //t_list* args = recibir_paquete(fd_kernel_memory);
+    //log_info(logger, "Despues de recibir paquete");
+    //list_destroy_and_destroy_elements(args, free);
+
     
     if (op != RESPUESTA_DE_ESCRITURA) {
         log_error(logger, "Error al escribir desde IO. Codigo: %d", op);

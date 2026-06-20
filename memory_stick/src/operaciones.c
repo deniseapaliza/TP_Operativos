@@ -26,7 +26,7 @@ void atender_operaciones(int socket){
                 //if(recv(socket, &direccion, sizeof(int), MSG_WAITALL) <= 0) break;
                 //if(recv(socket, &size, sizeof(int), MSG_WAITALL) <= 0) break;
 
-                if(direccion < 0 || size <= 0 || direccion > tamanio_memoria || size > tamanio_memoria - direccion){
+                if(direccion < 0 || size <= 0 || direccion >= tamanio_memoria || size > tamanio_memoria - direccion){
                     log_error(logger, "Lectura fuera de rango: dir=%d size=%d total=%d", direccion, size, tamanio_memoria);
                     //op_code resp = RESP_ERROR;
                     //send(socket, &resp, sizeof(op_code), 0);
@@ -61,7 +61,7 @@ void atender_operaciones(int socket){
                 int size = *(int*) list_get(paquete, 1);
                 void* buffer = list_get(paquete, 2);
                 
-                if(direccion < 0 || size <= 0 || direccion > tamanio_memoria || size > tamanio_memoria - direccion){
+                if(direccion < 0 || size <= 0 || direccion >= tamanio_memoria || size > tamanio_memoria - direccion){
                     log_error(logger, "Escritura fuera de rango: dir=%d size=%d total=%d", direccion, size, tamanio_memoria);
                     //op_code resp = RESP_ERROR;
                     //send(socket, &resp, sizeof(op_code), 0);

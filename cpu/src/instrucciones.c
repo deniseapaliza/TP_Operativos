@@ -5,6 +5,9 @@ DISCLAIMER:
 por consigna se asume que los parametros que reciban las instrucciones van a ser apropiados
 y los tipos van a matchear con lo que esperen. no se contemplan casos de error.
 */
+/*
+DISCLAIMER DEL DISCLAIMER: estamos re sobrados y ahora contemplamos todo
+*/
 
 
 tipo_de_codigo_ins obtener_codigo(char* operacion) {
@@ -41,17 +44,21 @@ tipo_de_accion ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado
         uint8_t valor = (uint8_t)atoi(valorPasado);
         *reg8 = valor; 
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
+        return CONTINUAR_EJECUCION;
     }
 
     // si no estaba debe entrar si o si por aca. en ls vonsigna acallara que se llaman con paarametros validos
+    //ignoro el comentario de arriba porque ahora contempla errores asi brillamos!!
     uint32_t* reg32 = buscar_registro_32(ctx, nombre_reg);
     if (reg32 != NULL) {
         uint32_t valor = atoi(valorPasado);
         *reg32 = valor;
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
+        return CONTINUAR_EJECUCION;
     }
-    return CONTINUAR_EJECUCION;
-
+        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    
 }
 
 
@@ -61,13 +68,13 @@ tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     
     //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
     //a continuacion en el condicional
-    uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_dest);
-    uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_orig);
+    uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_orig);
+    uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_dest);
     if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
         *reg_dest_de_8 += *reg_orig_de_8;
     /*    log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);*/
         log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_8, reg_dest, *reg_dest_de_8 - *reg_orig_de_8, *reg_dest_de_8);
-
+        return CONTINUAR_EJECUCION;
         }
 
     uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_orig);
@@ -76,9 +83,11 @@ tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
         *reg_dest_de_32 += *reg_orig_de_32;
      //   log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
          log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_32, reg_dest, *reg_dest_de_32 - *reg_orig_de_32, *reg_dest_de_32);
+         return CONTINUAR_EJECUCION;
     }
-    return CONTINUAR_EJECUCION;
-
+        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    
 }
     
 //SUB (Registro Destino, Registro Origen): Resta al Registro Destino el Registro Origen
@@ -92,7 +101,7 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
         *reg_dest_de_8 -= *reg_orig_de_8;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
-        
+        return CONTINUAR_EJECUCION;
     }
 
     uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_orig);
@@ -100,10 +109,11 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if(reg_orig_de_32){
         *reg_dest_de_32 -= *reg_orig_de_32;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
-
-    }    
-    return CONTINUAR_EJECUCION;
-
+        return CONTINUAR_EJECUCION;
+    }
+        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
+    
 }
 
 //JNZ (Registro, Instrucción): Si el valor del registro es distinto de cero, 
@@ -121,8 +131,7 @@ tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instrucci
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
             return CONTINUAR_EJECUCION;
         }
-    }
-
+    } 
     uint32_t* reg_de_32 = buscar_registro_32 (ctx, registro);
     if(reg_de_32 != NULL) {
         if(*reg_de_32 !=0) {
@@ -131,10 +140,8 @@ tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instrucci
             return CONTINUAR_EJECUCION;
         }
     }
-    
-    //si no entra en ningunn condicional entonces seguimos como si nada
-    log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
-    return CONTINUAR_EJECUCION;
+        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
 }
 
 /* NO LO USAMOS MAS AL ENVIAR COSAS POR PAQUETE

@@ -174,7 +174,7 @@ void enviar_nombre_mutex_a_scheduler(char* nombre) {
 //-------------- Instrucciones Syscalls -----------
 tipo_de_accion ejecutar_mutex_create(t_contexto* ctx, char* registro) {
     ctx->PC++;
-    enviar_contexto_a_memoria(ctx);
+    //enviar_contexto_a_memoria(ctx);
 
     t_paquete* paquete = crear_paquete(OP_MUTEX_CREATE); 
     empaquetar_contexto(paquete, ctx);
@@ -190,7 +190,7 @@ tipo_de_accion ejecutar_mutex_create(t_contexto* ctx, char* registro) {
 
 tipo_de_accion ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
     ctx->PC++;
-    enviar_contexto_a_memoria(ctx);
+    //enviar_contexto_a_memoria(ctx);
 
     t_paquete* paquete = crear_paquete(OP_MUTEX_UNLOCK);
     empaquetar_contexto(paquete, ctx);
@@ -205,7 +205,7 @@ tipo_de_accion ejecutar_mutex_unlock(t_contexto* ctx, char* registro) {
 
 tipo_de_accion ejecutar_mutex_lock(t_contexto* ctx, char* registro) {
     ctx->PC++;
-    enviar_contexto_a_memoria(ctx);
+    //enviar_contexto_a_memoria(ctx);
 
     t_paquete* paquete = crear_paquete(OP_MUTEX_LOCK);
     empaquetar_contexto(paquete, ctx);

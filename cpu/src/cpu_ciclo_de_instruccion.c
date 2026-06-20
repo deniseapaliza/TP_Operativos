@@ -50,6 +50,7 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     break;
 
                 case MUTEX_ENVIADO:
+                    enviar_contexto_a_memoria(ctx);
                     proceso_terminado=true;
                     break;
 

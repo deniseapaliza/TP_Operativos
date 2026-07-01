@@ -93,9 +93,8 @@ void atender_operaciones(int socket){
                 op_code resp = RESP_OK;
                 send(socket, &resp, sizeof(op_code), 0);
                 */
-                t_paquete* resp = crear_paquete(RESPUESTA_DE_ESCRITURA);
-                enviar_paquete(resp, socket);
-                eliminar_paquete(resp);
+                op_code resp = RESPUESTA_DE_ESCRITURA;
+                send(socket, &resp, sizeof(op_code), 0);
 
 
                 log_info(logger, "## Escritura de %d bytes", size);

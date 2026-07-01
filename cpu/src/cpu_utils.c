@@ -80,8 +80,25 @@ uint32_t traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamani
 
     t_segmento* segmento_real = NULL;
 
+    log_info(logger,
+    "DI=%d TAM_MAX=%d -> segmento=%d offset=%d",
+    dir_logica,
+    TAM_MAX_SEGMENTO_GLOBAL,
+    num_segmento,
+    desplazamiento);// debug
+
+    log_info(logger,
+    "Cantidad de segmentos: %d",
+    list_size(tabla));// debug
+
     for (int i = 0; i < list_size(tabla); i++) {
         t_segmento* seg_actual = list_get(tabla, i);
+        log_info(logger,
+        "SEG[%d]: id=%d base=%d limite=%d",
+        i,
+        seg_actual->id_segmento,
+        seg_actual->base,
+        seg_actual->limite); // debug
         if (seg_actual->id_segmento == num_segmento) {
             segmento_real = seg_actual;
             break;
@@ -92,7 +109,12 @@ uint32_t traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamani
     if (segmento_real == NULL) {
         return UINT32_MAX; //lo pongo porque se que en condicones normales nunca se va a devolver. curiosamente esto y -1 valen lo mismo por atras!
     }
+    log_info(logger,
+    "DEBUG BOUNDS: desplazamiento=%d tamanio=%d limite_encontrado=%d id_encontrado=%d",
+    desplazamiento, tamanio, segmento_real->limite, segmento_real->id_segmento); // debug
     if ((desplazamiento + tamanio) > segmento_real->limite) { 
+        log_error(logger, "SEGFAULT en traduccion: offset=%d + tam=%d > limite=%d", 
+              desplazamiento, tamanio, segmento_real->limite);//debug
         return UINT32_MAX;
     }
 
@@ -156,6 +178,9 @@ bool escribir_en_memoria(uint32_t fisica_inicial, void* valor_a_escribir, int ta
     
     while (bytes_escritos < tamanio_total) {
         t_conexion_stick* stick_encontrado = NULL;
+        log_info(logger,
+        "DEBUG ESCRITURA: fisica_actual=%u cant_sticks=%d",
+        fisica_actual, list_size(lista_de_sticks_conectados)); // debug 
         for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
             t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
             if (fisica_actual >= stick->base_fisica && fisica_actual < (stick->base_fisica + stick->tamanio)) {
@@ -182,7 +207,12 @@ bool escribir_en_memoria(uint32_t fisica_inicial, void* valor_a_escribir, int ta
         enviar_paquete(paquete, stick_encontrado->socket);
         eliminar_paquete(paquete);
         op_code codigo = recibir_operacion(stick_encontrado->socket);
+        log_info(logger,
+        "DEBUG RESPUESTA STICK: codigo=%d esperado=%d",
+        codigo,
+        RESPUESTA_DE_ESCRITURA);//debug
         if (codigo != RESPUESTA_DE_ESCRITURA) {
+            log_error(logger, "Respuesta incorrecta del stick");
             return false;
         }
         bytes_escritos += bytes_a_escribir;

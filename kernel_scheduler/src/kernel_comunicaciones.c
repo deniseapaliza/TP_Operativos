@@ -132,10 +132,32 @@ void enviar_pid_cpu(int socket_cpu, int pid) {
 
 }
 
-void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu) {
+/*void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu) {
     // el proceso sigue ejecutando, lo devolvemos a la CPU
     enviar_pid_cpu(socket_cpu, pcb->pid);
     iniciar_quantum(pcb, socket_cpu);
+}*/
+
+void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu) {
+    int socket_interrupciones = -1;
+
+    // Marcar la CPU como ocupada y obtener su socket de interrupciones
+    pthread_mutex_lock(&mutex_cpus);
+    for (int i = 0; i < list_size(cpus); i++) {
+        t_cpu* cpu = list_get(cpus, i);
+        if (cpu->socket == socket_cpu) {
+            cpu->libre = false;
+            cpu->proceso_actual = pcb;
+            socket_interrupciones = cpu->socket_interrupciones;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+
+    pcb->estado = EXEC;
+
+    enviar_pid_cpu(socket_cpu, pcb->pid);              
+    iniciar_quantum(pcb, socket_interrupciones);        
 }
 
 void* atender_cliente_scheduler(void* arg){

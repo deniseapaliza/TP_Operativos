@@ -224,43 +224,6 @@ void compactar_memoria(void) {
     pthread_mutex_unlock(&mutex_procesos);
 }
 
-
-
-/*int traducir_dir_logica(int pid, int dir_logica, int tamanio, int* dir_fisica_out) {
-    int tam_max_seg = config_get_int_value(config, "SEGMENT_MAX_SIZE");
-    int num_seg     = dir_logica / tam_max_seg;
-    int desplaz     = dir_logica % tam_max_seg;
-
-    pthread_mutex_lock(&mutex_procesos);
-
-    t_proceso_memoria* p = buscar_proceso(pid);
-    if (p == NULL) {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger, "traducir_dir_logica: PID %d no encontrado", pid);
-        return -1;
-    }
-
-    t_segmento* seg = buscar_segmento(p, num_seg);
-    if (seg == NULL) {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_warning(logger, "PID %d - segmento %d no existe → SEG_FAULT", pid, num_seg);
-        return -1;
-    }
-
-    if (desplaz + tamanio > seg->limite) {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_warning(logger, "PID %d - desp %d + tam %d > limite %d → SEG_FAULT",
-                    pid, desplaz, tamanio, seg->limite);
-        return -1;
-    }
-
-    *dir_fisica_out = seg->base + desplaz;
-    pthread_mutex_unlock(&mutex_procesos);
-    return 0;
-}*/
-
-
-
 void agregar_hueco(int base, int tamanio) {
     t_hueco* hueco = malloc(sizeof(t_hueco));
     hueco->base    = base;

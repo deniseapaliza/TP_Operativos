@@ -20,6 +20,8 @@ typedef struct {
     char* puerto;
     int tamanio; 
     int socket; //para poder llevar un registro
+    int fd_conexion;  //conexión persistente a Memory Stick
+    pthread_mutex_t mutex_fd;  //proteger acceso concurrente
 } t_info_stick;
 
 typedef struct {

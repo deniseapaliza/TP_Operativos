@@ -44,7 +44,5 @@ t_hueco* buscar_worst_fit(int tamanio);
 /* Llama a best o worst según ALLOCATION_STRATEGY del config. */
 t_hueco* seleccionar_hueco(int tamanio);
 
-//int traducir_dir_logica(int pid, int dir_logica, int tamanio, int* dir_fisica_out);
-
 
 #endif

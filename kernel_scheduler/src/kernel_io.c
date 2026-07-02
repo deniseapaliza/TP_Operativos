@@ -448,6 +448,9 @@ void solicitar_escritura_kernel_memory(int pid, uint32_t dir_fisica, void* datos
         pthread_mutex_unlock(&mutex_fd_km);
         return;
     }
+    /*FIX: recibir ACK con paquete para confirmar sincronización, me marcaron esto pero es lo mismo que corregimos la otra vez
+    t_list* ack = recibir_paquete(fd_kernel_memory);
+    if(ack) list_destroy_and_destroy_elements(ack, free);*/
 
     pthread_mutex_unlock(&mutex_fd_km);
 }

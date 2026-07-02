@@ -73,6 +73,8 @@ void manejar_memory_stick(int socket){
     info->puerto = puerto;
     info->tamanio = tamanio;
     info->socket  = socket; 
+    info->fd_conexion = -1;  // lazy connection
+    pthread_mutex_init(&info->mutex_fd, NULL);
 
     /* NUEVO (check 3): calcular la base física global de este stick.
      * Es la suma de los tamaños de todos los sticks ya conectados.

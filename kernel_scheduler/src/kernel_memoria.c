@@ -95,7 +95,7 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
         marcar_cpu_libre(socket_cpu);
         return;
     }
-}
+    }
  log_error(logger, "## (%d) MEM_ALLOC: sin espacio aún después de compactar, finalizando", pcb->pid);
     pasar_a_exit(pcb);
     marcar_cpu_libre(socket_cpu);

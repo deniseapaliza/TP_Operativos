@@ -72,9 +72,9 @@ int main(int argc, char* argv[]) {
             
             case PETICION_IO_STDIN: {
                 // datos[0] = pid, datos[1] = cantidad de bytes a leer
-                int pid      = *(int*) list_get(datos, 0);
+                int pid = *(int*) list_get(datos, 0);
                 int cantidad = *(int*) list_get(datos, 1);
-
+    
                 log_info(logger, "## PID: %d - Inicio de IO", pid);
                 log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, cantidad);
                 
@@ -109,8 +109,8 @@ int main(int argc, char* argv[]) {
 
             case PETICION_IO_STDOUT: {
                 // datos[0] = pid, datos[1] = tamanio, datos[2] = contenido a imprimir
-                int pid      = *(int*) list_get(datos, 0);
-                int tamanio  = *(int*) list_get(datos, 1);
+                int pid = *(int*) list_get(datos, 0);
+                int tamanio = *(int*) list_get(datos, 1);
                 char* contenido = (char*) list_get(datos, 2);
 
                 log_info(logger, "## PID: %d - Inicio de IO", pid);

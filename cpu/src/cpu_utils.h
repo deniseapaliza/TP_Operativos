@@ -6,20 +6,16 @@
 #include <unistd.h>
 #include <stdio.h>
 #include <string.h>
-
 #include <errno.h>
 #include <netdb.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
-
 #include<assert.h>
-
 #include <commons/log.h>
 #include <commons/config.h>
 #include <commons/collections/list.h>
 #include <commons/string.h>
-
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
@@ -34,13 +30,10 @@ extern int fd_scheduler_interrupciones;
 extern int fd_kernel_memory;
 extern int fd_memory_stick;
 
-
 extern int id_cpu;
 extern t_config* config;
 
 extern int TAM_MAX_SEGMENTO_GLOBAL;
-
-
 typedef enum {
     CONTINUAR_EJECUCION,
     LLEGADA_DE_SYSCALL,
@@ -49,10 +42,6 @@ typedef enum {
     ERROR_SEGMENTACION,
     MUTEX_ENVIADO 
 } tipo_de_accion; 
-
-
-
-
 typedef enum {
     INS_NOOP,
     INS_SET,
@@ -74,14 +63,9 @@ typedef enum {
     INS_SLEEP
 } tipo_de_codigo_ins;
 
-
-
 //------------------ BUSQUEDA DE REGISTROS ----------------------------
 uint8_t* buscar_registro_8(t_contexto* ctx, char* nombre);
 uint32_t* buscar_registro_32(t_contexto* ctx, char* nombre);
-
-
-
 typedef struct {
     int socket;
     int base_fisica;
@@ -98,12 +82,4 @@ bool escribir_en_memoria(uint32_t fisica_inicial, void* valor_a_escribir, int ta
 
 void* leer_de_memoria(uint32_t fisica_inicial, int tamanio_total);
 
-
 #endif
-
-
-
-
-
-
-

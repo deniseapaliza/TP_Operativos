@@ -43,15 +43,32 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
  
             case OP_IO_STDOUT:
                 log_info(logger, "Enviando a I/O %s petición de STDOUT (PID %d)", io->nombre, siguiente->pid);
-                
-                // Pedimos la lectura a Kernel Memory JUSTO antes de enviarla
-                void* buf = solicitar_lectura_kernel_memory(siguiente->pid, siguiente->io_dir_fisica, siguiente->io_tamanio);
-                
-                if (buf != NULL) {
-                    enviar_io_stdout(io->socket_cliente, siguiente->pid, buf, siguiente->io_tamanio);
-                    free(buf); 
-                } else {
-                    log_error(logger, "Fallo lectura de memoria para STDOUT del PID %d", siguiente->pid);
+
+                if (siguiente->contexto == NULL || list_is_empty(siguiente->contexto->tabla_de_segmentos)) {
+                    log_error(logger, "CRÍTICO: PID %d no tiene contexto cargado para STDOUT", siguiente->pid);
+                    return; 
+                }
+
+                t_segmento* seg_encontrado = NULL;
+                int offset_real = 0;
+    
+                for(int i = 0; i < list_size(siguiente->contexto->tabla_de_segmentos); i++) {
+                    t_segmento* seg = list_get(siguiente->contexto->tabla_de_segmentos, i);
+                    if (siguiente->io_dir_logica >= seg->base && siguiente->io_dir_logica < seg->base + seg->limite) {
+                        seg_encontrado = seg;
+                        offset_real = siguiente->io_dir_logica - seg->base;
+                        break;
+                    }
+                }
+                if (seg_encontrado != NULL) {
+                    uint32_t dir_fisica_actual = seg_encontrado->base + offset_real;
+        
+                    void* buf = solicitar_lectura_kernel_memory(siguiente->pid, dir_fisica_actual, siguiente->io_tamanio);
+        
+                    if (buf != NULL) {
+                        enviar_io_stdout(io->socket_cliente, siguiente->pid, buf, siguiente->io_tamanio);
+                        free(buf); 
+                    }
                 }
                 break;
 
@@ -65,7 +82,8 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
 
 // Handlers de syscall
 void handle_io_sleep(int socket) {
-    log_warning(logger, "ENTRE A HANDLE_IO_SLEEP");
+    log_debug(logger, "ENTRE A HANDLE_IO_SLEEP");
+
     // recibimos el paquete con contexto, nombre_io y tiempo
     t_list* datos = recibir_paquete(socket);
     int indice = 0;
@@ -170,9 +188,10 @@ void handle_io_stdin(int socket) {
         
         list_add(ctx->tabla_de_segmentos, seg);
     }
+    log_debug(logger, "DEBUG: Recibido contexto para PID %d con %d segmentos", ctx->pid, list_size(ctx->tabla_de_segmentos));
 
     char* nombre_io = string_duplicate((char*) list_get(datos, indice++));
-    uint32_t dir_fisica = *(uint32_t*) list_get(datos, indice++);
+    uint32_t dir_logica = *(uint32_t*) list_get(datos, indice++);
     int tamanio = *(int*) list_get(datos, indice++);
 
     list_destroy_and_destroy_elements(datos, free);
@@ -202,13 +221,10 @@ void handle_io_stdin(int socket) {
     t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
     
     args_susp->pcb = pcb;
-    //pthread_t hilo_susp; TODO
-    //pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
-    //pthread_detach(hilo_susp);
 
     pcb->io_op_pendiente = OP_IO_STDIN;
     pcb->io_tamanio = tamanio;
-    pcb->io_dir_fisica = dir_fisica;
+    pcb->io_dir_logica = dir_logica;
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
@@ -252,9 +268,8 @@ void handle_io_stdout(int socket) {
         list_add(ctx->tabla_de_segmentos, seg);
     }
 
-
     char* nombre_io = string_duplicate((char*) list_get(datos, indice++));
-    uint32_t dir_fisica = *(uint32_t*) list_get(datos, indice++);
+    uint32_t dir_logica = *(uint32_t*) list_get(datos, indice++);
     int tamanio = *(int*) list_get(datos, indice++);
 
     list_destroy_and_destroy_elements(datos, free);
@@ -284,13 +299,10 @@ void handle_io_stdout(int socket) {
 
     t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
     args_susp->pcb = pcb;
-    ///pthread_t hilo_susp; TODO
-    //pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
-    //pthread_detach(hilo_susp);
 
     pcb->io_op_pendiente = OP_IO_STDOUT;
     pcb->io_tamanio = tamanio;
-    pcb->io_dir_fisica = dir_fisica;
+    pcb->io_dir_logica = dir_logica;
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
@@ -318,7 +330,6 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
  
     t_list* datos = recibir_paquete(socket);
     int pid_terminado = *(int*) list_get(datos, 0);
-    //list_destroy_and_destroy_elements(datos, free);
 
     // Sacar el proceso que terminó la IO
     pthread_mutex_lock(&io_conectada->mutex_cola);
@@ -327,16 +338,16 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
  
     if (pcb_despertado == NULL || (int)pcb_despertado->pid != pid_terminado) {
         log_error(logger, "FIN_IO: PID %d no coincide con el frente de la cola", pid_terminado);
+        list_destroy_and_destroy_elements(datos, free);
         return;
     }
  
     // Si fue STDIN: la IO devuelve los bytes leídos → el KS los escribe en KM
     if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
-        //int bytes;
         char* texto_ingresado = (char*) list_get(datos, 1);
-        //void* datos = recibir_buffer(&bytes, socket); 
-        solicitar_escritura_kernel_memory(pcb_despertado->pid, pcb_despertado->io_dir_fisica, texto_ingresado, pcb_despertado->io_tamanio);
-        //free(datos);
+        t_segmento* seg = list_get(pcb_despertado->contexto->tabla_de_segmentos, pcb_despertado->io_num_segmento);
+        uint32_t dir_fisica_real = seg->base + pcb_despertado->io_offset;
+        solicitar_escritura_kernel_memory(pcb_despertado->pid, dir_fisica_real, texto_ingresado, pcb_despertado->io_tamanio);
     }
 
     list_destroy_and_destroy_elements(datos, free);
@@ -422,7 +433,6 @@ void* solicitar_lectura_kernel_memory(int pid, uint32_t dir_fisica, int tamanio)
     return buffer_real;
 }
 
- 
 void solicitar_escritura_kernel_memory(int pid, uint32_t dir_fisica, void* datos, int tamanio) {
     pthread_mutex_lock(&mutex_fd_km);
     

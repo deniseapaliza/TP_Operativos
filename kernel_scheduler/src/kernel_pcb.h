@@ -25,10 +25,13 @@ typedef struct {
     t_estado estado;
     t_contexto* contexto;
     uint32_t io_dir_fisica;
+    uint32_t io_dir_logica;
     int socket_cpu_asignada;
     int io_tamanio;
     int io_op_pendiente;
     long timestamp_suspension;
+    int io_num_segmento;
+    int io_offset;
 
     // para RR
     int tiempo_ejecutado;

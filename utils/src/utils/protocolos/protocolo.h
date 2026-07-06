@@ -18,7 +18,6 @@ typedef enum {
     MOD_SWAP
 } t_modulo;
 
-
 typedef enum {
     MOTIVO_EXIT_SUCCESS,
     MOTIVO_SEGMENTATION_FAULT,
@@ -29,7 +28,6 @@ typedef enum {
     //MOTIVO_SYSCALL
 } t_motivo_desalojo;
 
-
 // ========================
 // REGISTROS DE LA CPU
 // ========================
@@ -37,8 +35,6 @@ typedef struct {
     uint8_t AX, BX, CX, DX;
     uint32_t EAX, EBX, ECX, EDX, SI, DI;
 } t_registros;
-
-
 
 /* ================================================================
  * NUEVO (check 3): representación de un segmento en la tabla
@@ -51,15 +47,12 @@ typedef struct {
     int limite;
 } t_segmento;
 
-
 typedef struct {
     int pid;
     uint32_t PC;
     t_registros registros;
     t_list* tabla_de_segmentos;
 } t_contexto;
-
-
 
 // En el .h que comparten o en ambos módulos
 typedef struct {
@@ -68,6 +61,3 @@ typedef struct {
 } __attribute__((packed)) t_fetch_req;
 
 #endif
-
-
-

@@ -7,10 +7,6 @@
 #include "cpu_utils.h"
 #include "cpu_conexiones.h"
 
-
-
 void procesar();
 
 #endif
-
-

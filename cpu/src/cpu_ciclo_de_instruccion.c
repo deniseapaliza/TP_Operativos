@@ -60,17 +60,15 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     break;
 
                 case FINALIZAR_EJECUCION_CPU:
-                    log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
-                    enviar_contexto_a_memoria(ctx);
+                    log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid); 
                     pedir_desalojo_al_scheduler(ctx, MOTIVO_EXIT_SUCCESS);
-                    proceso_terminado = true;
+                    proceso_terminado = true; 
                     break;
 
                 case ERROR_SEGMENTACION:
-                    log_error(logger, "## PID: %d - Error de Segmentación", ctx->pid);
-                    enviar_contexto_a_memoria(ctx);
-                    pedir_desalojo_al_scheduler(ctx, MOTIVO_SEGMENTATION_FAULT);
-                    proceso_terminado = true;
+                    log_error(logger, "## PID: %d - Error de Segmentación", ctx->pid); 
+                    pedir_desalojo_al_scheduler(ctx, MOTIVO_SEGMENTATION_FAULT); 
+                    proceso_terminado = true; 
                     break;
             }
 

@@ -9,7 +9,6 @@ y los tipos van a matchear con lo que esperen. no se contemplan casos de error.
 DISCLAIMER DEL DISCLAIMER: estamos re sobrados y ahora contemplamos todo
 */
 
-
 tipo_de_codigo_ins obtener_codigo(char* operacion) {
     if (strcmp(operacion, "NOOP") == 0) return INS_NOOP;
     if (strcmp(operacion, "SET") == 0) return INS_SET;
@@ -33,9 +32,6 @@ tipo_de_codigo_ins obtener_codigo(char* operacion) {
 }
 
 //------------------ EJECUCION DE INSTRUCCIONES ----------------------------
-
-
-
 //SET (Registro, Valor): Asigna al registro el valor pasado como parámetro.
 tipo_de_accion ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado) {
     // vemos si matchea con los de 8 bits
@@ -217,7 +213,6 @@ tipo_de_accion ejecutar_exit(){
     return FINALIZAR_EJECUCION_CPU;
 }
 
-
 //SOL. EXP denise 2
 tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     ctx->PC++;
@@ -252,27 +247,20 @@ tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
         return ERROR_SEGMENTACION;
     }
 
-    // 4. Traducimos la dirección lógica a física (siempre devuelve uint32_t)
-    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
-
-    if(dir_fisica == UINT32_MAX)
-        return ERROR_SEGMENTACION;
-
-    // 5. Armamos el paquete
-    t_paquete* paquete = crear_paquete(OP_IO_STDIN);
+    // 4. Armamos un unico paqute con la Direccion Logica
+    t_paquete* paquete = crear_paquete(OP_IO_STDIN); 
     empaquetar_contexto(paquete, ctx);
     char* nombre_io = "STDIN";
     agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
-    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t)); // <--- SIEMPRE uint32_t
-    agregar_a_paquete(paquete, &tamanio, sizeof(int));         // <--- SIEMPRE int
+    agregar_a_paquete(paquete, &dir_logica, sizeof(uint32_t)); 
+    agregar_a_paquete(paquete, &tamanio, sizeof(int));
+
     enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
     log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
-    return LLEGADA_DE_IO; 
+    return LLEGADA_DE_IO;
 }
-
-
 
 tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     ctx->PC++;
@@ -306,19 +294,16 @@ tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
         return ERROR_SEGMENTACION;
     }
 
-    // 3. Traducimos la dirección lógica a física
-    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
-
-    if(dir_fisica == UINT32_MAX)
-        return ERROR_SEGMENTACION;
-
-    // 4. Armamos el paquete para enviarlo
-    t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
+    // 3. Armamos un unico paquete con la Direccion Logica
+    t_paquete* paquete = crear_paquete(OP_IO_STDOUT); 
     empaquetar_contexto(paquete, ctx);
     char* nombre_io = "STDOUT";
     agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
-    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t)); 
+
+
+    agregar_a_paquete(paquete, &dir_logica, sizeof(uint32_t));
     agregar_a_paquete(paquete, &tamanio, sizeof(int));
+
     enviar_paquete(paquete, fd_scheduler_procesos);
     eliminar_paquete(paquete);
 
@@ -334,7 +319,6 @@ tipo_de_accion ejecutar_init_proc(t_contexto* ctx) {
     ctx->PC++;
     return LLEGADA_DE_SYSCALL;
 }
-
 
 tipo_de_accion ejecutar_mem_alloc(t_contexto* ctx) { 
     ctx->PC++;
@@ -370,8 +354,6 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     return CONTINUAR_EJECUCION;
     
 }
-
-
 
 tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
     

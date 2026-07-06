@@ -457,11 +457,24 @@ void marcar_cpu_libre(int socket_cpu){
 void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx) {
     pcb->program_counter = ctx->PC; 
 
-    if (pcb->contexto == NULL) { // FIX: inicializar si no existe
+    if (pcb->contexto == NULL) { 
         pcb->contexto = malloc(sizeof(t_contexto));
+        pcb->contexto->tabla_de_segmentos = list_create();
     }
 
     pcb->contexto->PC = ctx->PC;
+    pcb->contexto->registros = ctx->registros;
+
+    list_destroy_and_destroy_elements(pcb->contexto->tabla_de_segmentos, free);
+    
+    pcb->contexto->tabla_de_segmentos = list_create();
+    for(int i = 0; i < list_size(ctx->tabla_de_segmentos); i++) {
+        t_segmento* seg_orig = list_get(ctx->tabla_de_segmentos, i);
+        t_segmento* seg_nuevo = malloc(sizeof(t_segmento));
+        memcpy(seg_nuevo, seg_orig, sizeof(t_segmento));
+        list_add(pcb->contexto->tabla_de_segmentos, seg_nuevo);
+    }
+    /*
     pcb->contexto->registros.AX = ctx->registros.AX;
     pcb->contexto->registros.BX = ctx->registros.BX;
     pcb->contexto->registros.CX = ctx->registros.CX;
@@ -471,7 +484,7 @@ void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx) {
     pcb->contexto->registros.ECX = ctx->registros.ECX;
     pcb->contexto->registros.EDX = ctx->registros.EDX;
     pcb->contexto->registros.SI = ctx->registros.SI;
-    pcb->contexto->registros.DI = ctx->registros.DI;
+    pcb->contexto->registros.DI = ctx->registros.DI;*/
 }
 
 void pasar_a_exit(t_pcb* pcb) {

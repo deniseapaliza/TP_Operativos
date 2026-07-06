@@ -17,15 +17,10 @@
 #include "cpu_utils.h"
 #include "cpu_procesos.h"
 
-
-
 // Función principal del CPU
 //void iniciar_io(char* path_config);
 void conectar_a_scheduler();
-
 void conectar_a_kernel_memory();
-
 void devolver_contexto_a_kernel(t_contexto* ctx, int motivo_devolucion);
-
 
 #endif

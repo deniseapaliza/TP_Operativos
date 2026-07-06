@@ -97,8 +97,10 @@ typedef enum
     NOTIF_BSOD, //Se desconecto un stick
     
     // ── Swap ─────────────────────────────────────────
-    GUARDAR_EN_SWAP,
-    TRAER_DE_SWAP
+    ESCRITURA_SWAP,
+    LECTURA_SWAP,
+    ESCRITURA_EXITOSA,
+    LECTURA_EXITOSA
 
 } op_code;
 

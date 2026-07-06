@@ -19,6 +19,7 @@ void manejar_handshake(int socket, int modulo) {
             manejar_memory_stick(socket);
             break;
         case MOD_SWAP:
+            // TODO MEMORY, menajar_swap(socket);
             fd_swap=socket;
             log_info(logger, "## SWAP Conectado");
             break;

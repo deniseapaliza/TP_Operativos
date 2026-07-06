@@ -289,7 +289,7 @@ void op_des_suspender_proceso(int socket_scheduler) {
     log_info(logger, "## Evaluando des-suspensión para PID %d", pid);
 
     // --- Pedido a SWAP usando paquete tipado ---
-    t_paquete* p = crear_paquete(TRAER_DE_SWAP);
+    t_paquete* p = crear_paquete(LECTURA_SWAP);
     agregar_a_paquete(p, &pid, sizeof(int));
     enviar_paquete(p, fd_swap);
     eliminar_paquete(p);
@@ -529,7 +529,7 @@ void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limit
         return;
     }
 
-    t_paquete* paquete = crear_paquete(GUARDAR_EN_SWAP); 
+    t_paquete* paquete = crear_paquete(ESCRITURA_SWAP); 
     
     agregar_a_paquete(paquete, &pid, sizeof(int));
     agregar_a_paquete(paquete, &id_segmento, sizeof(int));

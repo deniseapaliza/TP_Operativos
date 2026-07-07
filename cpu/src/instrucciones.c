@@ -90,26 +90,24 @@ tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
 // y deja el resultado en el Registro Destino.
 tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     
-    //si llegan registros de 8 bits (se) un disclaimer tiene que ser si o si este caso o el presetado
-    //a continuacion en el condicional
     uint8_t* reg_dest_de_8 = buscar_registro_8(ctx, reg_dest);
-     uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_orig);
-    if (reg_orig_de_8 != NULL && reg_dest_de_8 != NULL) {
+    uint8_t* reg_orig_de_8 = buscar_registro_8(ctx, reg_orig);
+    if(reg_dest_de_8 != NULL && reg_orig_de_8 != NULL) {
         *reg_dest_de_8 -= *reg_orig_de_8;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
         return CONTINUAR_EJECUCION;
     }
 
-    uint32_t* reg_orig_de_32 = buscar_registro_32 (ctx, reg_orig);
-    uint32_t* reg_dest_de_32 = buscar_registro_32 (ctx, reg_dest);
-    if(reg_orig_de_32){
+    uint32_t* reg_dest_de_32 = buscar_registro_32(ctx, reg_dest);
+    uint32_t* reg_orig_de_32 = buscar_registro_32(ctx, reg_orig);
+    if(reg_dest_de_32 != NULL && reg_orig_de_32 != NULL) {
         *reg_dest_de_32 -= *reg_orig_de_32;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
         return CONTINUAR_EJECUCION;
     }
-        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
-        return ERROR_SEGMENTACION;
-    
+
+    log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+    return ERROR_SEGMENTACION;
 }
 
 //JNZ (Registro, Instrucción): Si el valor del registro es distinto de cero, 
@@ -120,24 +118,26 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
 tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instruccion) { 
     uint32_t nuevo_PC = (uint32_t)atoi(num_instruccion);
 
-    uint8_t* reg_de_8 = buscar_registro_8 (ctx, registro);
+    uint8_t* reg_de_8 = buscar_registro_8(ctx, registro);
     if(reg_de_8 != NULL) {
-        if(*reg_de_8 !=0) {
-            ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1. (solucion momentanea)
+        if(*reg_de_8 != 0) {
+            ctx->PC = nuevo_PC - 1;
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
-            return CONTINUAR_EJECUCION;
         }
+        return CONTINUAR_EJECUCION;
     } 
-    uint32_t* reg_de_32 = buscar_registro_32 (ctx, registro);
+
+    uint32_t* reg_de_32 = buscar_registro_32(ctx, registro);
     if(reg_de_32 != NULL) {
-        if(*reg_de_32 !=0) {
-            ctx->PC = nuevo_PC - 1; //porque después el loop principal le suma 1.
+        if(*reg_de_32 != 0) {
+            ctx->PC = nuevo_PC - 1;
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
-            return CONTINUAR_EJECUCION;
         }
+        return CONTINUAR_EJECUCION;
     }
-        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
-        return ERROR_SEGMENTACION;
+
+    log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+    return ERROR_SEGMENTACION;
 }
 
 //-------------- Instrucciones Syscalls -----------

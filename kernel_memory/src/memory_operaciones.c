@@ -576,9 +576,6 @@ void op_compactar(int socket) {
         m->data = leer_fisico((uint32_t)m->old_base, m->size);
     }
 
-    pthread_mutex_unlock(&mutex_huecos);
-    pthread_mutex_unlock(&mutex_procesos);
-
     // ── Fase 2: actualizar tablas de segmentos y huecos ──────────────────────
     compactar_memoria();   // la función existente que ya actualiza bases y huecos
 
@@ -595,6 +592,9 @@ void op_compactar(int socket) {
 
     int delay = config_get_int_value(config, "COMPACTION_DELAY");
     usleep(delay * 1000);
+
+    pthread_mutex_unlock(&mutex_huecos);
+    pthread_mutex_unlock(&mutex_procesos);
 
     int ok = 1;
     send(socket, &ok, sizeof(int), 0);

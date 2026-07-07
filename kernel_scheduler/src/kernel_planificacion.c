@@ -208,7 +208,19 @@ void loguear_cola_ready() {
 void iniciar_quantum(t_pcb* pcb, int socket_cpu) {
     char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
     
-    if (strcmp(algoritmo, "RR") == 0) {
+    bool usar_rr = false; //puede ser la planificacion RR O alguna de las colas multinivel contener RR
+
+    if (strcmp(algoritmo, "RR") == 0) { //Si usa RR 
+        usar_rr = true;
+    }
+    else if(strcmp(algoritmo, "CMP") == 0 && algoritmos_por_cola != NULL) { // si usa CMP, verificamos si ademas una de sus colas usa RR
+        int prioridad = pcb->prioridad_actual;
+        if(prioridad >= 0 && prioridad < cantidad_colas){
+            usar_rr = (strcmp(algoritmos_por_cola[prioridad], "RR") == 0);
+        }
+    }
+    
+    if (usar_rr) { //puede ser tanto RR como CMP
         pcb->quantum_id++;
         
         t_args_quantum* args = malloc(sizeof(t_args_quantum));

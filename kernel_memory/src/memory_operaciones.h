@@ -48,7 +48,7 @@ void op_mem_alloc(int socket);
 void op_mem_free(int socket);
 
 //DE SWAP
-void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limite);;
+void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limite);
 void op_compactar(int socket);
 void op_enviar_tabla_segmentos(int socket);
 

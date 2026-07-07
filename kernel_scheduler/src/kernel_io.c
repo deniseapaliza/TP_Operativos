@@ -139,8 +139,8 @@ void handle_io_sleep(int socket) {
 
     t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
     args_susp->pcb = pcb;
-    //pthread_t hilo_susp; TODO
-    //pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    //pthread_t hilo_susp; 
+   // pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
     //pthread_detach(hilo_susp);
 
     pcb->io_op_pendiente = OP_IO_SLEEP;

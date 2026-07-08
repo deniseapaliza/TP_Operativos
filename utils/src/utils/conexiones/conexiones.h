@@ -100,7 +100,13 @@ typedef enum
     ESCRITURA_SWAP,
     LECTURA_SWAP,
     ESCRITURA_EXITOSA,
-    LECTURA_EXITOSA
+    LECTURA_EXITOSA,
+
+    // ── IO con dirección lógica (Scheduler → Kernel Memory) ──
+    OP_LEER_MEMORIA_LOGICA,
+    OP_ESCRIBIR_MEMORIA_LOGICA,
+    RESPUESTA_LECTURA_LOGICA,
+    RESPUESTA_ESCRITURA_LOGICA,
 
 } op_code;
 

@@ -61,6 +61,12 @@ void manejar_operacion(int socket, op_code op) {
         case OBTENER_SEGMENT_MAX_SIZE:
             op_mandar_segment_max_size_a_cpu(socket);
             break;
+        case OP_LEER_MEMORIA_LOGICA:
+            op_lectura_logica(socket);
+            break;
+        case OP_ESCRIBIR_MEMORIA_LOGICA:
+            op_escritura_logica(socket);
+            break;
 
         default:
             log_warning(logger, "Operacion desconocida: %d", op);
@@ -663,3 +669,114 @@ int obtener_memoria_libre(){
     return libre;
 }
 
+uint32_t traducir_logica_a_fisica_km(t_list* tabla, uint32_t dir_logica) {
+    int max_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
+    int num_segmento  = dir_logica / max_size;
+    int desplazamiento = dir_logica % max_size;
+
+    for (int i = 0; i < list_size(tabla); i++) {
+        t_segmento* seg = list_get(tabla, i);
+        if (seg->id_segmento == num_segmento) {
+            if (desplazamiento < seg->limite)
+                return seg->base + desplazamiento;
+            else
+                return UINT32_MAX;
+        }
+    }
+    return UINT32_MAX;
+}
+
+void op_lectura_logica(int socket) {
+    t_list* datos = recibir_paquete(socket);
+    int pid = *(int*)list_get(datos, 0);
+    uint32_t dir_logica = *(uint32_t*) list_get(datos, 1);
+    int tamanio = *(int*)list_get(datos, 2);
+    list_destroy_and_destroy_elements(datos, free);
+
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* p = buscar_proceso(pid);
+    if (p == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "manejar_lectura_logica: PID %d no encontrado", pid);
+        t_paquete* resp = crear_paquete(RESPUESTA_LECTURA_LOGICA);
+        int error = -1;
+        agregar_a_paquete(resp, &error, sizeof(int));
+        enviar_paquete(resp, socket);
+        eliminar_paquete(resp);
+        return;
+    }
+
+    uint32_t dir_fisica = traducir_logica_a_fisica_km(p->contexto.tabla_de_segmentos, dir_logica);
+    pthread_mutex_unlock(&mutex_procesos);
+
+    if (dir_fisica == UINT32_MAX) {
+        log_error(logger, "manejar_lectura_logica: PID %d segfault en dir_logica %d", pid, dir_logica);
+        t_paquete* resp = crear_paquete(RESPUESTA_LECTURA_LOGICA);
+        int error = -1;
+        agregar_a_paquete(resp, &error, sizeof(int));
+        enviar_paquete(resp, socket);
+        eliminar_paquete(resp);
+        return;
+    }
+
+    log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica, tamanio);
+
+    void* buffer = leer_fisico(dir_fisica, tamanio);
+
+    t_paquete* resp = crear_paquete(RESPUESTA_LECTURA_LOGICA);
+    int ok = 0;
+    agregar_a_paquete(resp, &ok, sizeof(int));
+    agregar_a_paquete(resp, buffer, tamanio);
+    enviar_paquete(resp, socket);
+    eliminar_paquete(resp);
+    free(buffer);
+}
+
+void op_escritura_logica(int socket) {
+    t_list* datos = recibir_paquete(socket);
+    int pid = *(int*)list_get(datos, 0);
+    uint32_t dir_logica  = *(uint32_t*) list_get(datos, 1);
+    int tamanio = *(int*) list_get(datos, 2);
+    void* datos_a_escribir = malloc(tamanio);
+    memcpy(datos_a_escribir, list_get(datos, 3), tamanio);
+    list_destroy_and_destroy_elements(datos, free);
+
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* p = buscar_proceso(pid);
+    if (p == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "manejar_escritura_logica: PID %d no encontrado", pid);
+        t_paquete* resp = crear_paquete(RESPUESTA_ESCRITURA_LOGICA);
+        int error = -1;
+        agregar_a_paquete(resp, &error, sizeof(int));
+        enviar_paquete(resp, socket);
+        eliminar_paquete(resp);
+        free(datos_a_escribir);
+        return;
+    }
+
+    uint32_t dir_fisica = traducir_logica_a_fisica_km(p->contexto.tabla_de_segmentos, dir_logica);
+    pthread_mutex_unlock(&mutex_procesos);
+
+    if (dir_fisica == UINT32_MAX) {
+        log_error(logger, "manejar_escritura_logica: PID %d segfault en dir_logica %d", pid, dir_logica);
+        t_paquete* resp = crear_paquete(RESPUESTA_ESCRITURA_LOGICA);
+        int error = -1;
+        agregar_a_paquete(resp, &error, sizeof(int));
+        enviar_paquete(resp, socket);
+        eliminar_paquete(resp);
+        free(datos_a_escribir);
+        return;
+    }
+
+    log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica, tamanio);
+
+    escribir_fisico(dir_fisica, datos_a_escribir, tamanio);
+    free(datos_a_escribir);
+
+    t_paquete* resp = crear_paquete(RESPUESTA_ESCRITURA_LOGICA);
+    int ok = 0;
+    agregar_a_paquete(resp, &ok, sizeof(int));
+    enviar_paquete(resp, socket);
+    eliminar_paquete(resp);
+}

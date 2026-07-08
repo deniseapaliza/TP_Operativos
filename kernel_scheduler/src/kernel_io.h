@@ -37,6 +37,9 @@ void enviar_io_stdout(int socket_io, int pid, void* buffer, int tamanio);
  
 void* solicitar_lectura_kernel_memory (int pid, uint32_t dir_logica, int tamanio);
 void  solicitar_escritura_kernel_memory(int pid, uint32_t dir_logica, void* datos, int tamanio);
+
+void* solicitar_lectura_logica_kernel_memory(int pid, uint32_t dir_logica, int tamanio);
+void solicitar_escritura_logica_kernel_memory(int pid, uint32_t dir_logica, void* datos, int tamanio);
  
 // ─── Helpers internos ────────────────────────────────────────────────────────────
  

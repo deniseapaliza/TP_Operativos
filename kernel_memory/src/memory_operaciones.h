@@ -55,6 +55,11 @@ void op_enviar_tabla_segmentos(int socket);
 
 void op_mandar_segment_max_size_a_cpu(int socket);
 
+//Mantener actualizada tabla de contextos
+uint32_t traducir_logica_a_fisica_km(t_list* tabla, uint32_t dir_logica);
+void op_lectura_logica(int socket);
+void op_escritura_logica(int socket);
+
 //Aux
 int recibir_pid(int socket);
 

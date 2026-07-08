@@ -11,17 +11,6 @@ t_io_interfaz* buscar_interfaz_por_nombre(char* nombre_buscado) {
     pthread_mutex_unlock(&mutex_lista_io);
     return io;
 }
- 
-// Encola el pcb, manda la petición solo si es el primero en la cola.
-// La función de envío concreta se pasa como callback para no repetir el lock.
-/*static void encolar_y_despachar_si_primero(t_io_interfaz* io, t_pcb* pcb,
-                                            void (*fn_enviar)(t_io_interfaz*, t_pcb*)) {
-    pthread_mutex_lock(&io->mutex_cola);
-    queue_push(io->cola_espera, pcb);
-    if (queue_size(io->cola_espera) == 1)
-        fn_enviar(io, pcb);
-    pthread_mutex_unlock(&io->mutex_cola);
-}*/  //NO LA USAMOS EN NINGUNA PARTE
 
 // Despacha la siguiente petición al módulo IO (se llama después de hacer pop en FIN_IO).
 void despachar_siguiente_en_io(t_io_interfaz* io) {
@@ -43,8 +32,28 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
  
             case OP_IO_STDOUT:
                 log_info(logger, "Enviando a I/O %s petición de STDOUT (PID %d)", io->nombre, siguiente->pid);
+                pthread_mutex_unlock(&io->mutex_cola);
 
-                if (siguiente->contexto == NULL || list_is_empty(siguiente->contexto->tabla_de_segmentos)) {
+                void* buf = solicitar_lectura_logica_kernel_memory(
+                    siguiente->pid,
+                    siguiente->io_dir_logica,
+                    siguiente->io_tamanio
+                );
+
+                if (buf != NULL) {
+                    enviar_io_stdout(io->socket_cliente, siguiente->pid, buf, siguiente->io_tamanio);
+                    free(buf);
+                } else {
+                    log_error(logger, "PID %d: error al leer memoria para STDOUT, finalizando con SEG_FAULT", siguiente->pid);
+                    pthread_mutex_lock(&io->mutex_cola);
+                    queue_pop(io->cola_espera);
+                    pthread_mutex_unlock(&io->mutex_cola);
+                    pasar_a_exit(siguiente);
+                    sem_post(&sem_cpu_libre);
+                    despachar_siguiente_en_io(io);
+                }
+                break;
+                /*if (siguiente->contexto == NULL || list_is_empty(siguiente->contexto->tabla_de_segmentos)) {
                     log_error(logger, "CRÍTICO: PID %d no tiene contexto cargado para STDOUT", siguiente->pid);
                     return; 
                 }
@@ -70,7 +79,8 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
                         free(buf); 
                     }
                 }
-                break;
+                break;*/
+
 
             default:
                 log_error(logger, "El PID %d tiene una operación I/O pendiente desconocida (%d)", siguiente->pid, siguiente->io_op_pendiente);
@@ -341,7 +351,7 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
         return;
     }
  
-    if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
+    /*if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
         char* texto_ingresado = (char*) list_get(datos, 1);
 
         t_segmento* seg_encontrado = NULL;
@@ -363,6 +373,15 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
         } else {
             log_error(logger, "PID %d: no se encontró segmento para dir_logica %d", pcb_despertado->pid, pcb_despertado->io_dir_logica);
         }
+    }*/
+    if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
+        char* texto_ingresado = (char*) list_get(datos, 1);
+        solicitar_escritura_logica_kernel_memory(
+            pcb_despertado->pid,
+            pcb_despertado->io_dir_logica,
+            texto_ingresado,
+            pcb_despertado->io_tamanio
+        );
     }
 
     list_destroy_and_destroy_elements(datos, free);
@@ -473,6 +492,70 @@ void solicitar_escritura_kernel_memory(int pid, uint32_t dir_fisica, void* datos
     /*FIX: recibir ACK con paquete para confirmar sincronización, me marcaron esto pero es lo mismo que corregimos la otra vez
     t_list* ack = recibir_paquete(fd_kernel_memory);
     if(ack) list_destroy_and_destroy_elements(ack, free);*/
+
+    pthread_mutex_unlock(&mutex_fd_km);
+}
+
+//Para solucionar el tema del contexto desactualizado
+
+void* solicitar_lectura_logica_kernel_memory(int pid, uint32_t dir_logica, int tamanio) {
+    pthread_mutex_lock(&mutex_fd_km);
+
+    t_paquete* p = crear_paquete(OP_LEER_MEMORIA_LOGICA);
+    agregar_a_paquete(p, &pid, sizeof(int));
+    agregar_a_paquete(p, &dir_logica, sizeof(uint32_t));
+    agregar_a_paquete(p, &tamanio, sizeof(int));
+    enviar_paquete(p, fd_kernel_memory);
+    eliminar_paquete(p);
+
+    op_code codigo = recibir_operacion(fd_kernel_memory);
+    if (codigo != RESPUESTA_LECTURA_LOGICA) {
+        log_error(logger, "solicitar_lectura_logica_kernel_memory: respuesta inesperada %d para PID %d", codigo, pid);
+        pthread_mutex_unlock(&mutex_fd_km);
+        return NULL;
+    }
+
+    t_list* respuesta = recibir_paquete(fd_kernel_memory);
+    int resultado = *(int*) list_get(respuesta, 0);
+    if (resultado != 0) {
+        list_destroy_and_destroy_elements(respuesta, free);
+        pthread_mutex_unlock(&mutex_fd_km);
+        return NULL;
+    }
+
+    void* buffer_real = malloc(tamanio);
+    memcpy(buffer_real, list_get(respuesta, 1), tamanio);
+    list_destroy_and_destroy_elements(respuesta, free);
+
+    pthread_mutex_unlock(&mutex_fd_km);
+    return buffer_real;
+}
+
+void solicitar_escritura_logica_kernel_memory(int pid, uint32_t dir_logica, void* datos, int tamanio) {
+    pthread_mutex_lock(&mutex_fd_km);
+
+    t_paquete* p = crear_paquete(OP_ESCRIBIR_MEMORIA_LOGICA);
+    agregar_a_paquete(p, &pid, sizeof(int));
+    agregar_a_paquete(p, &dir_logica, sizeof(uint32_t));
+    agregar_a_paquete(p, &tamanio, sizeof(int));
+    agregar_a_paquete(p, datos, tamanio);
+    enviar_paquete(p, fd_kernel_memory);
+    eliminar_paquete(p);
+
+    op_code codigo = recibir_operacion(fd_kernel_memory);
+    if (codigo != RESPUESTA_ESCRITURA_LOGICA) {
+        log_error(logger, "solicitar_escritura_logica_kernel_memory: respuesta inesperada %d para PID %d", codigo, pid);
+        pthread_mutex_unlock(&mutex_fd_km);
+        return;
+    }
+
+    t_list* respuesta = recibir_paquete(fd_kernel_memory);
+    int resultado = *(int*) list_get(respuesta, 0);
+    list_destroy_and_destroy_elements(respuesta, free);
+
+    if (resultado != 0) {
+        log_error(logger, "Kernel Memory reportó error en escritura lógica para PID %d", pid);
+    }
 
     pthread_mutex_unlock(&mutex_fd_km);
 }

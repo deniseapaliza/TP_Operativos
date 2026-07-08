@@ -213,7 +213,7 @@ void iniciar_quantum(t_pcb* pcb, int socket_cpu) {
     if (strcmp(algoritmo, "RR") == 0) { //Si usa RR 
         usar_rr = true;
     }
-    else if(strcmp(algoritmo, "CMP") == 0 && algoritmos_por_cola != NULL) { // si usa CMP, verificamos si ademas una de sus colas usa RR
+    else if(strcmp(algoritmo, "CMN") == 0 && algoritmos_por_cola != NULL) { // si usa CMN, verificamos si ademas una de sus colas usa RR
         int prioridad = pcb->prioridad_actual;
         if(prioridad >= 0 && prioridad < cantidad_colas){
             usar_rr = (strcmp(algoritmos_por_cola[prioridad], "RR") == 0);
@@ -397,11 +397,6 @@ void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit mo
 
     //Liberar recursos del proceso
     liberar_mutex_por_fin_proceso(pcb); 
-    
-    //Liberar CPU
-    if (socket_cpu != -1) {
-        marcar_cpu_libre(socket_cpu);
-    }
 
     t_paquete* p = crear_paquete(FINALIZAR_PROCESO_MEMORIA);
     agregar_a_paquete(p, &(pcb->pid), sizeof(int));
@@ -429,6 +424,11 @@ void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit mo
     pthread_mutex_lock(&mutex_cola_exit);
     list_add(cola_exit, pcb);
     pthread_mutex_unlock(&mutex_cola_exit);
+
+    //Liberar CPU
+    if (socket_cpu != -1) {
+        marcar_cpu_libre(socket_cpu);
+    }
 
     //log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: EXIT", pcb->pid);
 }

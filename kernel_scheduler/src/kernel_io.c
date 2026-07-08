@@ -321,59 +321,7 @@ void handle_io_stdout(int socket) {
     free(nombre_io);
     destruir_contexto(ctx);
 }
-/*
-void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
-    if (io_conectada == NULL) {
-        log_error(logger, "FIN_IO recibido pero no hay IO asociada al socket");
-        return;
-    }
- 
-    t_list* datos = recibir_paquete(socket);
-    int pid_terminado = *(int*) list_get(datos, 0);
 
-    // Sacar el proceso que terminó la IO
-    pthread_mutex_lock(&io_conectada->mutex_cola);
-    t_pcb* pcb_despertado = queue_pop(io_conectada->cola_espera);
-    pthread_mutex_unlock(&io_conectada->mutex_cola);
- 
-    if (pcb_despertado == NULL || (int)pcb_despertado->pid != pid_terminado) {
-        log_error(logger, "FIN_IO: PID %d no coincide con el frente de la cola", pid_terminado);
-        list_destroy_and_destroy_elements(datos, free);
-        return;
-    }
- 
-    // Si fue STDIN: la IO devuelve los bytes leídos → el KS los escribe en KM
-    if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
-        char* texto_ingresado = (char*) list_get(datos, 1);
-        t_segmento* seg = list_get(pcb_despertado->contexto->tabla_de_segmentos, pcb_despertado->io_num_segmento);
-        uint32_t dir_fisica_real = seg->base + pcb_despertado->io_offset;
-        solicitar_escritura_kernel_memory(pcb_despertado->pid, dir_fisica_real, texto_ingresado, pcb_despertado->io_tamanio);
-    }
-
-    list_destroy_and_destroy_elements(datos, free);
-
-    // STDOUT y SLEEP: no requieren acción extra en FIN_IO
- 
-    // Pasar a READY
-    pthread_mutex_lock(&mutex_lista_global);
-    if (pcb_despertado->estado == SUSP_BLOCK) {
-        log_info(logger,"## (%d) finalizó IO y pasa a SUSP_READY", pcb_despertado->pid);
-        log_info(logger, "## (%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", pcb_despertado->pid);
-        pcb_despertado->estado = SUSP_READY;
-        
-        pthread_mutex_lock(&mutex_cola_susp_ready);
-        list_add(cola_susp_ready, pcb_despertado);
-        pthread_mutex_unlock(&mutex_cola_susp_ready);
-         
-    } else {
-        log_info(logger,"## (%d) finalizó IO y pasa a READY", pcb_despertado->pid);
-        pasar_a_ready(pcb_despertado);
-    }
-    pthread_mutex_unlock(&mutex_lista_global);
- 
-    // Despachar el siguiente en la cola de esta IO
-    despachar_siguiente_en_io(io_conectada);
-}*/
 void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
     if (io_conectada == NULL) {
         log_error(logger, "FIN_IO recibido pero no hay IO asociada al socket");
@@ -424,10 +372,12 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
         log_info(logger, "## (%d) finalizó IO y pasa a SUSP_READY", pcb_despertado->pid);
         log_info(logger, "## (%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", pcb_despertado->pid);
         pcb_despertado->estado = SUSP_READY;
-        
         pthread_mutex_lock(&mutex_cola_susp_ready);
         list_add(cola_susp_ready, pcb_despertado);
         pthread_mutex_unlock(&mutex_cola_susp_ready);
+    } else if (pcb_despertado->estado == EXIT) {
+        // El proceso ya terminó mientras estaba en IO, ignorar
+        log_warning(logger, "## (%d) finalizó IO pero el proceso ya está en EXIT, ignorando", pcb_despertado->pid);
     } else {
         log_info(logger, "## (%d) finalizó IO y pasa a READY", pcb_despertado->pid);
         pasar_a_ready(pcb_despertado);

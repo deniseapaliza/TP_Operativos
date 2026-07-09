@@ -139,7 +139,7 @@ void handle_io_sleep(int socket) {
     if (io == NULL) {
         log_error(logger, "## (%d) Interfaz '%s' no encontrada. Finalizando.", pcb->pid, nombre_io);
         pasar_a_exit(pcb);
-        sem_post(&sem_cpu_libre);
+        marcar_cpu_libre(socket);
         free(nombre_io);
         destruir_contexto(ctx);
         return;

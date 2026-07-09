@@ -26,3 +26,9 @@ bool* mapa_bloques_swap = NULL;   // true = ocupado, false = libre
 t_list* mapa_swap       = NULL;   // lista de t_proceso_swapeado*
 
 pthread_mutex_t mutex_swap;
+
+//TODO: VERIFICAR
+int swap_block_size = 0;
+int cantidad_bloques_swap = 0;
+int* mapa_bloques_swap = NULL;
+pthread_mutex_t mutex_swap;

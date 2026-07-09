@@ -57,6 +57,8 @@ void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu){
     t_mutex* m = buscar_mutex(nombre);
     if (m == NULL) {
         log_error(logger, "## (%d) MUTEX_LOCK: mutex '%s' no existe", pcb->pid, nombre);
+        pasar_a_exit(pcb);
+        marcar_cpu_libre(socket_cpu);
         return;
     }
 
@@ -103,12 +105,14 @@ void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu){
     
     if(mutex == NULL) {
         pasar_a_exit(pcb);
-        sem_post(&sem_cpu_libre);
+        marcar_cpu_libre(socket_cpu);
         return;
     }
 
     if (mutex->duenio != pcb) {
         log_error(logger, "## (%d) intentó liberar mutex '%s' que no le pertenece", pcb->pid, nombre);
+        pasar_a_exit(pcb);
+        marcar_cpu_libre(socket_cpu);
         return;
     }
 

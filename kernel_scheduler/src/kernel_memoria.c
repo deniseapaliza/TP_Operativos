@@ -122,7 +122,7 @@ void handle_mem_free(t_pcb* pcb, int id_seg, int socket_cpu) {
     pcb->estado = EXEC;
     enviar_contexto_a_cpu(pcb, socket_cpu);
     pcb->socket_cpu_asignada = -1;
-    iniciar_quantum(pcb, socket_cpu);
+    
 }
 
 

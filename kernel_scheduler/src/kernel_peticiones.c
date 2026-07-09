@@ -216,7 +216,8 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
             if(pcb != NULL) {
                 actualizar_contexto_en_pcb(pcb, &ctx);
                 mutex_unlock(pcb, nombre_mutex, socket);
-                enviar_contexto_a_cpu(pcb, socket);
+                if (pcb->estado != EXIT) {          // ← agregar este chequeo
+                    enviar_contexto_a_cpu(pcb, socket);
             }
             
             list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);

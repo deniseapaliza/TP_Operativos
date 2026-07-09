@@ -26,7 +26,7 @@ void manejar_handshake(int socket, int modulo) {
             break;
     }
 }
-
+/*
 
 void manejar_swap(int socket) {
     fd_swap = socket;
@@ -50,29 +50,25 @@ void manejar_swap(int socket) {
 
     log_info(logger, "## Módulo Swap Conectado - FD del socket: %d", socket);
 }
+*/
 
-
-/*KM decide qué bloques libres del SWAP va a usar para el segmento
-Lee el contenido del segmento de los memory sticks
-Por cada bloque: manda num_bloque + BLOCK_SIZE bytes de contenido
-Guarda internamente: "PID X, segmento Y → bloques [3, 4, 5]"
-Libera el segmento de memoria principal*/
-
-void manejar_swap(int socket) {
-    fd_swap = socket;
-
-    //recv(fd_swap, &swap_block_size,  sizeof(int), MSG_WAITALL);
-    //int swap_file_size;
-    //recv(fd_swap, &swap_file_size, sizeof(int), MSG_WAITALL);
-
-    km_swap_total_blocks = swap_file_size / swap_block_size;
-    mapa_bloques_swap    = calloc(km_swap_total_blocks, sizeof(int));
-    mapa_swap            = list_create();
-
-    log_info(logger, "## SWAP Conectado - block_size=%d total_bloques=%d",
-             swap_block_size, km_swap_total_blocks);
-}
-
+ 
+ //TODO VERIFICAR
+ int swap_file_size;
+            recv(socket, &swap_block_size, sizeof(int), MSG_WAITALL);
+            recv(socket, &swap_file_size, sizeof(int), MSG_WAITALL);
+            
+            // 2. Calculamos cuántos bloques hay en total
+            cantidad_bloques_swap = swap_file_size / swap_block_size;
+            
+            // 3. Creamos el mapa lleno de ceros (0 = libre, 1 = ocupado) usando calloc
+            mapa_bloques_swap = calloc(cantidad_bloques_swap, sizeof(int));
+            
+            // 4. Inicializamos el semáforo para que no haya problemas de concurrencia
+            pthread_mutex_init(&mutex_swap, NULL);
+            
+            log_info(logger, "## SWAP Conectado - Block size: %d, Capacidad: %d bloques", swap_block_size, cantidad_bloques_swap);
+            break;
 
 void manejar_cpu(int socket){
 

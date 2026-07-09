@@ -22,6 +22,15 @@ extern bool* mapa_bloques_swap;
 extern t_list* procesos_swapeados;
 extern pthread_mutex_t mutex_swap;
 
+
+
+typedef struct {
+    int id_segmento;
+    int limite;
+    t_list* bloques_asignados;
+} t_segmento_suspendido;
+
+
 typedef struct {
     char* ip;
     char* puerto;
@@ -55,5 +64,11 @@ extern pthread_mutex_t mutex_fd_ks;
 
 extern int fd_kernel_scheduler;
 extern int fd_swap;
+
+//TODO: VERIFICAR
+extern int swap_block_size;
+extern int cantidad_bloques_swap;
+extern int* mapa_bloques_swap; // Esto va a ser el arreglo de 0s y 1s
+extern pthread_mutex_t mutex_swap;
 
 #endif 

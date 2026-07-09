@@ -1,7 +1,5 @@
 #include "memory_inicializador.h"
 
-
-
 void iniciar_logger_memory() {
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
     t_log_level log_level = log_level_from_string(log_level_str);
@@ -56,6 +54,7 @@ void iniciar_estructuras_memoria() {
     pthread_mutex_init(&mutex_sticks, NULL);
     pthread_mutex_init(&mutex_huecos, NULL);
     pthread_mutex_init(&mutex_fd_ks, NULL);
+    pthread_mutex_init(&mutex_swap, NULL);
 
     log_info(logger, "Memoria principal inicializada");
 }
@@ -66,6 +65,7 @@ void terminar_memory() {
     pthread_mutex_destroy(&mutex_sticks);
     pthread_mutex_destroy(&mutex_huecos);
     pthread_mutex_destroy(&mutex_fd_ks);
+    pthread_mutex_destroy(&mutex_swap);
     log_destroy(logger);
     config_destroy(config);
     list_destroy(procesos);

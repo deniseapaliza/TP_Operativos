@@ -28,7 +28,7 @@ int main(int argc, char* argv[]) {
     
 	conectar_a_kernel_memory();
 
-    void inicializar_swap_file();
+    inicializar_swap_file();
    
     log_info(logger, "SWAP lista para recibir procesos");
 

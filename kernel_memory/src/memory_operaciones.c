@@ -234,9 +234,42 @@ void op_espacio(int socket) {
 // ==========================================
 
 void op_suspender_proceso(int socket) {
+    
+    //mapa_bloques_swap=calloc(km_swap_total_blocks, sizeof(int));
+    //mapa_swap= list_create();
+
+    
+    log_info(logger, "## Memoria: Solicitud de suspensión recibida para PID %d", pid);
+    
+    if(mapa_bloques_swap[num_bloque]==1) {
+        log_error(logger, "Se intentó sobreescribir información relevante del swap file.");
+        exit(EXIT_FAILURE);
+    }
+
+
+    op_code codigo = ESCRITURA_SWAP;
+    send(socket, &codigo, sizeof(op_code), 0);
+    send(socket, &num_bloque, sizeof(int), 0); //VER DE DONDE
+    send(socket, &contenido, sizeof(void*), 0); //VER DE DONDE
+
+
+    op_code codigo_rta;
+    recv(fd_swap, &codigo_rta, sizeof(op_code), 0);
+    
+    if(codigo_rta != ESCRITURA_EXITOSA) {
+        log_error(logger, "No se realizó la escritura");
+        exit(EXIT_FAILURE);
+    }
+
+    mapa_bloques_swap[num_bloque]=1;
+
+    
+    
+    
+
+    /*
     int pid = recibir_pid(socket);
 
-    log_info(logger, "## Memoria: Solicitud de suspensión recibida para PID %d", pid);
 
     pthread_mutex_lock(&mutex_procesos);
     t_proceso_memoria* p = buscar_proceso(pid);
@@ -280,9 +313,30 @@ void op_suspender_proceso(int socket) {
     list_destroy_and_destroy_elements(segmentos_a_migrar, free);
 
     log_info(logger, "## PID: %d - Suspendido y Memoria Principal Liberada", pid);
+    */
 }
 
 void op_des_suspender_proceso(int socket_scheduler) {
+    //mapa_bloques_swap=calloc(km_swap_total_blocks, sizeof(int));
+    //mapa_swap= list_create();
+
+    log_info(logger, "## Memoria: Solicitud de suspensión recibida para PID %d", pid);
+
+    op_code codigo = ESCRITURA_SWAP;
+    send(socket, &codigo, sizeof(op_code), 0);
+    send(socket, &num_bloque, sizeof(int), 0); //VER DE DONDE
+    send(socket, &contenido, sizeof(void*), 0); //VER DE DONDE
+
+    op_code codigo_rta;
+    recv(fd_swap, &codigo_rta, sizeof(op_code), 0);
+    
+    if(codigo_rta != ESCRITURA_EXITOSA) {
+        log_error(logger, "No se realizó la escritura");
+        exit(EXIT_FAILURE);
+        
+    }
+
+    /*
     int pid = recibir_pid(socket_scheduler);
 
     if (fd_swap <= 0) {
@@ -395,6 +449,7 @@ void op_des_suspender_proceso(int socket_scheduler) {
     log_info(logger, "## PID: %d - Restaurado exitosamente. Segmentos re-creados.", pid);
     int aceptado = 1;
     send(socket_scheduler, &aceptado, sizeof(int), 0);
+    */
 }
 
 void op_finalizar_proceso(int socket) {

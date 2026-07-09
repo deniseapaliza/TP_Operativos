@@ -1,7 +1,5 @@
 #include "swap_conexiones.h"
 
-
-
 void conectar_a_kernel_memory(){
 
 	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");

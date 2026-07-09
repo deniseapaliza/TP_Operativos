@@ -1,7 +1,5 @@
 #include "swap_inicializacion.h"
 
-
-
 void inicializar_swap_file() {
 
     swap_file = NULL;
@@ -11,14 +9,11 @@ void inicializar_swap_file() {
         //return;
         exit(EXIT_FAILURE);
     }
-
-
     fseek(swap_file, SWAP_FILE_SIZE - 1, SEEK_SET);
     char cero = 0;
     fwrite(&cero, sizeof(char), 1, swap_file);
     log_info(logger, "swap_file %s  inicializado exitosamente con %d bytes", SWAP_FILE_PATH, SWAP_FILE_SIZE);
 }
-
 
 void cleanup() {
     close(fd_kernel_memory);

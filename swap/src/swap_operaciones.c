@@ -1,10 +1,8 @@
 #include "swap_operaciones.h"
 
-
-
 void atender_al_memory(int socket) {
     while(1){
-          op_code codigo = recibir_operacion(socket);
+        op_code codigo = recibir_operacion(socket);
 
         if (codigo == -1){
             log_warning(logger, "El cliente %d se desconectó.", socket);
@@ -58,7 +56,6 @@ Como resultado de esta operación se deberá devolver una confirmación al Kerne
 
 */
 
-
 void escribir_swap(int socket, int num_bloque, void* contenido) {
     int numero_bytes = num_bloque*BLOCK_SIZE;//al fianl lo decalramos como variable glbal tambien
 
@@ -66,15 +63,11 @@ void escribir_swap(int socket, int num_bloque, void* contenido) {
     fwrite(contenido, BLOCK_SIZE, 1, swap_file);
     fflush(swap_file);//buscamos y supuestmente vacia el buffer. lo ponemos poe las dudas
 
-
-
     op_code codigo = ESCRITURA_EXITOSA;
     send(socket, &codigo, sizeof(op_code), 0);
     log_info(logger, "## Escritura del bloque: %d", num_bloque);
     
 }
-
-
 
 void leer_swap(int socket, int num_bloque) {
     int numero_bytes = num_bloque * BLOCK_SIZE;
@@ -85,7 +78,6 @@ void leer_swap(int socket, int num_bloque) {
 
     op_code codigo = LECTURA_EXITOSA; 
     send(socket, &codigo, sizeof(op_code), 0);
-
     send(socket, contenido, BLOCK_SIZE, 0);
 
     log_info(logger, "## Lectura del bloque: %d", num_bloque);

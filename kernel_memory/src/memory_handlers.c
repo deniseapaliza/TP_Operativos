@@ -19,15 +19,60 @@ void manejar_handshake(int socket, int modulo) {
             manejar_memory_stick(socket);
             break;
         case MOD_SWAP:
-            // TODO MEMORY, menajar_swap(socket);
-            fd_swap=socket;
-            log_info(logger, "## SWAP Conectado");
+            manejar_swap(socket);
             break;
         default:
             log_warning(logger, "Modulo desconocido: %d", modulo);
             break;
     }
 }
+
+
+void manejar_swap(int socket) {
+    fd_swap = socket;
+
+    
+    recv(fd_swap, &tamanio_bloque_swap, sizeof(int), MSG_WAITALL);
+    recv(fd_swap, &tamanio_swap_file, sizeof(int), MSG_WAITALL);
+
+    if (tamanio_bloque_swap <= 0) {
+        log_error(logger, "SWAP mandó block_size inválido: %d", tamanio_bloque_swap);
+        return;
+    }
+
+    cant_bloques_swap_file = tamanio_swap_file/tamanio_bloque_swap;
+    
+    pthread_mutex_lock(&mutex_swap);
+    mapa_bloques_swap=calloc(km_swap_total_blocks, sizeof(int));
+    mapa_swap= list_create();
+    pthread_mutex_unlock(&mutex_swap);
+
+
+    log_info(logger, "## Módulo Swap Conectado - FD del socket: %d", socket);
+}
+
+
+/*KM decide qué bloques libres del SWAP va a usar para el segmento
+Lee el contenido del segmento de los memory sticks
+Por cada bloque: manda num_bloque + BLOCK_SIZE bytes de contenido
+Guarda internamente: "PID X, segmento Y → bloques [3, 4, 5]"
+Libera el segmento de memoria principal*/
+
+void manejar_swap(int socket) {
+    fd_swap = socket;
+
+    //recv(fd_swap, &swap_block_size,  sizeof(int), MSG_WAITALL);
+    //int swap_file_size;
+    //recv(fd_swap, &swap_file_size, sizeof(int), MSG_WAITALL);
+
+    km_swap_total_blocks = swap_file_size / swap_block_size;
+    mapa_bloques_swap    = calloc(km_swap_total_blocks, sizeof(int));
+    mapa_swap            = list_create();
+
+    log_info(logger, "## SWAP Conectado - block_size=%d total_bloques=%d",
+             swap_block_size, km_swap_total_blocks);
+}
+
 
 void manejar_cpu(int socket){
 
@@ -169,13 +214,15 @@ void* atender_cliente(void* arg) {
     }
  
     manejar_handshake(socket, modulo);
+
+    if (modulo == MOD_SWAP)
+        return NULL;
  
     /* si el módulo es desconocido, manejar_handshake ya logueó el warning;
        cerramos igualmente para no dejar el socket colgado */
     if (modulo != MOD_CPU_PROCESOS    &&
         modulo != MOD_KERNEL &&
-        modulo != MOD_MEMORY_STICK &&
-        modulo != MOD_SWAP) {
+        modulo != MOD_MEMORY_STICK) {
         close(socket);
         return NULL;
     }

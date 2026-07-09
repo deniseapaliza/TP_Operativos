@@ -15,6 +15,13 @@
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
+extern int tamanio_bloque_swap;
+extern int tamanio_swap_file;
+extern int cant_bloques_swap_file;
+extern bool* mapa_bloques_swap;
+extern t_list* procesos_swapeados;
+extern pthread_mutex_t mutex_swap;
+
 typedef struct {
     char* ip;
     char* puerto;

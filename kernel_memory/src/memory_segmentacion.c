@@ -167,7 +167,8 @@ int crear_segmento(int pid, int id_seg, int tamanio) {
     return 0;
 }
 
-void compactar_memoria(void) {
+void compactar_memoria(void)
+{
     /*
      * Precondición: todas las CPUs ya fueron desalojadas.
      * Tarea de esta función: actualizar las bases en las tablas
@@ -177,29 +178,34 @@ void compactar_memoria(void) {
      * memory_operaciones.c porque necesita los sockets.
      */
 
-    pthread_mutex_lock(&mutex_procesos);
-    pthread_mutex_lock(&mutex_huecos);
+    //pthread_mutex_lock(&mutex_procesos);
+    //pthread_mutex_lock(&mutex_huecos);
 
     /* Calcular la memoria total (segmentos + huecos = constante) */
     int memoria_total = 0;
-    for (int i = 0; i < list_size(huecos_libres); i++) {
-        t_hueco* h = list_get(huecos_libres, i);
+    for (int i = 0; i < list_size(huecos_libres); i++)
+    {
+        t_hueco *h = list_get(huecos_libres, i);
         memoria_total += h->tamanio;
     }
-    for (int i = 0; i < list_size(procesos); i++) {
-        t_proceso_memoria* p = list_get(procesos, i);
-        for (int j = 0; j < list_size(p->contexto.tabla_de_segmentos); j++) {
-            t_segmento* s = list_get(p->contexto.tabla_de_segmentos, j);
+    for (int i = 0; i < list_size(procesos); i++)
+    {
+        t_proceso_memoria *p = list_get(procesos, i);
+        for (int j = 0; j < list_size(p->contexto.tabla_de_segmentos); j++)
+        {
+            t_segmento *s = list_get(p->contexto.tabla_de_segmentos, j);
             memoria_total += s->limite;
         }
     }
 
     /* Reubicar cada segmento en forma contigua desde la dirección 0 */
     int cursor = 0;
-    for (int i = 0; i < list_size(procesos); i++) {
-        t_proceso_memoria* p = list_get(procesos, i);
-        for (int j = 0; j < list_size(p->contexto.tabla_de_segmentos); j++) {
-            t_segmento* s = list_get(p->contexto.tabla_de_segmentos, j);
+    for (int i = 0; i < list_size(procesos); i++)
+    {
+        t_proceso_memoria *p = list_get(procesos, i);
+        for (int j = 0; j < list_size(p->contexto.tabla_de_segmentos); j++)
+        {
+            t_segmento *s = list_get(p->contexto.tabla_de_segmentos, j);
             log_info(logger, "Compactación: PID %d seg %d: %d → %d",
                      p->pid, s->id_segmento, s->base, cursor);
             s->base = cursor;
@@ -211,17 +217,18 @@ void compactar_memoria(void) {
     list_destroy_and_destroy_elements(huecos_libres, free);
     huecos_libres = list_create();
 
-    if (cursor < memoria_total) {
-        t_hueco* unico   = malloc(sizeof(t_hueco));
-        unico->base      = cursor;
-        unico->tamanio   = memoria_total - cursor;
+    if (cursor < memoria_total)
+    {
+        t_hueco *unico = malloc(sizeof(t_hueco));
+        unico->base = cursor;
+        unico->tamanio = memoria_total - cursor;
         list_add(huecos_libres, unico);
         log_info(logger, "Compactación: hueco final base=%d tamaño=%d",
                  unico->base, unico->tamanio);
     }
 
-    pthread_mutex_unlock(&mutex_huecos);
-    pthread_mutex_unlock(&mutex_procesos);
+    //pthread_mutex_unlock(&mutex_huecos);
+    //pthread_mutex_unlock(&mutex_procesos);
 }
 
 void agregar_hueco(int base, int tamanio) {

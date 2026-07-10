@@ -381,6 +381,7 @@ void* timer_suspension(void* arg) {
         log_info(logger, "## (%d) Pasa del estado BLOCK al estado SUSP_BLOCK", pcb->pid);
         
         t_paquete* p = crear_paquete(SUSPENDER_PROCESO);
+        //vemos si mandamos el fd_sccheduler si es qe no se mandó antes
         agregar_a_paquete(p, &(pcb->pid), sizeof(int));
         enviar_paquete(p, fd_kernel_memory);
         eliminar_paquete(p);

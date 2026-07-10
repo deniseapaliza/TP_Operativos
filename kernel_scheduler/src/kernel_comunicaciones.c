@@ -97,6 +97,8 @@ void ver_de_des_suspender_procesos() {
     
     pthread_mutex_unlock(&mutex_cola_susp_ready);
 }
+
+
 /*
 void* escuchar_kernel_memory(void* arg) {
    while (1) {

@@ -37,3 +37,4 @@ t_cpu* obtener_cpu_libre() {
     pthread_mutex_unlock(&mutex_cpus);
     return NULL;
 }
+

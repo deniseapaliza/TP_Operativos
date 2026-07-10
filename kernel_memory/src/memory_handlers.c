@@ -52,24 +52,25 @@ void manejar_swap(int socket) {
 }
 */
 
- 
- //TODO VERIFICAR
- int swap_file_size;
-            recv(socket, &swap_block_size, sizeof(int), MSG_WAITALL);
-            recv(socket, &swap_file_size, sizeof(int), MSG_WAITALL);
+ void manejar_swap (int socket) {
+    recv(socket, &tamanio_bloque_swap, sizeof(int), MSG_WAITALL);
+    recv(socket, &tamanio_swap_file, sizeof(int), MSG_WAITALL);
             
-            // 2. Calculamos cuántos bloques hay en total
-            cantidad_bloques_swap = swap_file_size / swap_block_size;
+    cant_bloques_swap_file = tamanio_swap_file / tamanio_bloque_swap;
             
-            // 3. Creamos el mapa lleno de ceros (0 = libre, 1 = ocupado) usando calloc
-            mapa_bloques_swap = calloc(cantidad_bloques_swap, sizeof(int));
+    int bytes_necesarios = (cant_bloques_swap_file + 7) / 8; 
+     
+    void* memoria_cruda = calloc(bytes_necesarios, 1);
             
-            // 4. Inicializamos el semáforo para que no haya problemas de concurrencia
-            pthread_mutex_init(&mutex_swap, NULL);
+    mapa_swap = bitarray_create_with_mode(memoria_cruda, bytes_necesarios, LSB_FIRST);
             
-            log_info(logger, "## SWAP Conectado - Block size: %d, Capacidad: %d bloques", swap_block_size, cantidad_bloques_swap);
-            break;
+    pthread_mutex_init(&mutex_swap, NULL);
+            
+    log_info(logger, "## SWAP Conectado - Block size: %d, Capacidad: %d bloques", tamanio_bloque_swap cant_bloques_swap_file);
+ }
 
+
+            
 void manejar_cpu(int socket){
 
     int id_cpu;

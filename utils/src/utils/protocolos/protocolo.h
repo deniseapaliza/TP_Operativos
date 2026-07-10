@@ -3,6 +3,8 @@
 
 #include <stdint.h>
 #include <commons/collections/list.h>
+#include <commons/bitarray.h>
+#include <commons/process.h>
 
 // ========================
 // HANDSHAKE (MODULOS)

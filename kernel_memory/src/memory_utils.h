@@ -15,16 +15,10 @@
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
-extern int tamanio_bloque_swap;
-extern int tamanio_swap_file;
-extern int cant_bloques_swap_file;
-extern bool* mapa_bloques_swap;
-extern t_list* procesos_swapeados;
-extern pthread_mutex_t mutex_swap;
-
 
 
 typedef struct {
+    int pid;
     int id_segmento;
     int limite;
     t_list* bloques_asignados;
@@ -65,10 +59,19 @@ extern pthread_mutex_t mutex_fd_ks;
 extern int fd_kernel_scheduler;
 extern int fd_swap;
 
-//TODO: VERIFICAR
-extern int swap_block_size;
-extern int cantidad_bloques_swap;
-extern int* mapa_bloques_swap; // Esto va a ser el arreglo de 0s y 1s
+
+extern t_bitarray* mapa_swap; 
+
+extern int tamanio_bloque_swap;
+extern int tamanio_swap_file;
+extern int cant_bloques_swap_file;
+
+extern t_list* procesos_swapeados;
 extern pthread_mutex_t mutex_swap;
 
+
 #endif 
+
+
+
+

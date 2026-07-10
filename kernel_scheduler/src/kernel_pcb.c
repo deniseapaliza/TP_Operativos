@@ -25,6 +25,9 @@ t_pcb* crear_pcb(int pid, uint32_t prioridad) {
     pcb->socket_cpu_asignada = -1;          
     pcb->timestamp_suspension = 0;
 
+    pcb->io_stdin_buffer   = NULL;
+    pcb->io_stdin_pendiente = false;
+
     return pcb;
 }
 
@@ -52,6 +55,9 @@ void destruir_pcb(void* elemento) {
     }
     if (pcb->mutex_poseidos != NULL) {
         list_destroy(pcb->mutex_poseidos);   // solo la lista, NO los mutex compartidos
+    }
+    if (pcb->io_stdin_buffer != NULL) {
+        free(pcb->io_stdin_buffer);
     }
     free(pcb);
 }

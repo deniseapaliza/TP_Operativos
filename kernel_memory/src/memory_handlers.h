@@ -17,6 +17,8 @@ void manejar_handshake(int socket, int modulo);
 void manejar_cpu(int socket);
 void manejar_kernel_scheduler(int socket); 
 void manejar_memory_stick(int socket);
+void manejar_swap(int socket);
+void manejar_kernel_notificaciones(int socket);
 
 /* Entry point del hilo — arg es int* con el socket */
 void* atender_cliente(void* arg);

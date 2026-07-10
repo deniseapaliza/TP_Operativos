@@ -364,7 +364,7 @@ void* timer_quantum(void* arg) {
     return NULL;
 }
 
-void* timer_suspension(void* arg) {
+/*void* timer_suspension(void* arg) {
     t_args_suspension* args = (t_args_suspension*) arg;
     t_pcb* pcb = args->pcb;
     free(args); 
@@ -382,13 +382,63 @@ void* timer_suspension(void* arg) {
         t_paquete* p = crear_paquete(SUSPENDER_PROCESO);
         //vemos si mandamos el fd_sccheduler si es qe no se mandó antes
         agregar_a_paquete(p, &(pcb->pid), sizeof(int));
-        
+
         enviar_paquete(p, fd_kernel_memory);
         eliminar_paquete(p);
         
     }
     
     pthread_mutex_unlock(&mutex_lista_global);
+    return NULL;
+}*/
+void* timer_suspension(void* arg) {
+    t_args_suspension* args = (t_args_suspension*) arg;
+    t_pcb* pcb = args->pcb;
+    free(args);
+
+    int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
+    usleep(tiempo_suspension * 1000);
+
+    // Fase 1: cambiar estado atómicamente, liberar mutex antes del recv
+    pthread_mutex_lock(&mutex_lista_global);
+    bool debe_suspender = (pcb->estado == BLOCK);
+    if (debe_suspender) {
+        pcb->estado = SUSP_BLOCK;
+        pcb->timestamp_suspension = (long)time(NULL);
+        log_info(logger, "## (%d) Pasa del estado BLOCK al estado SUSP_BLOCK", pcb->pid);
+
+        // Sacarlo de cola_block
+        pthread_mutex_lock(&mutex_cola_block);
+        for (int i = 0; i < list_size(cola_block); i++) {
+            t_pcb* p = list_get(cola_block, i);
+            if (p->pid == pcb->pid) {
+                list_remove(cola_block, i);
+                break;
+            }
+        }
+        pthread_mutex_unlock(&mutex_cola_block);
+    }
+    pthread_mutex_unlock(&mutex_lista_global); // ← liberar ANTES del recv
+
+    // Fase 2: comunicar con KM sin mutex_lista_global tomado
+    if (debe_suspender) {
+        t_paquete* p = crear_paquete(SUSPENDER_PROCESO);
+        agregar_a_paquete(p, &(pcb->pid), sizeof(int));
+
+        pthread_mutex_lock(&mutex_fd_km);
+        enviar_paquete(p, fd_kernel_memory);
+        eliminar_paquete(p);
+        int ok;
+        recv(fd_kernel_memory, &ok, sizeof(int), MSG_WAITALL);
+        pthread_mutex_unlock(&mutex_fd_km);
+
+        if (!ok) {
+            log_error(logger, "## (%d) KM rechazó la suspensión, volviendo a BLOCK", pcb->pid);
+            pthread_mutex_lock(&mutex_lista_global);
+            pcb->estado = BLOCK;
+            pthread_mutex_unlock(&mutex_lista_global);
+        }
+    }
     return NULL;
 }
 

@@ -224,6 +224,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
             list_destroy_and_destroy_elements(datos, free);
             break;
         }
+        }
         case MENSAJE:{
             recibir_mensaje(socket);
             break;
@@ -261,4 +262,7 @@ void rellenar_contexto_desde_paquete(t_contexto* ctx, t_list* datos, int* indice
         list_add(ctx->tabla_de_segmentos, seg);
     }
 }
+
+
+
 

@@ -23,6 +23,12 @@ typedef struct {
 
 extern pthread_mutex_t mutex_memoria;
 
+int contar_bloques_libres();
+int buscar_bloque_libre();
+int calcular_bloques_necesarios(int tamanio_segmento);
+void* leer_bloque_de_swap(int num_bloque);
+void limpiar_info_swap_del_pid(int pid);
+
 /* Dispatcher principal — llamado desde loop_peticiones */
 void manejar_operacion(int socket, op_code op);
  
@@ -54,6 +60,9 @@ void op_enviar_tabla_segmentos(int socket);
 
 
 void op_mandar_segment_max_size_a_cpu(int socket);
+
+
+
 
 //Mantener actualizada tabla de contextos
 uint32_t traducir_logica_a_fisica_km(t_list* tabla, uint32_t dir_logica);

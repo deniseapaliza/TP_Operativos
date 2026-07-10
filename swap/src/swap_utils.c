@@ -1,9 +1,5 @@
 #include "swap_utils.h"
 
-
-
-
-
 int SWAP_FILE_SIZE;
 int BLOCK_SIZE;
 char* SWAP_FILE_PATH;

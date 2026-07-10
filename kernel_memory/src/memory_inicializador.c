@@ -47,8 +47,9 @@ void iniciar_estructuras_memoria() {
     //memset(espacio_usuario, 0, tamanio_memoria);
 
     procesos = list_create();
-    lista_sticks_disponibles = list_create();  // faltaba esto
+    lista_sticks_disponibles = list_create();
     huecos_libres = list_create(); 
+    procesos_swapeados = list_create();
 
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_sticks, NULL);
@@ -67,6 +68,7 @@ void terminar_memory() {
     pthread_mutex_destroy(&mutex_huecos);
     pthread_mutex_destroy(&mutex_fd_ks);
     pthread_mutex_destroy(&mutex_swap);
+    pthread_mutex_destroy(&mutex_fd_swap);
     log_destroy(logger);
     config_destroy(config);
     list_destroy(procesos);

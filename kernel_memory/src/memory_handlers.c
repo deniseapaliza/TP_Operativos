@@ -21,11 +21,23 @@ void manejar_handshake(int socket, int modulo) {
         case MOD_SWAP:
             manejar_swap(socket);
             break;
+        case MOD_KERNEL_NOTIFICACIONES:
+            manejar_kernel_notificaciones(socket);
+            break;
+
         default:
             log_warning(logger, "Modulo desconocido: %d", modulo);
             break;
     }
 }
+
+
+void manejar_kernel_notificaciones(int socket) {
+    fd_scheduler_notificaciones=socket;
+    log_info(logger, "## Socket de notificaciones del Kernel conectado");
+    return;
+}
+
 /*
 
 void manejar_swap(int socket) {
@@ -53,8 +65,12 @@ void manejar_swap(int socket) {
 */
 
  void manejar_swap (int socket) {
-    recv(socket, &tamanio_bloque_swap, sizeof(int), MSG_WAITALL);
-    recv(socket, &tamanio_swap_file, sizeof(int), MSG_WAITALL);
+    fd_swap = socket;
+    recv(fd_swap, &tamanio_bloque_swap, sizeof(int), MSG_WAITALL);
+    recv(fd_swap, &tamanio_swap_file, sizeof(int), MSG_WAITALL);
+
+    log_info(logger, "DEBUG SWAP: block_size=%d file_size=%d", 
+              tamanio_bloque_swap, tamanio_swap_file);
             
     cant_bloques_swap_file = tamanio_swap_file / tamanio_bloque_swap;
             
@@ -119,13 +135,7 @@ void manejar_memory_stick(int socket){
     info->fd_conexion = -1;  // lazy connection
     pthread_mutex_init(&info->mutex_fd, NULL);
 
-    /* NUEVO (check 3): calcular la base física global de este stick.
-     * Es la suma de los tamaños de todos los sticks ya conectados.
-     * Así la memoria se ve como un espacio contiguo:
-     *   stick 0: [0,        tam0)
-     *   stick 1: [tam0,     tam0+tam1)
-     *   stick 2: [tam0+tam1, tam0+tam1+tam2)   etc. */
-    
+
     pthread_mutex_lock(&mutex_sticks); //para que no se concect otro stick alm ismo tiempo
     int base_nueva = 0;
     for (int i = 0; i < list_size(lista_sticks_disponibles); i++) {
@@ -138,16 +148,11 @@ void manejar_memory_stick(int socket){
     pthread_mutex_unlock(&mutex_sticks);
     log_info(logger, "## Memory Stick de %d bytes Conectada (%s:%s)", tamanio, ip, puerto);
 
-    /* NUEVO (check 3): registrar el espacio nuevo como hueco libre */
     agregar_hueco(base_nueva, tamanio);
 
-
-    /* NUEVO (check 3): notificar al Kernel Scheduler que hay más memoria disponible */
     if (fd_kernel_scheduler != -1) {
-        pthread_mutex_lock(&mutex_fd_ks);  //proteger send concurrente
-        //op_code codigo = NOTIF_MAS_MEMORIA; //REVISAR
-        //send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0); //REVISAR
-        pthread_mutex_unlock(&mutex_fd_ks); 
+        op_code codigo = NOTIF_MAS_MEMORIA;
+        send(fd_scheduler_notificaciones, &codigo, sizeof(op_code), 0);
     }
 }
 
@@ -212,7 +217,7 @@ void* atender_cliente(void* arg) {
  
     manejar_handshake(socket, modulo);
 
-    if (modulo == MOD_SWAP)
+    if (modulo == MOD_SWAP || modulo == MOD_KERNEL_NOTIFICACIONES)
         return NULL;
  
     /* si el módulo es desconocido, manejar_handshake ya logueó el warning;

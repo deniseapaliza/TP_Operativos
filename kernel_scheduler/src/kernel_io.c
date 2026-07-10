@@ -144,17 +144,20 @@ void handle_io_sleep(int socket) {
         destruir_contexto(ctx);
         return;
     }
+    pcb->io_op_pendiente          = OP_IO_SLEEP;
+    pcb->tiempo_bloqueo_pendiente = tiempo_ms;
 
     pcb->estado = BLOCK;
+    pthread_mutex_lock(&mutex_cola_block);
+    list_add(cola_block, pcb);
+    pthread_mutex_unlock(&mutex_cola_block);
 
     t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
     args_susp->pcb = pcb;
-    //pthread_t hilo_susp; 
-   // pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
-    //pthread_detach(hilo_susp);
+    pthread_t hilo_susp;
+    pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    pthread_detach(hilo_susp);
 
-    pcb->io_op_pendiente = OP_IO_SLEEP;
-    pcb->tiempo_bloqueo_pendiente = tiempo_ms;
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
@@ -226,15 +229,21 @@ void handle_io_stdin(int socket) {
         destruir_contexto(ctx);
         return;
     }
-
-    pcb->estado = BLOCK;
-    t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
-    
-    args_susp->pcb = pcb;
-
     pcb->io_op_pendiente = OP_IO_STDIN;
     pcb->io_tamanio = tamanio;
     pcb->io_dir_logica = dir_logica;
+
+    pcb->estado = BLOCK;
+    pthread_mutex_lock(&mutex_cola_block);
+    list_add(cola_block, pcb);
+    pthread_mutex_unlock(&mutex_cola_block);
+
+    t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
+    args_susp->pcb = pcb;
+    pthread_t hilo_susp;
+    pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    pthread_detach(hilo_susp);
+
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
@@ -305,14 +314,21 @@ void handle_io_stdout(int socket) {
         return;
     }
 
-    pcb->estado = BLOCK;
-
-    t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
-    args_susp->pcb = pcb;
-
     pcb->io_op_pendiente = OP_IO_STDOUT;
     pcb->io_tamanio = tamanio;
     pcb->io_dir_logica = dir_logica;
+
+    pcb->estado = BLOCK;
+    pthread_mutex_lock(&mutex_cola_block);
+    list_add(cola_block, pcb);
+    pthread_mutex_unlock(&mutex_cola_block);    
+
+    t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
+    args_susp->pcb = pcb;
+    pthread_t hilo_susp; 
+    pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
+    pthread_detach(hilo_susp);
+
     log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
     log_info(logger, "PID: %d - Bloqueado por: %s", pcb->pid, nombre_io);
 
@@ -350,38 +366,33 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
         list_destroy_and_destroy_elements(datos, free);
         return;
     }
- 
-    /*if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
-        char* texto_ingresado = (char*) list_get(datos, 1);
-
-        t_segmento* seg_encontrado = NULL;
-        int offset_real = 0;
-
-        for (int i = 0; i < list_size(pcb_despertado->contexto->tabla_de_segmentos); i++) {
-            t_segmento* seg = list_get(pcb_despertado->contexto->tabla_de_segmentos, i);
-            if (pcb_despertado->io_dir_logica >= seg->base &&
-                pcb_despertado->io_dir_logica < seg->base + seg->limite) {
-                seg_encontrado = seg;
-                offset_real = pcb_despertado->io_dir_logica - seg->base;
-                break;
-            }
-        }
-
-        if (seg_encontrado != NULL) {
-            uint32_t dir_fisica_real = seg_encontrado->base + offset_real;
-            solicitar_escritura_kernel_memory(pcb_despertado->pid, dir_fisica_real, texto_ingresado, pcb_despertado->io_tamanio);
-        } else {
-            log_error(logger, "PID %d: no se encontró segmento para dir_logica %d", pcb_despertado->pid, pcb_despertado->io_dir_logica);
-        }
-    }*/
+    pthread_mutex_lock(&mutex_cola_block);
+    for (int i = 0; i < list_size(cola_block); i++) {
+        t_pcb* p = list_get(cola_block, i);
+    if (p->pid == pcb_despertado->pid) {
+        list_remove(cola_block, i);
+        break;
+    }
+    }
+    pthread_mutex_unlock(&mutex_cola_block);
+    
     if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
         char* texto_ingresado = (char*) list_get(datos, 1);
+
+    if (pcb_despertado->estado == SUSP_BLOCK) {
+        // Guardar para escribir después de des-suspender
+        pcb_despertado->io_stdin_buffer = malloc(pcb_despertado->io_tamanio);
+        memcpy(pcb_despertado->io_stdin_buffer, texto_ingresado, pcb_despertado->io_tamanio);
+        pcb_despertado->io_stdin_pendiente = true;
+    } else {
+        // Proceso tiene memoria, escribir ahora
         solicitar_escritura_logica_kernel_memory(
             pcb_despertado->pid,
             pcb_despertado->io_dir_logica,
             texto_ingresado,
             pcb_despertado->io_tamanio
         );
+        }
     }
 
     list_destroy_and_destroy_elements(datos, free);
@@ -394,6 +405,10 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
         pthread_mutex_lock(&mutex_cola_susp_ready);
         list_add(cola_susp_ready, pcb_despertado);
         pthread_mutex_unlock(&mutex_cola_susp_ready);
+
+        ver_de_des_suspender_procesos();
+
+
     } else if (pcb_despertado->estado == EXIT) {
         // El proceso ya terminó mientras estaba en IO, ignorar
         log_warning(logger, "## (%d) finalizó IO pero el proceso ya está en EXIT, ignorando", pcb_despertado->pid);

@@ -56,6 +56,7 @@ extern pthread_mutex_t mutex_fd_ks;
 
 extern int fd_kernel_scheduler;
 extern int fd_swap;
+extern int fd_scheduler_notificaciones;
 
 
 extern t_bitarray* mapa_swap; 

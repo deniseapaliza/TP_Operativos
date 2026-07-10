@@ -6,31 +6,38 @@ void conectar_a_kernel_memory(){
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
 
 	fd_kernel_memory = crear_conexion(ip, puerto);
-
-
 	if(fd_kernel_memory == -1){
 		log_error(logger, "Error al conectar con Kernel Memory");
 		exit(EXIT_FAILURE);
 	}
 
 
-	//LE DECIMOS QUE SOMOS EL CIENTE SCHEDULER AL SERVIDOR
 	t_modulo mi_identidad = MOD_KERNEL;
-
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
     log_info(logger, "## Conectado a Kernel Memory");
 
 
-    //hilo para que se quede escuchando para siempre al memory a ver si llegan sticks
-    //pthread_t hilo_escucha_memory;
-    //pthread_create(&hilo_escucha_memory, NULL, hilo_escuchar_memoria, NULL);
-    //pthread_detach(hilo_escucha_memory);
+    //conexion nueva para las notis del memory
+    fd_notificaciones_memoria = crear_conexion(ip, puerto);
+	if(fd_notificaciones_memoria == -1){
+		log_error(logger, "Error al conectar socket de notificaciones");
+		exit(EXIT_FAILURE);
+	}
+	t_modulo identidad_notif = MOD_KERNEL_NOTIFICACIONES;
+	send(fd_notificaciones_memoria, &identidad_notif, sizeof(t_modulo), 0); 
+    log_info(logger, "## Socket de notificaciones conectado");
+
+
+    pthread_t hilo_escucha_memory;
+    pthread_create(&hilo_escucha_memory, NULL, hilo_escuchar_memoria, NULL);
+    pthread_detach(hilo_escucha_memory);
+
 
 }
 
-void* hilo_escuchar_memoria(void* arg) { //RACE CONDITION
+void* hilo_escuchar_memoria(void* arg) {
     while(1) {
-        int cod_op = recibir_operacion(fd_kernel_memory);
+        int cod_op = recibir_operacion(fd_notificaciones_memoria);
         
         switch(cod_op) {
             case NOTIF_MAS_MEMORIA:
@@ -81,16 +88,25 @@ void ver_de_des_suspender_procesos() {
         recv(fd_kernel_memory, &respuesta, sizeof(int), MSG_WAITALL);
         pthread_mutex_unlock(&mutex_fd_km);
         
-        if (respuesta == 1) { 
-            // Entró, Lo sacamos de SUSP_READY
-            list_remove(cola_susp_ready, i); 
-            
-            log_info(logger, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->pid);
+    if (respuesta == 1) {
+        list_remove(cola_susp_ready, i);
+    
+        // Si tiene STDIN pendiente, ahora sí tiene memoria para escribirlo
+        if (pcb->io_stdin_pendiente) {
+            solicitar_escritura_logica_kernel_memory(
+            pcb->pid,
+            pcb->io_dir_logica,
+            pcb->io_stdin_buffer,
+            pcb->io_tamanio);
 
-            pasar_a_ready(pcb); 
-            
-            // No incrementamos 'i' porque al remover, el próximo elemento toma este índice
-        } else {
+            free(pcb->io_stdin_buffer);
+            pcb->io_stdin_buffer    = NULL;
+            pcb->io_stdin_pendiente = false;
+        }
+    
+        log_info(logger, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->pid);
+        pasar_a_ready(pcb);
+    }else{ 
             break; //i++?
         }
     }

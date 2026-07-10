@@ -21,5 +21,3 @@ void cleanup() {
     config_destroy(config);
     log_destroy(logger);
 }
-
-

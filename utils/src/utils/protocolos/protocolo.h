@@ -17,7 +17,8 @@ typedef enum {
     MOD_MEMORY,
     MOD_IO,
     MOD_MEMORY_STICK,
-    MOD_SWAP
+    MOD_SWAP,
+    MOD_KERNEL_NOTIFICACIONES
 } t_modulo;
 
 typedef enum {

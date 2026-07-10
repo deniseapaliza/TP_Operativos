@@ -23,11 +23,11 @@ pthread_mutex_t mutex_fd_swap;
 
 int fd_kernel_scheduler = -1;
 int fd_swap = -1;
-
+int fd_scheduler_notificaciones =-1;
 
 
 //int cantidad_bloques_swap = 0;
 //int* mapa_bloques_swap = NULL;
 
-t_list* procesos_swapeados = NULL;  // Lista de t_segmento_suspendido*
-t_bitarray* mapa_swap = NULL;       // ← PUNTERO, no valor directo
+t_list* procesos_swapeados;
+t_bitarray* mapa_swap = NULL;

@@ -541,6 +541,9 @@ void* leer_bloque_de_swap(int num_bloque) {
     // Esperamos la confirmación (LECTURA_EXITOSA)
     op_code rta;
     recv(fd_swap, &rta, sizeof(op_code), MSG_WAITALL);
+    if (rta != LECTURA_EXITOSA) {
+    log_error(logger, "SWAP falló al leer bloque %d", num_bloque);
+}
 
     // Recibimos el bloque crudo del tamaño de un bloque
     void* buffer = malloc(tamanio_bloque_swap);
@@ -682,7 +685,7 @@ void op_mem_free(int socket) {
 // ==========================================
 //  FUNCIONES DE SWAP
 // ==========================================
-void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limite) {
+/*void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limite) {
     if (fd_swap <= 0) {
         log_error(logger, "No hay módulo SWAP conectado");
         return;
@@ -704,7 +707,7 @@ void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limit
     log_info(logger, "Segmento %d del PID %d respaldado en SWAP", id_segmento, pid);
 
     //send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0); que codigo???
-}
+}*/
 
 void op_compactar(int socket) {
     // Todas las CPUs ya fueron desalojadas por el Scheduler antes de llegar acá

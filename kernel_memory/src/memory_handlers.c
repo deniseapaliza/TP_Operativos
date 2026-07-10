@@ -66,7 +66,7 @@ void manejar_swap(int socket) {
             
     pthread_mutex_init(&mutex_swap, NULL);
             
-    log_info(logger, "## SWAP Conectado - Block size: %d, Capacidad: %d bloques", tamanio_bloque_swap cant_bloques_swap_file);
+    log_info(logger, "## SWAP Conectado - Block size: %d, Capacidad: %d bloques", tamanio_bloque_swap, cant_bloques_swap_file);
  }
 
 

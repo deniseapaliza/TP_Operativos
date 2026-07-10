@@ -281,6 +281,7 @@ void op_suspender_proceso(int socket) {
         void* contenido = leer_fisico((uint32_t)seg->base, seg->limite);
 
         t_segmento_suspendido* info = malloc(sizeof(t_segmento_suspendido));
+        info->pid               = pid;  // ← FALTABA ESTO
         info->id_segmento       = seg->id_segmento;
         info->limite            = seg->limite;
         info->bloques_asignados = list_create();

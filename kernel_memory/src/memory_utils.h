@@ -15,8 +15,6 @@
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
-
-
 typedef struct {
     int pid;
     int id_segmento;
@@ -68,10 +66,6 @@ extern int cant_bloques_swap_file;
 
 extern t_list* procesos_swapeados;
 extern pthread_mutex_t mutex_swap;
-
+extern pthread_mutex_t mutex_fd_swap;
 
 #endif 
-
-
-
-

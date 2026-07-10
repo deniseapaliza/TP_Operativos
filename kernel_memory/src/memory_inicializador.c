@@ -55,6 +55,7 @@ void iniciar_estructuras_memoria() {
     pthread_mutex_init(&mutex_huecos, NULL);
     pthread_mutex_init(&mutex_fd_ks, NULL);
     pthread_mutex_init(&mutex_swap, NULL);
+    pthread_mutex_init(&mutex_fd_swap, NULL);
 
     log_info(logger, "Memoria principal inicializada");
 }

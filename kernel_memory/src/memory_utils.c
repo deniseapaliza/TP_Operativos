@@ -17,6 +17,7 @@ pthread_mutex_t mutex_sticks;
 pthread_mutex_t mutex_huecos; 
 pthread_mutex_t mutex_fd_ks;
 pthread_mutex_t mutex_swap;
+pthread_mutex_t mutex_fd_swap;
 
 //void* espacio_usuario;
 

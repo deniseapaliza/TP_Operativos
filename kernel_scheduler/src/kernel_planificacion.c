@@ -370,7 +370,6 @@ void* timer_suspension(void* arg) {
     free(args); 
 
     int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
-    
     usleep(tiempo_suspension * 1000); 
 
     pthread_mutex_lock(&mutex_lista_global);
@@ -383,6 +382,7 @@ void* timer_suspension(void* arg) {
         t_paquete* p = crear_paquete(SUSPENDER_PROCESO);
         //vemos si mandamos el fd_sccheduler si es qe no se mandó antes
         agregar_a_paquete(p, &(pcb->pid), sizeof(int));
+        
         enviar_paquete(p, fd_kernel_memory);
         eliminar_paquete(p);
         

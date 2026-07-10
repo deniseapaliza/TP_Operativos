@@ -14,7 +14,7 @@ void conectar_a_kernel_memory(){
 	t_modulo mi_identidad = MOD_SWAP;
 
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0);
-    log_info(logger, "Conectado a Kernel memory");
+    log_info(logger, "Conectado a Kernel Memory");
 
 	pasarle_tamanios_al_memory();
 	return;
@@ -26,5 +26,3 @@ void pasarle_tamanios_al_memory(){
     log_info(logger, "Tamaños de bloques y archivo swap_file enviados al memory.");
 	return;
 }
-
-

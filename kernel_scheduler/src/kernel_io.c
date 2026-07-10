@@ -148,6 +148,7 @@ void handle_io_sleep(int socket) {
     pcb->tiempo_bloqueo_pendiente = tiempo_ms;
 
     pcb->estado = BLOCK;
+    pcb->quantum_id++;
     pthread_mutex_lock(&mutex_cola_block);
     list_add(cola_block, pcb);
     pthread_mutex_unlock(&mutex_cola_block);
@@ -234,6 +235,7 @@ void handle_io_stdin(int socket) {
     pcb->io_dir_logica = dir_logica;
 
     pcb->estado = BLOCK;
+    pcb->quantum_id++;
     pthread_mutex_lock(&mutex_cola_block);
     list_add(cola_block, pcb);
     pthread_mutex_unlock(&mutex_cola_block);
@@ -319,6 +321,7 @@ void handle_io_stdout(int socket) {
     pcb->io_dir_logica = dir_logica;
 
     pcb->estado = BLOCK;
+    pcb->quantum_id++;
     pthread_mutex_lock(&mutex_cola_block);
     list_add(cola_block, pcb);
     pthread_mutex_unlock(&mutex_cola_block);    

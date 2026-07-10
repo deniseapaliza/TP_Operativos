@@ -219,7 +219,7 @@ void* atender_cliente(void* arg) {
 
     if (modulo == MOD_SWAP || modulo == MOD_KERNEL_NOTIFICACIONES)
         return NULL;
- 
+
     /* si el módulo es desconocido, manejar_handshake ya logueó el warning;
        cerramos igualmente para no dejar el socket colgado */
     if (modulo != MOD_CPU_PROCESOS    &&

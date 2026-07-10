@@ -390,7 +390,8 @@ void op_des_suspender_proceso(int socket_scheduler) {
     // Juntamos primero cuánto necesitamos en total para ver si hay espacio en RAM
     int tamanio_total_necesitado = 0;
     t_list* infos_del_pid = list_create(); // lista de t_segmento_suspendido* de este PID
-
+    
+    pthread_mutex_lock(&mutex_swap);
     for (int i = 0; i < list_size(procesos_swapeados); i++) {
         t_segmento_suspendido* info = list_get(procesos_swapeados, i);
         if (info->pid == pid) {
@@ -398,11 +399,12 @@ void op_des_suspender_proceso(int socket_scheduler) {
             list_add(infos_del_pid, info); // Solo agregamos el puntero, no clonamos
         }
     }
+    pthread_mutex_unlock(&mutex_swap);
 
     if (list_is_empty(infos_del_pid)) {
-        log_error(logger, "No hay segmentos en SWAP para el PID %d", pid);
+        log_error(logger, " No tiene segmentos en SWAP, des-suspensión directa para PID %d", pid);
         list_destroy(infos_del_pid);
-        int rechazo = 0;
+        int rechazo = 1;
         send(socket_scheduler, &rechazo, sizeof(int), 0);
         return;
     }

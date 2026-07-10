@@ -79,7 +79,11 @@ void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones) {
 
     int tamanio_path = strlen(path_instrucciones) + 1;
     agregar_a_paquete(paquete, path_instrucciones, tamanio_path);
+
+    pthread_mutex_lock(&mutex_fd_km);
     enviar_paquete(paquete, fd_kernel_memory);
+    pthread_mutex_unlock(&mutex_fd_km);
+
     eliminar_paquete(paquete);
 }
 
@@ -123,11 +127,23 @@ void chequear_desalojo_por_prioridad(t_pcb* pcb_nuevo) {
 }
 
 void pasar_a_ready(t_pcb* pcb){
+        log_info(logger, "DEBUG pasar_a_ready: PID %d estado actual = %s", 
+              pcb->pid, estado_a_string(pcb->estado));
     if (colas_ready == NULL) {
         log_error(logger, "ERROR CRITICO: colas_ready no inicializado");
         return;
     }
-
+    
+    if (pcb->estado == READY) {
+        log_warning(logger, "## (%d) Ya está en READY, no se re-encola", pcb->pid);
+        return;
+    }
+    // GUARDA: no encolar procesos que ya terminaron
+    if (pcb->estado == EXIT) {
+        log_warning(logger, "## (%d) Está en EXIT, no se encola a READY", pcb->pid);
+        return;
+    }
+    
     char* estado_anterior = estado_a_string(pcb->estado);
     char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
 
@@ -269,18 +285,20 @@ void* hilo_planificador_corto_plazo(void* arg) {
 
         pthread_mutex_lock(&mutex_cola_ready);
         t_pcb* pcb = pop_proceso_mas_prioritario();
-        pthread_mutex_unlock(&mutex_cola_ready);
 
+        if (pcb != NULL) {
+            pcb->estado = EXEC;          // ← MARCAR EXEC DENTRO DEL LOCK
+        }
+        pthread_mutex_unlock(&mutex_cola_ready);
 
         if (pcb != NULL && cpu != NULL) {
             pasar_a_exec(pcb, cpu); 
         } else {
-            // Esto no debería ocurrir si la lógica de semáforos es correcta.
-            // Si ocurre, devolvemos los recursos para no perderlos:
-            sem_post(&sem_cpu_libre);
-            sem_post(&sem_procesos_ready);
+            if (cpu != NULL) marcar_cpu_libre(cpu->socket);
+            if (pcb != NULL) sem_post(&sem_procesos_ready);
         }
     }
+    
     return NULL;
 }
 
@@ -449,6 +467,7 @@ void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit mo
     //Liberar recursos del proceso
     liberar_mutex_por_fin_proceso(pcb); 
 
+    pthread_mutex_lock(&mutex_fd_km);
     t_paquete* p = crear_paquete(FINALIZAR_PROCESO_MEMORIA);
     agregar_a_paquete(p, &(pcb->pid), sizeof(int));
     enviar_paquete(p, fd_kernel_memory);
@@ -456,6 +475,7 @@ void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit mo
 
     int confirmacion;
     recv(fd_kernel_memory, &confirmacion, sizeof(int), MSG_WAITALL);
+    pthread_mutex_unlock(&mutex_fd_km);
 
     ver_de_des_suspender_procesos();
 
@@ -537,17 +557,6 @@ void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx) {
         memcpy(seg_nuevo, seg_orig, sizeof(t_segmento));
         list_add(pcb->contexto->tabla_de_segmentos, seg_nuevo);
     }
-    /*
-    pcb->contexto->registros.AX = ctx->registros.AX;
-    pcb->contexto->registros.BX = ctx->registros.BX;
-    pcb->contexto->registros.CX = ctx->registros.CX;
-    pcb->contexto->registros.DX = ctx->registros.DX;
-    pcb->contexto->registros.EAX = ctx->registros.EAX;
-    pcb->contexto->registros.EBX = ctx->registros.EBX;
-    pcb->contexto->registros.ECX = ctx->registros.ECX;
-    pcb->contexto->registros.EDX = ctx->registros.EDX;
-    pcb->contexto->registros.SI = ctx->registros.SI;
-    pcb->contexto->registros.DI = ctx->registros.DI;*/
 }
 
 void pasar_a_exit(t_pcb* pcb) {
@@ -561,6 +570,15 @@ void pasar_a_exit(t_pcb* pcb) {
 }
 
 void planificador_desalojar_proceso(t_pcb* pcb_desalojado, int socket_cpu) {
+    
+    log_info(logger, "DEBUG desalojar: PID %d estado = %s", pcb_desalojado->pid, estado_a_string(pcb_desalojado->estado));
+    
+    if (pcb_desalojado->estado != EXEC) {
+        log_warning(logger, "## (%d) Desalojo por quantum ignorado: el proceso ya está en estado %s", pcb_desalojado->pid, estado_a_string(pcb_desalojado->estado));
+        marcar_cpu_libre(socket_cpu);
+        return;
+    }
+    
     log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
     log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
         

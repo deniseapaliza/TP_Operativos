@@ -34,6 +34,7 @@ uint32_t* buscar_registro_32(t_contexto* ctx, char* nombre) {
     if (strcmp(nombre, "EDX") == 0) return &(ctx->registros.EDX);
     if (strcmp(nombre, "SI") == 0) return &(ctx->registros.SI);
     if (strcmp(nombre, "DI") == 0) return &(ctx->registros.DI);    
+    if (strcmp(nombre, "PC")  == 0) return &(ctx->PC);  // FIX
     return NULL;
 }
 

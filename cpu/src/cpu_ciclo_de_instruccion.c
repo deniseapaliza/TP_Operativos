@@ -36,11 +36,14 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
 
 
             //EXECUTE: se ejecuta la instruccion
+            uint32_t pc_antes = ctx->PC;  // FIX: guardar antes
             tipo_de_accion accion = ejecutar_instruccion(ctx, tokens);
-
+            
             switch(accion) {
                 case CONTINUAR_EJECUCION:
-                    ctx->PC++;
+                    if (ctx->PC == pc_antes) {  // FIX: solo incrementar si SET no modificó PC
+                        ctx->PC++;
+                    }
                     break;
 
                 case LLEGADA_DE_SYSCALL:

@@ -40,6 +40,8 @@ tipo_de_accion ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado
         uint8_t valor = (uint8_t)atoi(valorPasado);
         *reg8 = valor; 
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
+        ctx->PC++;
+        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
 
@@ -50,6 +52,8 @@ tipo_de_accion ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado
         uint32_t valor = atoi(valorPasado);
         *reg32 = valor;
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
+        ctx->PC++;
+        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
         log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
@@ -70,6 +74,8 @@ tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
         *reg_dest_de_8 += *reg_orig_de_8;
     /*    log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);*/
         log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_8, reg_dest, *reg_dest_de_8 - *reg_orig_de_8, *reg_dest_de_8);
+        ctx->PC++;
+        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
         }
 
@@ -78,11 +84,14 @@ tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if(reg_orig_de_32 != NULL && reg_dest_de_32 != NULL){
         *reg_dest_de_32 += *reg_orig_de_32;
      //   log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
-         log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_32, reg_dest, *reg_dest_de_32 - *reg_orig_de_32, *reg_dest_de_32);
-         return CONTINUAR_EJECUCION;
+        log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_32, reg_dest, *reg_dest_de_32 - *reg_orig_de_32, *reg_dest_de_32);
+        ctx->PC++;
+        enviar_contexto_a_memoria(ctx); 
+        return CONTINUAR_EJECUCION;
     }
-        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
-        return ERROR_SEGMENTACION;
+    
+    log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);    
+    return ERROR_SEGMENTACION;
     
 }
     
@@ -95,6 +104,8 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if(reg_dest_de_8 != NULL && reg_orig_de_8 != NULL) {
         *reg_dest_de_8 -= *reg_orig_de_8;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
+        ctx->PC++;
+        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
 
@@ -103,6 +114,8 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if(reg_dest_de_32 != NULL && reg_orig_de_32 != NULL) {
         *reg_dest_de_32 -= *reg_orig_de_32;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
+        ctx->PC++;
+        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
 
@@ -123,7 +136,11 @@ tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instrucci
         if(*reg_de_8 != 0) {
             ctx->PC = nuevo_PC;
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
+        } else{
+            ctx->PC++;
         }
+        
+        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
 
@@ -132,7 +149,10 @@ tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instrucci
         if(*reg_de_32 != 0) {
             ctx->PC = nuevo_PC;
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
+        } else{
+            ctx->PC++;
         }
+        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
 
@@ -351,6 +371,8 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     }
     //list_destroy_and_destroy_elements(respuesta, free);
     free(valor_leido);
+    ctx->PC++;
+    enviar_contexto_a_memoria(ctx);
     return CONTINUAR_EJECUCION;
     
 }
@@ -380,12 +402,10 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
         log_error(logger, "MOV_OUT: SEGFAULT por escritura fisica=%d", fisica); //debug
         return ERROR_SEGMENTACION;
     }
-
-    
-
+    ctx->PC++;
+    enviar_contexto_a_memoria(ctx);
     return CONTINUAR_EJECUCION;
 }
-
 
 //toma si y copia la cantidad de btes de tamaño a la posicion apuntada por di
 
@@ -429,10 +449,10 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
         return ERROR_SEGMENTACION;
     }
 
-    
+    ctx->PC++;
+    enviar_contexto_a_memoria(ctx);
     return CONTINUAR_EJECUCION;
 }
-
 
 //al eliminar un segmento recibe como parametro pid e id del segmento a eliminar. y elimino dicha entrada de la tabla de segmentos
 //fnalmente marco ese espacio como libre en memoria
@@ -442,286 +462,3 @@ tipo_de_accion ejecutar_mem_free(t_contexto* ctx){
     ctx->PC++;
     return LLEGADA_DE_SYSCALL;
 }
-/*
-    int socket_stick_lectura = -1;
-    int dir_local_lectura = 0;
-    for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
-        t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
-        if(fisica_SI >= stick->base_fisica && fisica_SI < (stick->base_fisica + stick->tamanio)) {
-            socket_stick_lectura = stick->socket;
-            dir_local_lectura = fisica_SI - stick->base_fisica;
-            break;
-        }
-    }
-    if (socket_stick_lectura == -1) return ERROR_SEGMENTACION;
-    t_paquete* paquete_lectura = crear_paquete(OP_LECTURA);
-    agregar_a_paquete(paquete_lectura, &dir_local_lectura, sizeof(int));
-    agregar_a_paquete(paquete_lectura, &bytes_a_copiar, sizeof(int));
-    enviar_paquete(paquete_lectura, socket_stick_lectura);
-    eliminar_paquete(paquete_lectura);
-    op_code codigo_lectura = recibir_operacion(socket_stick_lectura);
-    if(codigo_lectura != RESPUESTA_DE_LECTURA) return ERROR_SEGMENTACION;
-    t_list* respuesta = recibir_paquete(socket_stick_lectura);
-    void* valor_leido = list_get(respuesta, 0);
-    // --- PARTE 2: ESCRITURA HACIA 'DI' ---
-    uint32_t fisica_DI = traducir_de_logica_a_fisica(ctx, ctx->registros.DI, bytes_a_copiar);
-    if (fisica_DI == UINT32_MAX) {
-        list_destroy_and_destroy_elements(respuesta, free);
-        return ERROR_SEGMENTACION;
-    }
-    int socket_stick_escritura = -1;
-    int dir_local_escritura = 0;
-    for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
-        t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
-        if(fisica_DI >= stick->base_fisica && fisica_DI < (stick->base_fisica + stick->tamanio)) {
-            socket_stick_escritura = stick->socket;
-            dir_local_escritura = fisica_DI - stick->base_fisica;
-            break;
-        }
-    }
-    if (socket_stick_escritura == -1) {
-        list_destroy_and_destroy_elements(respuesta, free);
-        return ERROR_SEGMENTACION;
-    }
-    t_paquete* paquete_escritura = crear_paquete(OP_ESCRITURA); 
-    agregar_a_paquete(paquete_escritura, &dir_local_escritura, sizeof(int));
-    agregar_a_paquete(paquete_escritura, &bytes_a_copiar, sizeof(int));
-    agregar_a_paquete(paquete_escritura, valor_leido, bytes_a_copiar); 
-    enviar_paquete(paquete_escritura, socket_stick_escritura);
-    eliminar_paquete(paquete_escritura);
-    op_code codigo = recibir_operacion(socket_stick_escritura); 
-    if(codigo != RESPUESTA_DE_ESCRITURA) {
-        log_error(logger, "La escritura en memoria malió sal.");
-        list_destroy_and_destroy_elements(respuesta, free);
-        return ERROR_SEGMENTACION; 
-    }
-    list_destroy_and_destroy_elements(respuesta, free);
-    */
-    /*
-    int socket_stick = -1;
-    int direccion_local = 0;
-    for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
-        t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
-        if(fisica >= stick->base_fisica && fisica < (stick->base_fisica + stick->tamanio)) {
-            socket_stick = stick->socket;
-            direccion_local = fisica - stick->base_fisica;
-            break;
-        }
-    }
-
-    if (socket_stick == -1){
-        return ERROR_SEGMENTACION;
-    }
-
-    t_paquete* paquete = crear_paquete(OP_ESCRITURA);
-    agregar_a_paquete(paquete, &direccion_local, sizeof(int));
-    agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    agregar_a_paquete(paquete, valor_a_enviar, tamanio);
-    enviar_paquete(paquete, socket_stick);
-    eliminar_paquete(paquete);
-
-
-    op_code codigo = recibir_operacion(socket_stick);
-    if(codigo != RESPUESTA_DE_ESCRITURA) return ERROR_SEGMENTACION;
-    */
-
-    //////////////////////
-    //todo esto lo muevo a una funcion nueva en los utils. cambia la logica ademas
-    /*
-    int socket_stick = -1;
-    int direccion_local = 0;
-    for(int i = 0; i < list_size(lista_de_sticks_conectados); i++) {
-        t_conexion_stick* stick = list_get(lista_de_sticks_conectados, i);
-        if(fisica >= stick->base_fisica && fisica < (stick->base_fisica + stick->tamanio)) {
-            socket_stick = stick->socket;
-            direccion_local = fisica - stick->base_fisica;
-            break;
-        }
-    }
-    
-    if (socket_stick == -1) {
-        log_error(logger, "MOV_IN: No se encontró stick para dir física %d", fisica);
-        return ERROR_SEGMENTACION;
-    }
-
-
-    t_paquete* paquete = crear_paquete(OP_LECTURA);
-    agregar_a_paquete(paquete, &direccion_local, sizeof(int));
-    agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, socket_stick);
-    eliminar_paquete(paquete);
-    op_code codigo = recibir_operacion(socket_stick);
-    if(codigo != RESPUESTA_DE_LECTURA) {
-        return ERROR_SEGMENTACION;
-    }
-    */
-   
-   //-------------- Instrucciones de Memoria -----------
-//TODO
-//FALTAN: MOV IN, MOV OUT, COPY MEM, MEM ALLOC, MEM FREE
-
-///lee un valor de la memoria y guarda el registro que le saes por paearmero
-//lee de la dir logica
-/*
-void ejecutar_mov_in(t_contexto* ctx, char* reg, int direccion){
-pedir_memoria_a_scheduler(50)
-}
-
-tipo_ ejecutar_mov_out(){
-    
-pedir_memoria_a_scheduler(50)
-
-}
-
-void ejecutar_copy_mem(){
-pedir_memoria_a_scheduler(50)
-}
-
-void ejecutar_mem_alloc (t_contexto* ctx, ) {
-pedir_memoria_a_scheduler(50)
-}
-
-*/
-/*
-tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
-    ctx->PC++;
-    
-    uint32_t dir_logica;
-    uint8_t* reg8_dir = buscar_registro_8(ctx, reg_dir);
-    uint32_t* reg32_dir = buscar_registro_32(ctx, reg_dir);
-
-    if (reg8_dir != NULL) {
-        dir_logica = (uint32_t)(*reg8_dir);
-    } else if (reg32_dir != NULL) {
-        dir_logica = *reg32_dir;
-    } else {
-        log_error(logger, "## PID: %d - ERROR: el registro de dirección es inválido", ctx->pid);
-        return ERROR_SEGMENTACION;
-    }
-
-    int tamanio;
-    uint8_t* reg8_tam = buscar_registro_8(ctx, reg_tam);
-    uint32_t* reg32_tam = buscar_registro_32(ctx, reg_tam);
-
-    if (reg8_tam != NULL) {
-        tamanio = (int)(*reg8_tam);
-    } else if (reg32_tam != NULL) {
-        tamanio = (int)(*reg32_tam);
-    } else {
-        log_error(logger, "## PID: %d - ERROR: el registro de tamaño es inválido", ctx->pid);
-        return ERROR_SEGMENTACION;
-    }
-
-    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
-    if(dir_fisica == UINT32_MAX) {
-        return ERROR_SEGMENTACION;
-    }
-
-    t_paquete* paquete = crear_paquete(OP_IO_STDOUT);
-    empaquetar_contexto(paquete, ctx);
-    char* nombre_io = "STDOUT";
-    agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
-    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
-    agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler_procesos); 
-    eliminar_paquete(paquete);
-
-    log_info(logger, "## PID: %d - Ejecutando: STDOUT - %s %s", ctx->pid, reg_dir, reg_tam);
-    return LLEGADA_DE_IO;
-}
-
-
-tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
-    ctx->PC++;
-    
-    uint32_t dir_logica;
-    uint8_t* reg8_dir = buscar_registro_8(ctx, reg_dir);
-    uint32_t* reg32_dir = buscar_registro_32(ctx, reg_dir);
-
-    if (reg8_dir != NULL) {
-        dir_logica = (uint32_t)(*reg8_dir);
-    } else if (reg32_dir != NULL) {
-        dir_logica = *reg32_dir;
-    } else {
-        log_error(logger, "## PID: %d - ERROR: el registro de dirección es inválido", ctx->pid);
-        return ERROR_SEGMENTACION;
-    }
-
-    int tamanio;
-    uint8_t* reg8_tam = buscar_registro_8(ctx, reg_tam);
-    uint32_t* reg32_tam = buscar_registro_32(ctx, reg_tam);
-
-    if (reg8_tam != NULL) {
-        tamanio = (int)(*reg8_tam);
-    } else if (reg32_tam != NULL) {
-        tamanio = (int)(*reg32_tam);
-    } else {
-        log_error(logger, "## PID: %d - ERROR: el registro de tamaño es inválido", ctx->pid);
-        return ERROR_SEGMENTACION;
-    }
-
-    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
-    if(dir_fisica == UINT32_MAX) {
-        return ERROR_SEGMENTACION;
-    }
-
-    t_paquete* paquete = crear_paquete(OP_IO_STDIN);
-    empaquetar_contexto(paquete, ctx);
-    char* nombre_io = "STDIN";
-    agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
-    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
-    agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler_procesos);
-    eliminar_paquete(paquete);
-
-    log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
-    return LLEGADA_DE_IO; 
-}
-*/
-/*
-SOL> EXP valen
-tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam) {
-    ctx->PC++;
-
-    uint32_t dir_logica;
-    uint8_t* dir8 = buscar_registro_8(ctx, reg_dir);
-    if (dir8 != NULL) {
-        dir_logica = (uint32_t)(*dir8);
-    } else {
-        uint32_t* dir32 = buscar_registro_32(ctx, reg_dir);
-        if (dir32 == NULL) {
-            log_error(logger, "No se pasó un registro de dirección válido.");
-            return ERROR_SEGMENTACION;
-        }
-        dir_logica = *dir32;
-    }
-
-    int tamanio;
-    uint8_t* tam8 = buscar_registro_8(ctx, reg_tam);
-    if (tam8 != NULL) {
-        tamanio = (int)(*tam8);
-    } else {
-        uint32_t* tam32 = buscar_registro_32(ctx, reg_tam);
-        if (tam32 == NULL) {
-            log_error(logger, "No se pasó un registro de tamaño válido.");
-            return ERROR_SEGMENTACION;
-        }
-        tamanio = (int)(*tam32);
-    }
-
-    uint32_t dir_fisica = traducir_de_logica_a_fisica(ctx, dir_logica, tamanio);
-    if (dir_fisica == UINT32_MAX)
-        return ERROR_SEGMENTACION;
-
-    t_paquete* paquete = crear_paquete(OP_IO_STDIN);
-    empaquetar_contexto(paquete, ctx);
-    char* nombre_io = "STDIN";
-    agregar_a_paquete(paquete, nombre_io, strlen(nombre_io) + 1);
-    agregar_a_paquete(paquete, &dir_fisica, sizeof(uint32_t));
-    agregar_a_paquete(paquete, &tamanio, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler_procesos);
-    eliminar_paquete(paquete);
-
-    log_info(logger, "## PID: %d - Ejecutando: STDIN - %s %s", ctx->pid, reg_dir, reg_tam);
-    return LLEGADA_DE_IO;
-}*/

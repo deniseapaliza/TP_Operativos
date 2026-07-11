@@ -172,7 +172,6 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     return ERROR_SEGMENTACION;
 }
 
-
 int check_interrupt() {
     int motivo_interrupcion;
     
@@ -183,33 +182,3 @@ int check_interrupt() {
     }
     return -1;
 }
-
-
-/*
-if(esInstruccionDeMemoria(tokens[0])) {
-    uint32_t direccion_fisica = traducir_de_logica_a_fisica(ctx->tabla_de_segmentos, tokens[1]);
-if(direccion_fisica=-1) {  
-    devolver_contexto_a_memory(ctx);
-    DEVOLVER SEG_FAULT a scheduler
-}
-*/
-
-/*
-bool esInstruccionDeMemoria(char* instruccion){
-    if((strcpm(instruccion, "MOV IN")==0) || strcpm(instruccion, "COPY MEM")==0 || strcpm(instruccion, "MOV OUT")==0) {
-        return true;
-    } else {
-        return false;
-    }
-}
-*/
-
-
-            /*
-            SI (Source Index o Índice de Origen): Es un registro que guarda una "dirección de memoria de donde vamos a LEER".
-            DI (Destination Index o Índice de Destino): Es un registro que guarda una "dirección de memoria a donde vamos a ESCRIBIR".
-            Ambos guardan Direcciones Lógicas. Tu CPU tendrá que traducir esa dirección lógica a una dirección física
-            (pidiéndole ayuda a sus tablas/memoria) antes de hacer la operación real.
-            */
-                    
-

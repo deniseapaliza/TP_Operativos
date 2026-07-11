@@ -74,7 +74,6 @@ void manejar_operacion(int socket, op_code op) {
     }
 }
 
-
 void op_init(int socket){
     
     t_list* valores = recibir_paquete(socket);
@@ -92,7 +91,6 @@ void op_init(int socket){
     
     list_destroy_and_destroy_elements(valores, free);
 }
-
 
 void op_fetch(int socket) {
     // 1. Recibir los parámetros del pedido (PID y PC)
@@ -139,8 +137,6 @@ void op_fetch(int socket) {
     free(instr);
 }
 
-
-
 void op_enviar_contexto(int socket) {
     int pid = recibir_pid(socket);
 
@@ -177,7 +173,6 @@ void op_enviar_contexto(int socket) {
 
     log_info(logger, "## PID: %d - Contexto enviado a CPU", pid);
 }
-
 
 void op_guardar_contexto(int socket) {
     t_list* args = recibir_paquete(socket);
@@ -221,15 +216,11 @@ void op_guardar_contexto(int socket) {
     list_destroy_and_destroy_elements(args, free);
 }
 
-
-
 void op_espacio(int socket) {
     int espacio = obtener_memoria_libre();
 
     send(socket, &espacio, sizeof(int), 0);
 }
-
-
 
 void op_suspender_proceso(int socket) {
     int pid = recibir_pid(socket);
@@ -338,7 +329,6 @@ void op_suspender_proceso(int socket) {
     send(socket, &ok, sizeof(int), 0);
 }
 
-
 int contar_bloques_libres() {
     int bloques_libres = 0;
     for (int i = 0; i < cant_bloques_swap_file; i++) {
@@ -348,7 +338,6 @@ int contar_bloques_libres() {
     }
     return bloques_libres;
 }
-
 
 int buscar_bloque_libre() {
     for (int i = 0; i < cant_bloques_swap_file; i++) {
@@ -362,7 +351,6 @@ int buscar_bloque_libre() {
 int calcular_bloques_necesarios(int tamanio_segmento) {
     return (tamanio_segmento + tamanio_bloque_swap - 1) / tamanio_bloque_swap;
 }
-
 
 /*
 void enviar_bloque_a_swap(int pid, int num_bloque, void* contenido, int bytes_a_escribir) {
@@ -554,7 +542,6 @@ void* leer_bloque_de_swap(int num_bloque) {
     return buffer;
 }
 
-
 void op_finalizar_proceso(int socket) {
     int pid = recibir_pid(socket);
 
@@ -616,7 +603,6 @@ void op_escribir_memoria(int socket) {
     //eliminar_paquete(respuesta);
 }
 
-
 void op_enviar_sticks(int socket) {
 
     t_paquete* paquete = crear_paquete(RESPUESTA_STICKS);
@@ -652,7 +638,6 @@ void op_enviar_sticks(int socket) {
     log_info(logger, "Lista de memory sticks enviada");
 }
 
-
 // ==========================================
 //  FUNCIONES DE PARA MEMORIA
 // ==========================================
@@ -682,7 +667,6 @@ void op_mem_free(int socket) {
 
     log_info(logger, "## PID: %d - MEM_FREE seg=%d resultado=%d", pid, id_seg, resultado);
 }
-
 
 // ==========================================
 //  FUNCIONES DE SWAP

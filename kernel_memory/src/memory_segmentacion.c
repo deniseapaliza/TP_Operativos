@@ -8,6 +8,7 @@ t_hueco* buscar_best_fit(int tamanio) {
     t_hueco* elegido = NULL;
     for (int i = 0; i < list_size(huecos_libres); i++) {
         t_hueco* h = list_get(huecos_libres, i);
+        log_warning(logger, "HUECO[%d]: base=%d tamaño=%d", i, h->base, h->tamanio);//DEBUG
         if (h->tamanio < tamanio) continue;
         if (elegido == NULL || h->tamanio < elegido->tamanio)
             elegido = h;
@@ -19,6 +20,7 @@ t_hueco* buscar_worst_fit(int tamanio) {
     t_hueco* elegido = NULL;
     for (int i = 0; i < list_size(huecos_libres); i++) {
         t_hueco* h = list_get(huecos_libres, i);
+        log_warning(logger, "HUECO[%d]: base=%d tamaño=%d", i, h->base, h->tamanio);//DEBUG
         if (h->tamanio < tamanio) continue;
         if (elegido == NULL || h->tamanio > elegido->tamanio)
             elegido = h;
@@ -123,8 +125,7 @@ int crear_segmento(int pid, int id_seg, int tamanio) {
     if (hueco == NULL) {
         pthread_mutex_unlock(&mutex_huecos);
         pthread_mutex_unlock(&mutex_procesos);
-        log_warning(logger, "PID %d seg %d: espacio disponible pero no contiguo → compactar",
-                    pid, id_seg);
+        log_warning(logger, "PID %d seg %d: espacio disponible pero no contiguo → compactar", pid, id_seg);
         return -2;
     }
 

@@ -116,7 +116,7 @@ void chequear_desalojo_por_prioridad(t_pcb* pcb_nuevo) {
                     en_ejecucion->pid, en_ejecucion->prioridad_actual,
                     pcb_nuevo->pid, pcb_nuevo->prioridad_actual);
 
-                enviar_interrupcion_cpu(cpu->socket, DESALOJO_PRIORIDAD);
+                enviar_interrupcion_cpu(cpu->socket_interrupciones, DESALOJO_PRIORIDAD);
                 // El proceso desalojado volverá por DEVOLUCION_EXIT o DESALOJO_RR
                 // y será reencolado por planificador_desalojar_proceso()
             }
@@ -269,13 +269,13 @@ static t_pcb* pop_proceso_mas_prioritario() {
 
 void* hilo_planificador_corto_plazo(void* arg) {
     while(1) {
-        log_info(logger, "DEBUG: Esperando procesos ready...");
+        log_debug(logger, "DEBUG: Esperando procesos ready...");
         sem_wait(&sem_procesos_ready);
         
-        log_info(logger, "DEBUG: Esperando CPU libre...");
+        log_debug(logger, "DEBUG: Esperando CPU libre...");
         sem_wait(&sem_cpu_libre);
 
-        log_info(logger, "DEBUG: Tengo proceso y CPU, planificando...");
+        log_debug(logger, "DEBUG: Tengo proceso y CPU, planificando...");
 
         t_cpu* cpu = obtener_cpu_libre();
 
@@ -562,6 +562,8 @@ void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx) {
 void pasar_a_exit(t_pcb* pcb) {
     log_info(logger, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->pid);
     pcb->estado = EXIT;
+
+    liberar_mutex_por_fin_proceso(pcb);
 
     pthread_mutex_lock(&mutex_cola_exit);
     list_add(cola_exit, pcb);

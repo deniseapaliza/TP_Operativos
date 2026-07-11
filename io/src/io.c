@@ -44,7 +44,7 @@ int main(int argc, char* argv[]) {
 
         switch(cod_op) {  
             case PETICION_IO_SLEEP: {
-                log_info(logger, "DEBUG: Llegó PETICION_IO_SLEEP. Tamaño de lista: %d", list_size(datos));
+                log_debug(logger, "DEBUG: Llegó PETICION_IO_SLEEP. Tamaño de lista: %d", list_size(datos));
                 // datos[0] = pid, datos[1] = tiempo_ms
 
                 if (list_size(datos) < 2) {

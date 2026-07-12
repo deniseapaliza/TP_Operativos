@@ -121,7 +121,7 @@ tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instrucci
     uint8_t* reg_de_8 = buscar_registro_8(ctx, registro);
     if(reg_de_8 != NULL) {
         if(*reg_de_8 != 0) {
-            ctx->PC = nuevo_PC - 1;
+            ctx->PC = nuevo_PC;
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
         }
         return CONTINUAR_EJECUCION;
@@ -130,7 +130,7 @@ tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instrucci
     uint32_t* reg_de_32 = buscar_registro_32(ctx, registro);
     if(reg_de_32 != NULL) {
         if(*reg_de_32 != 0) {
-            ctx->PC = nuevo_PC - 1;
+            ctx->PC = nuevo_PC;
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
         }
         return CONTINUAR_EJECUCION;
@@ -312,7 +312,7 @@ tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
 }
 
 tipo_de_accion ejecutar_noop(t_contexto* ctx){
-    log_info(logger, "## PID: %d - Ejecutando: NOOP - ", ctx->pid);
+    log_info(logger, "## PID: %d - Ejecutando: NOOP", ctx->pid);
     return CONTINUAR_EJECUCION;
 }
 

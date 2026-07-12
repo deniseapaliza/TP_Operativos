@@ -112,32 +112,6 @@ void ver_de_des_suspender_procesos() {
     pthread_mutex_unlock(&mutex_cola_susp_ready);
 }
 
-
-/*
-void* escuchar_kernel_memory(void* arg) {
-   while (1) {
-       op_code op = recibir_operacion(fd_kernel_memory);
-       if (op == -1) break;
-       switch (op) {
-           case NOTIF_MAS_MEMORIA:
-               log_info(logger, "## Hay más memoria disponible");
-               // despertar procesos bloqueados si aplica
-               break;
-           default:
-               log_warning(logger, "Mensaje desconocido de KM: %d", op);
-               break;
-       }
-   }
-   return NULL;
-}
-*/
-
-/*void enviar_proceso_a_cpu(int socket_cpu, t_contexto* ctx) {
-    t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
-    enviar_paquete(paquete, socket_cpu);
-    eliminar_paquete(paquete);
-}*/
-
 void enviar_pid_cpu(int socket_cpu, int pid) {
     op_code codigo = EJECUTAR_PROCESO;
 
@@ -147,12 +121,6 @@ void enviar_pid_cpu(int socket_cpu, int pid) {
     log_info(logger, "## Proceso PID %d enviado a CPU (Socket: %d)", pid, socket_cpu);
 
 }
-
-/*void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu) {
-    // el proceso sigue ejecutando, lo devolvemos a la CPU
-    enviar_pid_cpu(socket_cpu, pcb->pid);
-    iniciar_quantum(pcb, socket_cpu);
-}*/
 
 void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu) {
     int socket_interrupciones = -1;
@@ -209,7 +177,7 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
             registrar_socket_procesos(id_cpu, socket);
             log_info(logger, "## CPU %d Conectada (CANAL PARA PROCESOS)", id_cpu);
 
-            sem_post(&sem_cpu_libre); 
+            //sem_post(&sem_cpu_libre); 
 
             /*
             // registramos como disponible a la cpu
@@ -315,6 +283,7 @@ void registrar_socket_procesos(int id_cpu, int socket) {
     }
     
     pthread_mutex_unlock(&mutex_cpus);
+    sem_post(&sem_cpu_libre);
 }
 void registrar_socket_interrupciones(int id_cpu, int socket) {
     pthread_mutex_lock(&mutex_cpus);

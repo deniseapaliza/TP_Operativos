@@ -32,27 +32,30 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
  
             case OP_IO_STDOUT:
                 log_info(logger, "Enviando a I/O %s petición de STDOUT (PID %d)", io->nombre, siguiente->pid);
+                
+                int pid_stdout = siguiente->pid;
+                uint32_t dir_logica = siguiente->io_dir_logica;
+                int tamanio = siguiente->io_tamanio;
                 pthread_mutex_unlock(&io->mutex_cola);
 
-                void* buf = solicitar_lectura_logica_kernel_memory(
-                    siguiente->pid,
-                    siguiente->io_dir_logica,
-                    siguiente->io_tamanio
-                );
+                void* buf = solicitar_lectura_logica_kernel_memory(pid_stdout, dir_logica, tamanio);
 
                 if (buf != NULL) {
-                    enviar_io_stdout(io->socket_cliente, siguiente->pid, buf, siguiente->io_tamanio);
+                    enviar_io_stdout(io->socket_cliente, pid_stdout, buf, tamanio);
                     free(buf);
                 } else {
-                    log_error(logger, "PID %d: error al leer memoria para STDOUT, finalizando con SEG_FAULT", siguiente->pid);
-                    pthread_mutex_lock(&io->mutex_cola);
-                    queue_pop(io->cola_espera);
-                    pthread_mutex_unlock(&io->mutex_cola);
-                    pasar_a_exit(siguiente);
-                    sem_post(&sem_cpu_libre);
-                    despachar_siguiente_en_io(io);
+                    log_error(logger, "PID %d: error al leer memoria para STDOUT, finalizando con SEG_FAULT", pid_stdout);
+                    t_pcb* pcb_err = buscar_pcb_por_pid(pid_stdout);
+                    if (pcb_err != NULL) {
+                        pthread_mutex_lock(&io->mutex_cola);
+                        queue_pop(io->cola_espera);
+                        pthread_mutex_unlock(&io->mutex_cola);
+                        pasar_a_exit(pcb_err);
+                        sem_post(&sem_cpu_libre);
+                        despachar_siguiente_en_io(io);
+                    }
                 }
-                break;
+                return;
             default:
                 log_error(logger, "El PID %d tiene una operación I/O pendiente desconocida (%d)", siguiente->pid, siguiente->io_op_pendiente);
                 break;

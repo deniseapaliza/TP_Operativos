@@ -95,7 +95,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     
     switch (codigo) {
         case INS_NOOP:
-            accion = ejecutar_noop();
+            accion = ejecutar_noop(ctx);
             return accion;
 
         case INS_MOV_IN:

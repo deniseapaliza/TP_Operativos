@@ -40,8 +40,6 @@ tipo_de_accion ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado
         uint8_t valor = (uint8_t)atoi(valorPasado);
         *reg8 = valor; 
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
-        ctx->PC++;
-        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
 
@@ -52,8 +50,6 @@ tipo_de_accion ejecutar_set(t_contexto* ctx, char* nombre_reg, char *valorPasado
         uint32_t valor = atoi(valorPasado);
         *reg32 = valor;
         log_info(logger, "## PID: %d - Ejecutando: SET - %s %s", ctx->pid, nombre_reg, valorPasado);
-        ctx->PC++;
-        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
         log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
@@ -74,8 +70,6 @@ tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
         *reg_dest_de_8 += *reg_orig_de_8;
     /*    log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);*/
         log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_8, reg_dest, *reg_dest_de_8 - *reg_orig_de_8, *reg_dest_de_8);
-        ctx->PC++;
-        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
         }
 
@@ -84,14 +78,11 @@ tipo_de_accion ejecutar_sum(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if(reg_orig_de_32 != NULL && reg_dest_de_32 != NULL){
         *reg_dest_de_32 += *reg_orig_de_32;
      //   log_info(logger, "## PID: %d - Ejecutando: SUM - %s %s", ctx->pid, reg_orig,reg_dest);
-        log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_32, reg_dest, *reg_dest_de_32 - *reg_orig_de_32, *reg_dest_de_32);
-        ctx->PC++;
-        enviar_contexto_a_memoria(ctx); 
-        return CONTINUAR_EJECUCION;
+         log_info(logger, "## PID: %d - Ejecutando: SUM - %s(%d) + %s(%d) = %d", ctx->pid, reg_orig, *reg_orig_de_32, reg_dest, *reg_dest_de_32 - *reg_orig_de_32, *reg_dest_de_32);
+         return CONTINUAR_EJECUCION;
     }
-    
-    log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);    
-    return ERROR_SEGMENTACION;
+        log_error(logger, "## PID: %d - ERROR: el registro es inválido", ctx->pid);
+        return ERROR_SEGMENTACION;
     
 }
     
@@ -104,8 +95,6 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if(reg_dest_de_8 != NULL && reg_orig_de_8 != NULL) {
         *reg_dest_de_8 -= *reg_orig_de_8;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
-        ctx->PC++;
-        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
 
@@ -114,8 +103,6 @@ tipo_de_accion ejecutar_sub(t_contexto* ctx, char* reg_dest, char* reg_orig) {
     if(reg_dest_de_32 != NULL && reg_orig_de_32 != NULL) {
         *reg_dest_de_32 -= *reg_orig_de_32;
         log_info(logger, "## PID: %d - Ejecutando: SUB - %s %s", ctx->pid, reg_dest, reg_orig);
-        ctx->PC++;
-        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
 
@@ -134,25 +121,18 @@ tipo_de_accion ejecutar_jnz(t_contexto* ctx, char* registro, char* num_instrucci
     uint8_t* reg_de_8 = buscar_registro_8(ctx, registro);
     if(reg_de_8 != NULL) {
         if(*reg_de_8 != 0) {
-            ctx->PC = nuevo_PC;
+            ctx->PC = nuevo_PC - 1;
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
-        } else{
-            ctx->PC++;
         }
-        
-        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
-    }
+    } 
 
     uint32_t* reg_de_32 = buscar_registro_32(ctx, registro);
     if(reg_de_32 != NULL) {
         if(*reg_de_32 != 0) {
-            ctx->PC = nuevo_PC;
+            ctx->PC = nuevo_PC - 1;
             log_info(logger, "## PID: %d - Ejecutando: JNZ - %s %s", ctx->pid, registro, num_instruccion);
-        } else{
-            ctx->PC++;
         }
-        enviar_contexto_a_memoria(ctx);
         return CONTINUAR_EJECUCION;
     }
 
@@ -331,7 +311,8 @@ tipo_de_accion ejecutar_stdout(t_contexto* ctx, char* reg_dir, char* reg_tam) {
     return LLEGADA_DE_IO;
 }
 
-tipo_de_accion ejecutar_noop(){
+tipo_de_accion ejecutar_noop(t_contexto* ctx){
+    log_info(logger, "## PID: %d - Ejecutando: NOOP - ", ctx->pid);
     return CONTINUAR_EJECUCION;
 }
 
@@ -355,7 +336,7 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     }
 
     ///////////////////////
-    void* valor_leido = leer_de_memoria(fisica, tamanio);
+    void* valor_leido = leer_de_memoria(fisica, tamanio, ctx->pid);
     if (valor_leido == NULL) {
         return ERROR_SEGMENTACION;
     }
@@ -371,8 +352,9 @@ tipo_de_accion ejecutar_mov_in(t_contexto* ctx, char* registro_destino) {
     }
     //list_destroy_and_destroy_elements(respuesta, free);
     free(valor_leido);
-    ctx->PC++;
-    enviar_contexto_a_memoria(ctx);
+
+    log_info(logger, "## PID: %d - Ejecutando: MOV_IN - %s", ctx->pid, registro_destino);
+
     return CONTINUAR_EJECUCION;
     
 }
@@ -397,15 +379,17 @@ tipo_de_accion ejecutar_mov_out(t_contexto* ctx, char* registro_origen) {
         valor_a_enviar = reg32;
     }
 
-    bool exito = escribir_en_memoria(fisica, valor_a_enviar, tamanio);
+    bool exito = escribir_en_memoria(fisica, valor_a_enviar, tamanio, ctx->pid);
     if (!exito) {
         log_error(logger, "MOV_OUT: SEGFAULT por escritura fisica=%d", fisica); //debug
         return ERROR_SEGMENTACION;
     }
-    ctx->PC++;
-    enviar_contexto_a_memoria(ctx);
+    
+    log_info(logger, "## PID: %d - Ejecutando: MOV_OUT - %s", ctx->pid, registro_origen);
+
     return CONTINUAR_EJECUCION;
 }
+
 
 //toma si y copia la cantidad de btes de tamaño a la posicion apuntada por di
 
@@ -433,7 +417,7 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
         return ERROR_SEGMENTACION;
     }
 
-    void* valor_leido = leer_de_memoria(fisica_SI, bytes_a_copiar);
+    void* valor_leido = leer_de_memoria(fisica_SI, bytes_a_copiar, ctx->pid);
     if (valor_leido == NULL){ 
         return ERROR_SEGMENTACION;
     }
@@ -443,16 +427,17 @@ tipo_de_accion ejecutar_copy_mem(t_contexto* ctx, char* registro_tamanio) {
         free(valor_leido);
         return ERROR_SEGMENTACION;
     }
-    bool exito = escribir_en_memoria(fisica_DI, valor_leido, bytes_a_copiar);
+    bool exito = escribir_en_memoria(fisica_DI, valor_leido, bytes_a_copiar, ctx->pid);
     free(valor_leido); 
     if (!exito){
         return ERROR_SEGMENTACION;
     }
 
-    ctx->PC++;
-    enviar_contexto_a_memoria(ctx);
+    log_info(logger, "## PID: %d - Ejecutando: COPY_MEM - %s", ctx->pid, registro_tamanio);
+
     return CONTINUAR_EJECUCION;
 }
+
 
 //al eliminar un segmento recibe como parametro pid e id del segmento a eliminar. y elimino dicha entrada de la tabla de segmentos
 //fnalmente marco ese espacio como libre en memoria

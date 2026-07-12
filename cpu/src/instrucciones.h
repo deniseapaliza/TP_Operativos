@@ -40,7 +40,7 @@ tipo_de_accion ejecutar_stdin(t_contexto* ctx, char* reg_dir, char* reg_tam);
 tipo_de_accion ejecutar_sleep(t_contexto* ctx, char* registro);
 
 tipo_de_accion ejecutar_exit();
-tipo_de_accion ejecutar_noop();
+tipo_de_accion ejecutar_noop(t_contexto* ctx);
 tipo_de_accion ejecutar_init_proc(t_contexto* ctx);
 
 #endif

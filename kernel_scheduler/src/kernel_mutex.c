@@ -110,9 +110,10 @@ void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu){
     }
 
     if (mutex->duenio != pcb) {
-        log_error(logger, "## (%d) intentó liberar mutex '%s' que no le pertenece", pcb->pid, nombre);
-        pasar_a_exit(pcb);
-        marcar_cpu_libre(socket_cpu);
+        log_warning(logger, "## (%d) intentó liberar mutex '%s' que no le pertenece", pcb->pid, nombre);
+        //pasar_a_exit(pcb);
+        //marcar_cpu_libre(socket_cpu);
+        //el proceso continua normalmente?
         return;
     }
 

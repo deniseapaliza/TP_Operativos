@@ -53,35 +53,6 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
                     despachar_siguiente_en_io(io);
                 }
                 break;
-                /*if (siguiente->contexto == NULL || list_is_empty(siguiente->contexto->tabla_de_segmentos)) {
-                    log_error(logger, "CRÍTICO: PID %d no tiene contexto cargado para STDOUT", siguiente->pid);
-                    return; 
-                }
-
-                t_segmento* seg_encontrado = NULL;
-                int offset_real = 0;
-    
-                for(int i = 0; i < list_size(siguiente->contexto->tabla_de_segmentos); i++) {
-                    t_segmento* seg = list_get(siguiente->contexto->tabla_de_segmentos, i);
-                    if (siguiente->io_dir_logica >= seg->base && siguiente->io_dir_logica < seg->base + seg->limite) {
-                        seg_encontrado = seg;
-                        offset_real = siguiente->io_dir_logica - seg->base;
-                        break;
-                    }
-                }
-                if (seg_encontrado != NULL) {
-                    uint32_t dir_fisica_actual = seg_encontrado->base + offset_real;
-        
-                    void* buf = solicitar_lectura_kernel_memory(siguiente->pid, dir_fisica_actual, siguiente->io_tamanio);
-        
-                    if (buf != NULL) {
-                        enviar_io_stdout(io->socket_cliente, siguiente->pid, buf, siguiente->io_tamanio);
-                        free(buf); 
-                    }
-                }
-                break;*/
-
-
             default:
                 log_error(logger, "El PID %d tiene una operación I/O pendiente desconocida (%d)", siguiente->pid, siguiente->io_op_pendiente);
                 break;
@@ -402,8 +373,8 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
  
     pthread_mutex_lock(&mutex_lista_global);
     if (pcb_despertado->estado == SUSP_BLOCK) {
-        log_info(logger, "## (%d) finalizó IO y pasa a SUSP_READY", pcb_despertado->pid);
-        log_info(logger, "## (%d) Pasa del estado SUSP_BLOCK al estado SUSP_READY", pcb_despertado->pid);
+        log_info(logger, "## (%d) finalizó IO y pasa a SUSP. READY", pcb_despertado->pid);  
+        log_info(logger, "## (%d) Pasa del estado %s al estado SUSP. READY", pcb_despertado->pid, estado_a_string(pcb_despertado->estado));
         pcb_despertado->estado = SUSP_READY;
         pthread_mutex_lock(&mutex_cola_susp_ready);
         list_add(cola_susp_ready, pcb_despertado);

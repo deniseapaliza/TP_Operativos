@@ -103,8 +103,6 @@ void ver_de_des_suspender_procesos() {
             pcb->io_stdin_buffer    = NULL;
             pcb->io_stdin_pendiente = false;
         }
-    
-        log_info(logger, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->pid);
         pasar_a_ready(pcb);
     }else{ 
             break; //i++?

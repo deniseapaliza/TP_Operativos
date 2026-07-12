@@ -208,7 +208,7 @@ void op_guardar_contexto(int socket) {
     
         log_info(logger, "## PID: %d - Contexto guardado correctamente", ctx.pid);
     } else {
-        log_error(logger, "Error: intentando guardar contexto de PID inexistente: %d", ctx.pid);
+        log_warning(logger, "Error: intentando guardar contexto de PID inexistente: %d", ctx.pid);
     }
     pthread_mutex_unlock(&mutex_procesos);
 
@@ -390,7 +390,7 @@ void op_des_suspender_proceso(int socket_scheduler) {
     pthread_mutex_unlock(&mutex_swap);
 
     if (list_is_empty(infos_del_pid)) {
-        log_error(logger, " No tiene segmentos en SWAP, des-suspensión directa para PID %d", pid);
+        log_warning(logger, " No tiene segmentos en SWAP, des-suspensión directa para PID %d", pid);
         list_destroy(infos_del_pid);
         int rechazo = 1;
         send(socket_scheduler, &rechazo, sizeof(int), 0);

@@ -127,8 +127,8 @@ void chequear_desalojo_por_prioridad(t_pcb* pcb_nuevo) {
 }
 
 void pasar_a_ready(t_pcb* pcb){
-        log_info(logger, "DEBUG pasar_a_ready: PID %d estado actual = %s", 
-              pcb->pid, estado_a_string(pcb->estado));
+    log_info(logger, "DEBUG pasar_a_ready: PID %d estado actual = %s", pcb->pid, estado_a_string(pcb->estado));
+    
     if (colas_ready == NULL) {
         log_error(logger, "ERROR CRITICO: colas_ready no inicializado");
         return;

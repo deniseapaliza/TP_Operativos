@@ -41,9 +41,9 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
         return;
 
     } else if (resultado == -2) {
-        log_info(logger, "## Compactación: Se solicitó compactación");
+        log_info(logger, "## Inicio de compactación");
 
-        // FRENAR EL MUNDO: Bloqueamos la barrera para que el corto plazo no envíe más procesos
+        //Bloqueamos la barrera para que el corto plazo no envíe más procesos
         pthread_mutex_lock(&mutex_compactacion);
 
         // FIX: desalojar TODAS las CPUs incluyendo la actual

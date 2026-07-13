@@ -1,68 +1,513 @@
-==23386== Memcheck, a memory error detector
-==23386== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
-==23386== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
-==23386== Command: ./bin/kernel_scheduler config/kernel_scheduler.config MEMORIA_PRE_0.prc
-==23386== Parent PID: 23385
-==23386== 
-==23386== 
-==23386== Process terminating with default action of signal 2 (SIGINT)
-==23386==    at 0x499C4DF: accept (accept.c:26)
-==23386==    by 0x1119AF: esperar_cliente (conexiones.c:204)
-==23386==    by 0x10B452: ejecutar_servidor_kernel (kernel_comunicaciones.c:244)
-==23386==    by 0x10EB83: main (kernel_scheduler.c:26)
-==23386== 
-==23386== HEAP SUMMARY:
-==23386==     in use at exit: 10,159 bytes in 120 blocks
-==23386==   total heap usage: 8,309 allocs, 8,189 frees, 244,090 bytes allocated
-==23386== 
-==23386== 272 bytes in 1 blocks are possibly lost in loss record 45 of 53
-==23386==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==23386==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==23386==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==23386==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==23386==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==23386==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==23386==    by 0x10B8A4: iniciar_planificador (kernel_planificacion.c:46)
-==23386==    by 0x10EB52: main (kernel_scheduler.c:14)
-==23386== 
-==23386== 272 bytes in 1 blocks are possibly lost in loss record 46 of 53
-==23386==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==23386==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==23386==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==23386==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==23386==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==23386==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==23386==    by 0x10B8CD: iniciar_planificador (kernel_planificacion.c:50)
-==23386==    by 0x10EB52: main (kernel_scheduler.c:14)
-==23386== 
-==23386== 272 bytes in 1 blocks are possibly lost in loss record 47 of 53
-==23386==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==23386==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==23386==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==23386==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==23386==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==23386==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==23386==    by 0x10AC22: conectar_a_kernel_memory (kernel_comunicaciones.c:32)
-==23386==    by 0x10EB61: main (kernel_scheduler.c:19)
-==23386== 
-==23386== 1,088 bytes in 4 blocks are possibly lost in loss record 52 of 53
-==23386==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==23386==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==23386==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==23386==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==23386==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==23386==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==23386==    by 0x10B4AF: ejecutar_servidor_kernel (kernel_comunicaciones.c:252)
-==23386==    by 0x10EB83: main (kernel_scheduler.c:26)
-==23386== 
-==23386== LEAK SUMMARY:
-==23386==    definitely lost: 0 bytes in 0 blocks
-==23386==    indirectly lost: 0 bytes in 0 blocks
-==23386==      possibly lost: 1,904 bytes in 7 blocks
-==23386==    still reachable: 8,255 bytes in 113 blocks
-==23386==         suppressed: 0 bytes in 0 blocks
-==23386== Reachable blocks (those to which a pointer was found) are not shown.
-==23386== To see them, rerun with: --leak-check=full --show-leak-kinds=all
-==23386== 
-==23386== For lists of detected and suppressed errors, rerun with: -s
-==23386== ERROR SUMMARY: 4 errors from 4 contexts (suppressed: 0 from 0)
+==33327== Memcheck, a memory error detector
+==33327== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==33327== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==33327== Command: ./bin/kernel_scheduler config/kernel_scheduler_MP.config PMP.prc
+==33327== Parent PID: 33323
+==33327== 
+==33327== 
+==33327== Process terminating with default action of signal 1 (SIGHUP)
+==33327==    at 0x499C4DF: accept (accept.c:26)
+==33327==    by 0x1119AF: esperar_cliente (conexiones.c:204)
+==33327==    by 0x10B452: ejecutar_servidor_kernel (kernel_comunicaciones.c:244)
+==33327==    by 0x10EB83: main (kernel_scheduler.c:26)
+==33327== 
+==33327== Process terminating with default action of signal 1 (SIGHUP)
+==33327==    at 0x499C4DF: accept (accept.c:26)
+==33327==    by 0x1119AF: esperar_cliente (conexiones.c:204)
+==33327==    by 0x10B452: ejecutar_servidor_kernel (kernel_comunicaciones.c:244)
+==33327==    by 0x10EB83: main (kernel_scheduler.c:26)
+==33327== 
+==33327== HEAP SUMMARY:
+==33327==     in use at exit: 11,096 bytes in 123 blocks
+==33327==   total heap usage: 11,197 allocs, 11,074 frees, 330,926 bytes allocated
+==33327== 
+==33327== 7 bytes in 1 blocks are still reachable in loss record 1 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x491D58E: strdup (strdup.c:42)
+==33327==    by 0x486E8C7: string_duplicate (string.c:43)
+==33327==    by 0x486E19C: log_create (log.c:75)
+==33327==    by 0x10F432: iniciar_logger (kernel_inicializador.c:16)
+==33327==    by 0x10EB48: main (kernel_scheduler.c:13)
+==33327== 
+==33327== 15 bytes in 1 blocks are still reachable in loss record 2 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x491D58E: strdup (strdup.c:42)
+==33327==    by 0x494FC10: tzset_internal (tzset.c:402)
+==33327==    by 0x49505A6: __tz_convert (tzset.c:577)
+==33327==    by 0x486DB83: temporal_get_string_time (temporal.c:44)
+==33327==    by 0x486E720: _log_write_in_level (log.c:146)
+==33327==    by 0x486E456: log_info (log.c:102)
+==33327==    by 0x10B8F7: iniciar_planificador (kernel_planificacion.c:53)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 3 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486B1BB: config_create (config.c:36)
+==33327==    by 0x10F394: iniciar_configuracion (kernel_inicializador.c:6)
+==33327==    by 0x10EB3E: main (kernel_scheduler.c:12)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 4 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10B6E7: iniciar_planificador (kernel_planificacion.c:10)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 5 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10B6F3: iniciar_planificador (kernel_planificacion.c:11)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 6 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10B6FF: iniciar_planificador (kernel_planificacion.c:12)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 7 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10B70B: iniciar_planificador (kernel_planificacion.c:13)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 8 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10B717: iniciar_planificador (kernel_planificacion.c:14)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 9 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10B723: iniciar_planificador (kernel_planificacion.c:17)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 10 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10B801: iniciar_planificador (kernel_planificacion.c:34)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 11 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10B86C: iniciar_planificador (kernel_planificacion.c:41)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 12 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10D2D8: iniciar_lista_mutexes (kernel_mutex.c:8)
+==33327==    by 0x10EB57: main (kernel_scheduler.c:15)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 13 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10F227: crear_pcb (kernel_pcb.c:24)
+==33327==    by 0x10B93E: iniciar_nuevo_proceso (kernel_planificacion.c:58)
+==33327==    by 0x10EB79: main (kernel_scheduler.c:22)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 14 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486D5E9: list_create_element (list.c:379)
+==33327==    by 0x486D537: list_iterator_add (list.c:359)
+==33327==    by 0x486C40A: list_add (list.c:46)
+==33327==    by 0x10B99F: iniciar_nuevo_proceso (kernel_planificacion.c:65)
+==33327==    by 0x10EB79: main (kernel_scheduler.c:22)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 15 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486D5E9: list_create_element (list.c:379)
+==33327==    by 0x486D537: list_iterator_add (list.c:359)
+==33327==    by 0x486C40A: list_add (list.c:46)
+==33327==    by 0x10B5BA: registrar_socket_procesos (kernel_comunicaciones.c:282)
+==33327==    by 0x10B1EB: registrar_cliente_scheduler (kernel_comunicaciones.c:177)
+==33327==    by 0x10B109: atender_cliente_scheduler (kernel_comunicaciones.c:159)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 16 bytes in 1 blocks are still reachable in loss record 16 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486D5E9: list_create_element (list.c:379)
+==33327==    by 0x486D537: list_iterator_add (list.c:359)
+==33327==    by 0x486C40A: list_add (list.c:46)
+==33327==    by 0x10CC29: planificador_finalizar_proceso (kernel_planificacion.c:496)
+==33327==    by 0x10F01A: handle_mem_alloc (kernel_memoria.c:92)
+==33327==    by 0x10E474: atender_peticiones (kernel_peticiones.c:110)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 17 bytes in 1 blocks are still reachable in loss record 17 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x4950AC2: __tzfile_read (tzfile.c:275)
+==33327==    by 0x494FC23: tzset_internal (tzset.c:405)
+==33327==    by 0x49505A6: __tz_convert (tzset.c:577)
+==33327==    by 0x486DB83: temporal_get_string_time (temporal.c:44)
+==33327==    by 0x486E720: _log_write_in_level (log.c:146)
+==33327==    by 0x486E456: log_info (log.c:102)
+==33327==    by 0x10B8F7: iniciar_planificador (kernel_planificacion.c:53)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 19 bytes in 3 blocks are still reachable in loss record 18 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x491D58E: strdup (strdup.c:42)
+==33327==    by 0x486E8C7: string_duplicate (string.c:43)
+==33327==    by 0x10B25B: registrar_cliente_scheduler (kernel_comunicaciones.c:197)
+==33327==    by 0x10B109: atender_cliente_scheduler (kernel_comunicaciones.c:159)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 20 bytes in 1 blocks are still reachable in loss record 19 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x494F917: __tzstring_len (tzset.c:98)
+==33327==    by 0x494F917: __tzstring (tzset.c:121)
+==33327==    by 0x4951264: __tzfile_read (tzfile.c:408)
+==33327==    by 0x494FC23: tzset_internal (tzset.c:405)
+==33327==    by 0x49505A6: __tz_convert (tzset.c:577)
+==33327==    by 0x486DB83: temporal_get_string_time (temporal.c:44)
+==33327==    by 0x486E720: _log_write_in_level (log.c:146)
+==33327==    by 0x486E456: log_info (log.c:102)
+==33327==    by 0x10B8F7: iniciar_planificador (kernel_planificacion.c:53)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 20 bytes in 4 blocks are still reachable in loss record 20 of 54
+==33327==    at 0x484DCD3: realloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486EE03: string_trim_right (string.c:131)
+==33327==    by 0x486ECEC: string_trim (string.c:108)
+==33327==    by 0x486F107: string_get_string_as_array (string.c:177)
+==33327==    by 0x486B43B: config_get_array_value (config.c:97)
+==33327==    by 0x10BB33: crear_cola_ready (kernel_planificacion.c:99)
+==33327==    by 0x10B7FC: iniciar_planificador (kernel_planificacion.c:31)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 24 bytes in 1 blocks are still reachable in loss record 21 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486B6DB: dictionary_create (dictionary.c:38)
+==33327==    by 0x486B1E3: config_create (config.c:39)
+==33327==    by 0x10F394: iniciar_configuracion (kernel_inicializador.c:6)
+==33327==    by 0x10EB3E: main (kernel_scheduler.c:12)
+==33327== 
+==33327== 24 bytes in 1 blocks are still reachable in loss record 22 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x10B56E: registrar_socket_procesos (kernel_comunicaciones.c:276)
+==33327==    by 0x10B1EB: registrar_cliente_scheduler (kernel_comunicaciones.c:177)
+==33327==    by 0x10B109: atender_cliente_scheduler (kernel_comunicaciones.c:159)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 24 bytes in 3 blocks are still reachable in loss record 23 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C1F0: queue_create (queue.c:22)
+==33327==    by 0x10B271: registrar_cliente_scheduler (kernel_comunicaciones.c:199)
+==33327==    by 0x10B109: atender_cliente_scheduler (kernel_comunicaciones.c:159)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 32 bytes in 1 blocks are still reachable in loss record 24 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486E0A1: log_create (log.c:47)
+==33327==    by 0x10F432: iniciar_logger (kernel_inicializador.c:16)
+==33327==    by 0x10EB48: main (kernel_scheduler.c:13)
+==33327== 
+==33327== 34 bytes in 1 blocks are still reachable in loss record 25 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x491D58E: strdup (strdup.c:42)
+==33327==    by 0x486B1D1: config_create (config.c:38)
+==33327==    by 0x10F394: iniciar_configuracion (kernel_inicializador.c:6)
+==33327==    by 0x10EB3E: main (kernel_scheduler.c:12)
+==33327== 
+==33327== 36 bytes in 3 blocks are still reachable in loss record 26 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x10CEC6: actualizar_contexto_en_pcb (kernel_planificacion.c:556)
+==33327==    by 0x10E19C: atender_peticiones (kernel_peticiones.c:51)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 40 bytes in 1 blocks are still reachable in loss record 27 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x10BAAD: crear_cola_ready (kernel_planificacion.c:91)
+==33327==    by 0x10B7FC: iniciar_planificador (kernel_planificacion.c:31)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 40 bytes in 1 blocks are still reachable in loss record 28 of 54
+==33327==    at 0x484DCD3: realloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486F879: _string_array_push (string.c:333)
+==33327==    by 0x486F822: _string_split (string.c:328)
+==33327==    by 0x486EFA3: string_split (string.c:159)
+==33327==    by 0x486F0DE: string_get_string_as_array (string.c:174)
+==33327==    by 0x486B43B: config_get_array_value (config.c:97)
+==33327==    by 0x10BB33: crear_cola_ready (kernel_planificacion.c:99)
+==33327==    by 0x10B7FC: iniciar_planificador (kernel_planificacion.c:31)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 48 bytes in 1 blocks are still reachable in loss record 29 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x10CE13: actualizar_contexto_en_pcb (kernel_planificacion.c:544)
+==33327==    by 0x10FB5C: handle_io_sleep (kernel_io.c:110)
+==33327==    by 0x10E584: atender_peticiones (kernel_peticiones.c:137)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 48 bytes in 3 blocks are still reachable in loss record 30 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x486C1F9: queue_create (queue.c:23)
+==33327==    by 0x10B271: registrar_cliente_scheduler (kernel_comunicaciones.c:199)
+==33327==    by 0x10B109: atender_cliente_scheduler (kernel_comunicaciones.c:159)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 48 bytes in 3 blocks are still reachable in loss record 31 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486D5E9: list_create_element (list.c:379)
+==33327==    by 0x486D537: list_iterator_add (list.c:359)
+==33327==    by 0x486C40A: list_add (list.c:46)
+==33327==    by 0x10B2B3: registrar_cliente_scheduler (kernel_comunicaciones.c:203)
+==33327==    by 0x10B109: atender_cliente_scheduler (kernel_comunicaciones.c:159)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 48 bytes in 3 blocks are still reachable in loss record 32 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486D5E9: list_create_element (list.c:379)
+==33327==    by 0x486D537: list_iterator_add (list.c:359)
+==33327==    by 0x486C40A: list_add (list.c:46)
+==33327==    by 0x10CEFD: actualizar_contexto_en_pcb (kernel_planificacion.c:558)
+==33327==    by 0x10E19C: atender_peticiones (kernel_peticiones.c:51)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 64 bytes in 4 blocks are still reachable in loss record 33 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10F227: crear_pcb (kernel_pcb.c:24)
+==33327==    by 0x10B93E: iniciar_nuevo_proceso (kernel_planificacion.c:58)
+==33327==    by 0x10E3D1: atender_peticiones (kernel_peticiones.c:102)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 64 bytes in 4 blocks are still reachable in loss record 34 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486D5E9: list_create_element (list.c:379)
+==33327==    by 0x486D537: list_iterator_add (list.c:359)
+==33327==    by 0x486C40A: list_add (list.c:46)
+==33327==    by 0x10B99F: iniciar_nuevo_proceso (kernel_planificacion.c:65)
+==33327==    by 0x10E3D1: atender_peticiones (kernel_peticiones.c:102)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 64 bytes in 4 blocks are still reachable in loss record 35 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10CE96: actualizar_contexto_en_pcb (kernel_planificacion.c:553)
+==33327==    by 0x10E19C: atender_peticiones (kernel_peticiones.c:51)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 64 bytes in 4 blocks are still reachable in loss record 36 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486D5E9: list_create_element (list.c:379)
+==33327==    by 0x486D537: list_iterator_add (list.c:359)
+==33327==    by 0x486C40A: list_add (list.c:46)
+==33327==    by 0x10CC29: planificador_finalizar_proceso (kernel_planificacion.c:496)
+==33327==    by 0x10E1E9: atender_peticiones (kernel_peticiones.c:56)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 77 bytes in 10 blocks are still reachable in loss record 37 of 54
+==33327==    at 0x484DCD3: realloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486EE03: string_trim_right (string.c:131)
+==33327==    by 0x486ECEC: string_trim (string.c:108)
+==33327==    by 0x486B0B4: add_cofiguration.0 (config.c:57)
+==33327==    by 0x486F218: string_iterate_lines (string.c:200)
+==33327==    by 0x486B2AB: config_create (config.c:63)
+==33327==    by 0x10F394: iniciar_configuracion (kernel_inicializador.c:6)
+==33327==    by 0x10EB3E: main (kernel_scheduler.c:12)
+==33327== 
+==33327== 80 bytes in 5 blocks are still reachable in loss record 38 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486C395: list_create (list.c:37)
+==33327==    by 0x10BAD6: crear_cola_ready (kernel_planificacion.c:94)
+==33327==    by 0x10B7FC: iniciar_planificador (kernel_planificacion.c:31)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 120 bytes in 1 blocks are still reachable in loss record 39 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x10F187: crear_pcb (kernel_pcb.c:5)
+==33327==    by 0x10B93E: iniciar_nuevo_proceso (kernel_planificacion.c:58)
+==33327==    by 0x10EB79: main (kernel_scheduler.c:22)
+==33327== 
+==33327== 144 bytes in 3 blocks are still reachable in loss record 40 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x10CE13: actualizar_contexto_en_pcb (kernel_planificacion.c:544)
+==33327==    by 0x10FFF7: handle_io_stdin (kernel_io.c:196)
+==33327==    by 0x10E596: atender_peticiones (kernel_peticiones.c:140)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 160 bytes in 1 blocks are still reachable in loss record 41 of 54
+==33327==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486B700: dictionary_create (dictionary.c:40)
+==33327==    by 0x486B1E3: config_create (config.c:39)
+==33327==    by 0x10F394: iniciar_configuracion (kernel_inicializador.c:6)
+==33327==    by 0x10EB3E: main (kernel_scheduler.c:12)
+==33327== 
+==33327== 163 bytes in 10 blocks are still reachable in loss record 42 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x491D58E: strdup (strdup.c:42)
+==33327==    by 0x486B827: dictionary_put (dictionary.c:73)
+==33327==    by 0x486B0D8: add_cofiguration.0 (config.c:58)
+==33327==    by 0x486F218: string_iterate_lines (string.c:200)
+==33327==    by 0x486B2AB: config_create (config.c:63)
+==33327==    by 0x10F394: iniciar_configuracion (kernel_inicializador.c:6)
+==33327==    by 0x10EB3E: main (kernel_scheduler.c:12)
+==33327== 
+==33327== 216 bytes in 3 blocks are still reachable in loss record 43 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x10B24B: registrar_cliente_scheduler (kernel_comunicaciones.c:196)
+==33327==    by 0x10B109: atender_cliente_scheduler (kernel_comunicaciones.c:159)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 272 bytes in 1 blocks are possibly lost in loss record 44 of 54
+==33327==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==33327==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==33327==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==33327==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==33327==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==33327==    by 0x10B8A4: iniciar_planificador (kernel_planificacion.c:46)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 272 bytes in 1 blocks are possibly lost in loss record 45 of 54
+==33327==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==33327==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==33327==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==33327==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==33327==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==33327==    by 0x10B8CD: iniciar_planificador (kernel_planificacion.c:50)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 272 bytes in 1 blocks are possibly lost in loss record 46 of 54
+==33327==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==33327==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==33327==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==33327==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==33327==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==33327==    by 0x10AC22: conectar_a_kernel_memory (kernel_comunicaciones.c:32)
+==33327==    by 0x10EB61: main (kernel_scheduler.c:19)
+==33327== 
+==33327== 272 bytes in 1 blocks are possibly lost in loss record 47 of 54
+==33327==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==33327==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==33327==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==33327==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==33327==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==33327==    by 0x10FC6B: handle_io_sleep (kernel_io.c:133)
+==33327==    by 0x10E584: atender_peticiones (kernel_peticiones.c:137)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 272 bytes in 1 blocks are possibly lost in loss record 48 of 54
+==33327==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==33327==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==33327==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==33327==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==33327==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==33327==    by 0x110110: handle_io_stdin (kernel_io.c:220)
+==33327==    by 0x10E596: atender_peticiones (kernel_peticiones.c:140)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 320 bytes in 10 blocks are still reachable in loss record 49 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x486BF38: dictionary_create_element (dictionary.c:249)
+==33327==    by 0x486B83B: dictionary_put (dictionary.c:73)
+==33327==    by 0x486B0D8: add_cofiguration.0 (config.c:58)
+==33327==    by 0x486F218: string_iterate_lines (string.c:200)
+==33327==    by 0x486B2AB: config_create (config.c:63)
+==33327==    by 0x10F394: iniciar_configuracion (kernel_inicializador.c:6)
+==33327==    by 0x10EB3E: main (kernel_scheduler.c:12)
+==33327== 
+==33327== 472 bytes in 1 blocks are still reachable in loss record 50 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x48F464D: __fopen_internal (iofopen.c:65)
+==33327==    by 0x48F464D: fopen@@GLIBC_2.2.5 (iofopen.c:86)
+==33327==    by 0x486D9D1: txt_open_for_append (txt.c:23)
+==33327==    by 0x486E130: log_create (log.c:62)
+==33327==    by 0x10F432: iniciar_logger (kernel_inicializador.c:16)
+==33327==    by 0x10EB48: main (kernel_scheduler.c:13)
+==33327== 
+==33327== 480 bytes in 4 blocks are still reachable in loss record 51 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x10F187: crear_pcb (kernel_pcb.c:5)
+==33327==    by 0x10B93E: iniciar_nuevo_proceso (kernel_planificacion.c:58)
+==33327==    by 0x10E3D1: atender_peticiones (kernel_peticiones.c:102)
+==33327==    by 0x10B120: atender_cliente_scheduler (kernel_comunicaciones.c:161)
+==33327==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==33327==    by 0x499AA83: clone (clone.S:100)
+==33327== 
+==33327== 1,024 bytes in 1 blocks are still reachable in loss record 52 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x48F3BA3: _IO_file_doallocate (filedoalloc.c:101)
+==33327==    by 0x4902CDF: _IO_doallocbuf (genops.c:347)
+==33327==    by 0x4901F5F: _IO_file_overflow@@GLIBC_2.2.5 (fileops.c:744)
+==33327==    by 0x49006D4: _IO_new_file_xsputn (fileops.c:1243)
+==33327==    by 0x49006D4: _IO_file_xsputn@@GLIBC_2.2.5 (fileops.c:1196)
+==33327==    by 0x48EC00B: outstring_func (vfprintf-internal.c:239)
+==33327==    by 0x48EC00B: __vfprintf_internal (vfprintf-internal.c:1517)
+==33327==    by 0x48D579E: printf (printf.c:33)
+==33327==    by 0x486DA34: txt_write_in_stdout (txt.c:32)
+==33327==    by 0x486E7EF: _log_write_in_level (log.c:166)
+==33327==    by 0x486E456: log_info (log.c:102)
+==33327==    by 0x10B8F7: iniciar_planificador (kernel_planificacion.c:53)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== 1,360 bytes in 5 blocks are possibly lost in loss record 53 of 54
+==33327==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==33327==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==33327==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==33327==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==33327==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==33327==    by 0x10B4AF: ejecutar_servidor_kernel (kernel_comunicaciones.c:252)
+==33327==    by 0x10EB83: main (kernel_scheduler.c:26)
+==33327== 
+==33327== 4,096 bytes in 1 blocks are still reachable in loss record 54 of 54
+==33327==    at 0x4848899: malloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==33327==    by 0x48F3BA3: _IO_file_doallocate (filedoalloc.c:101)
+==33327==    by 0x4902CDF: _IO_doallocbuf (genops.c:347)
+==33327==    by 0x4901F5F: _IO_file_overflow@@GLIBC_2.2.5 (fileops.c:744)
+==33327==    by 0x49006D4: _IO_new_file_xsputn (fileops.c:1243)
+==33327==    by 0x49006D4: _IO_file_xsputn@@GLIBC_2.2.5 (fileops.c:1196)
+==33327==    by 0x48F4A9C: fputs (iofputs.c:38)
+==33327==    by 0x486D9FA: txt_write_in_file (txt.c:27)
+==33327==    by 0x486E7A1: _log_write_in_level (log.c:158)
+==33327==    by 0x486E456: log_info (log.c:102)
+==33327==    by 0x10B8F7: iniciar_planificador (kernel_planificacion.c:53)
+==33327==    by 0x10EB52: main (kernel_scheduler.c:14)
+==33327== 
+==33327== LEAK SUMMARY:
+==33327==    definitely lost: 0 bytes in 0 blocks
+==33327==    indirectly lost: 0 bytes in 0 blocks
+==33327==      possibly lost: 2,720 bytes in 10 blocks
+==33327==    still reachable: 8,376 bytes in 113 blocks
+==33327==         suppressed: 0 bytes in 0 blocks
+==33327== 
+==33327== For lists of detected and suppressed errors, rerun with: -s
+==33327== ERROR SUMMARY: 6 errors from 6 contexts (suppressed: 0 from 0)

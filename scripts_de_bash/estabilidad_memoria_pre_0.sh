@@ -1,7 +1,7 @@
 #!/bin/bash
 
 
-echo "inicio prueba de estabilidad con VALGRIND:"
+echo "inicio prueba de estabilidad de memoria_pre_ 0 con VALGRIND:"
 
 
 
@@ -14,7 +14,7 @@ xterm -e "bash -c 'cd swap && valgrind --leak-check=full --log-file=../reportes_
 sleep 2
 
 # Memory Stick
-xterm -e "bash -c 'cd memory_stick && valgrind --leak-check=full --log-file=../reportes_de_valgrind/reporte_stick.txt ./bin/memory_stick config/memory_stick.config 256; exec bash'" &
+xterm -e "bash -c 'cd memory_stick && valgrind --leak-check=full --log-file=../reportes_de_valgrind/reporte_stick1.txt ./bin/memory_stick config/memory_stick.config 256; exec bash'" &
 sleep 2
 
 # Kernel Scheduler

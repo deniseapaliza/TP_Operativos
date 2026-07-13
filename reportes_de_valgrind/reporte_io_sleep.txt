@@ -1,27 +1,15 @@
-==23400== Memcheck, a memory error detector
-==23400== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
-==23400== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
-==23400== Command: ./bin/io config/io.config SLEEP
-==23400== Parent PID: 23398
-==23400== 
-==23400== 
-==23400== Process terminating with default action of signal 1 (SIGHUP)
-==23400==    at 0x499C6F0: recv (recv.c:28)
-==23400==    by 0x10B0C7: recibir_operacion (conexiones.c:65)
-==23400==    by 0x10A781: main (io.c:36)
-==23400== 
-==23400== HEAP SUMMARY:
-==23400==     in use at exit: 6,052 bytes in 21 blocks
-==23400==   total heap usage: 188 allocs, 167 frees, 19,228 bytes allocated
-==23400== 
-==23400== LEAK SUMMARY:
-==23400==    definitely lost: 0 bytes in 0 blocks
-==23400==    indirectly lost: 0 bytes in 0 blocks
-==23400==      possibly lost: 0 bytes in 0 blocks
-==23400==    still reachable: 6,052 bytes in 21 blocks
-==23400==         suppressed: 0 bytes in 0 blocks
-==23400== Reachable blocks (those to which a pointer was found) are not shown.
-==23400== To see them, rerun with: --leak-check=full --show-leak-kinds=all
-==23400== 
-==23400== For lists of detected and suppressed errors, rerun with: -s
-==23400== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+==33361== Memcheck, a memory error detector
+==33361== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==33361== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==33361== Command: ./bin/io config/io.config SLEEP
+==33361== Parent PID: 33360
+==33361== 
+==33361== 
+==33361== HEAP SUMMARY:
+==33361==     in use at exit: 0 bytes in 0 blocks
+==33361==   total heap usage: 495 allocs, 495 frees, 27,315 bytes allocated
+==33361== 
+==33361== All heap blocks were freed -- no leaks are possible
+==33361== 
+==33361== For lists of detected and suppressed errors, rerun with: -s
+==33361== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

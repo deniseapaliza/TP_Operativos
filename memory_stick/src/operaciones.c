@@ -69,18 +69,6 @@ void atender_operaciones(int socket){
                     break;
                 }
 
-                /*
-                buffer = malloc(size);
-                if(buffer == NULL){
-                    log_error(logger, "Error malloc escritura");
-                    break;
-                }
-                if(recv(socket, buffer, size, MSG_WAITALL) <= 0){
-                    free(buffer);
-                    break;
-                }
-                */
-
                 usleep(memory_delay * 1000);
 
                 pthread_mutex_lock(&mutex_memoria);

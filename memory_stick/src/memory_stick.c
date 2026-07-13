@@ -21,12 +21,12 @@ int main(int argc, char* argv[]) {
 
     tamanio_memoria = atoi(argv[2]);
 
-    char* puerto = config_get_string_value(config, "PUERTO_ESCUCHA");
+    int stick_id = config_get_int_value(config, "STICK_ID");
     char log_filename[64];
-    snprintf(log_filename, sizeof(log_filename), "memory_stick_%s_%d.log", puerto, tamanio_memoria);
+    snprintf(log_filename, sizeof(log_filename), "memory_stick_%d_%d.log", stick_id, tamanio_memoria);
     logger = log_create(log_filename, "MEMORY_STICK", 1, log_level);
 
-    memoria = malloc(tamanio_memoria);
+    memoria = calloc(tamanio_memoria, 1);//inicializa todo a 0
     if(memoria == NULL){
         log_error(logger, "Error reservando memoria");
         return EXIT_FAILURE;

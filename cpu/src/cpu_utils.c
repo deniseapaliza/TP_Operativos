@@ -81,7 +81,7 @@ uint32_t traducir_de_logica_a_fisica(t_contexto* ctx, int dir_logica, int tamani
 
     t_segmento* segmento_real = NULL;
 
-    log_info(logger,"DI=%d TAM_MAX=%d -> segmento=%d offset=%d",dir_logica,TAM_MAX_SEGMENTO_GLOBAL,num_segmento,desplazamiento);// debug
+    log_debug(logger,"DI=%d TAM_MAX=%d -> segmento=%d offset=%d",dir_logica,TAM_MAX_SEGMENTO_GLOBAL,num_segmento,desplazamiento);// debug
 
     log_debug(logger,"Cantidad de segmentos: %d",list_size(tabla));// debug
 
@@ -152,8 +152,8 @@ void* leer_de_memoria(uint32_t fisica_inicial, int tamanio_total, int pid) {
         void* valor_leido = list_get(respuesta, 0);
         memcpy(buffer + bytes_leidos, valor_leido, bytes_a_leer);
 
-        log_info(logger, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %.*s", pid, fisica_actual, bytes_a_leer, (char*)valor_leido);
-
+        log_info(logger, "PID: %d - Acción: LEER - Dirección Física: %d - Valor: %d", pid, fisica_actual, *(uint8_t*)valor_leido);
+        
         list_destroy_and_destroy_elements(respuesta, free);
         bytes_leidos += bytes_a_leer;
         fisica_actual += bytes_a_leer;
@@ -190,8 +190,8 @@ bool escribir_en_memoria(uint32_t fisica_inicial, void* valor_a_escribir, int ta
             bytes_a_escribir = bytes_disponibles_en_stick;
         }
         
-        log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %.*s", pid, fisica_actual, bytes_a_escribir, (char*)(valor_a_escribir + bytes_escritos));
-
+        log_info(logger, "PID: %d - Acción: ESCRIBIR - Dirección Física: %d - Valor: %d", pid, fisica_actual, *(uint8_t*)(valor_a_escribir + bytes_escritos));
+        
         t_paquete* paquete = crear_paquete(OP_ESCRITURA);
         agregar_a_paquete(paquete, &direccion_local, sizeof(int));
         agregar_a_paquete(paquete, &bytes_a_escribir, sizeof(int));

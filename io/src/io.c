@@ -24,7 +24,10 @@ int main(int argc, char* argv[]) {
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
     t_log_level log_level = log_level_from_string(log_level_str);
 
-	logger = log_create("io.log", "IO", 1, log_level);
+	char nombre_log[64];
+    snprintf(nombre_log, sizeof(nombre_log), "io_%s.log", tipo_io);
+
+    logger = log_create(nombre_log, tipo_io, true, log_level);
 
 	//primero conectamos con el kernel scheduler
 	conectar_a_scheduler();

@@ -5,7 +5,7 @@ void atender_al_memory(int socket) {
         op_code codigo = recibir_operacion(socket);
 
         if (codigo == -1){
-            log_warning(logger, "El cliente %d se desconectó.", socket);
+            log_error(logger, "Se desconectó el Kernel Memory");
             break;
         }
 

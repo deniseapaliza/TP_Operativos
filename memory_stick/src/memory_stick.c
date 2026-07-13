@@ -19,9 +19,12 @@ int main(int argc, char* argv[]) {
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
     t_log_level log_level = log_level_from_string(log_level_str);
 
-    logger = log_create("memory_stick.log", "MEMORY_STICK", 1, log_level);
-
     tamanio_memoria = atoi(argv[2]);
+
+    char* puerto = config_get_string_value(config, "PUERTO_ESCUCHA");
+    char log_filename[64];
+    snprintf(log_filename, sizeof(log_filename), "memory_stick_%s_%d.log", puerto, tamanio_memoria);
+    logger = log_create(log_filename, "MEMORY_STICK", 1, log_level);
 
     memoria = malloc(tamanio_memoria);
     if(memoria == NULL){

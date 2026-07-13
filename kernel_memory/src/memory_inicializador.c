@@ -23,6 +23,11 @@ void ejecutar_servidor_memory() {
     char* puerto = config_get_string_value(config, "PUERTO_ESCUCHA");
     int server_fd = iniciar_servidor(NULL, puerto); // NULL para escuchar en cualquier IP
 
+    if (server_fd == -1) {
+        log_error(logger, "Fallo al iniciar servidor en puerto %s.", puerto);
+        exit(EXIT_FAILURE);
+    }
+
     log_info(logger, "Kernel Memory escuchando en puerto %s", puerto);
 
     while (1) {

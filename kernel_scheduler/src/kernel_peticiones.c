@@ -18,6 +18,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
 
             if (datos == NULL || list_size(datos) < 2) {
                 log_error(logger, "DESALOJO_PROCESO: paquete incompleto");
+                list_destroy_and_destroy_elements(datos, free);
                 break;
             }
 
@@ -43,7 +44,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 if (hay_contexto) {
                     list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
                 }
-                    list_destroy(datos);
+                list_destroy_and_destroy_elements(datos, free);
                     break;
             }
             if (hay_contexto) {
@@ -80,7 +81,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 if (hay_contexto) {
                     list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
                 }
-                list_destroy(datos);
+                list_destroy_and_destroy_elements(datos, free);
             break;
             }
 
@@ -99,7 +100,6 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 char *path = (char *)list_get(datos, 2);
                 int prioridad = atoi((char *)list_get(datos, 3));
                 iniciar_nuevo_proceso(path, prioridad);
-                // FIX: padre no se re-despacha directamente; vuelve a READY y el planificador lo manda
                 pasar_a_ready(pcb);
                 marcar_cpu_libre(socket);
             }
@@ -210,12 +210,13 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 if (pcb->estado != EXIT) {          // ← agregar este chequeo
                     pasar_a_ready(pcb);         // ← antes: enviar_contexto_a_cpu(pcb, socket)
                     marcar_cpu_libre(socket);
+                }
             }
             
             list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
             list_destroy_and_destroy_elements(datos, free);
             break;
-        }
+        
         }
         case MENSAJE:{
             recibir_mensaje(socket);

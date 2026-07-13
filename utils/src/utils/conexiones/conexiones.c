@@ -51,7 +51,10 @@ t_contexto* recibir_contexto(int socket) {
 }
 
 void destruir_contexto(t_contexto* ctx) {
-    if (ctx != NULL) {
+     if (ctx != NULL) {
+        if (ctx->tabla_de_segmentos != NULL) {
+            list_destroy_and_destroy_elements(ctx->tabla_de_segmentos, free);
+        }
         free(ctx);
     }
 }

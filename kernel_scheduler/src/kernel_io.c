@@ -118,11 +118,13 @@ void handle_io_sleep(int socket) {
         destruir_contexto(ctx);
         return;
     }
-    pcb->io_op_pendiente          = OP_IO_SLEEP;
+    pthread_mutex_lock(&mutex_lista_global);
+    pcb->io_op_pendiente = OP_IO_SLEEP;
     pcb->tiempo_bloqueo_pendiente = tiempo_ms;
-
     pcb->estado = BLOCK;
     pcb->quantum_id++;
+    pthread_mutex_unlock(&mutex_lista_global);
+    
     pthread_mutex_lock(&mutex_cola_block);
     list_add(cola_block, pcb);
     pthread_mutex_unlock(&mutex_cola_block);

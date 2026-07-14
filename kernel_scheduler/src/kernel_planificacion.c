@@ -346,7 +346,9 @@ void pasar_a_exec(t_pcb* pcb, t_cpu* cpu) {
     cpu->proceso_actual = pcb;
     pthread_mutex_unlock(&mutex_cpus);
 
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXEC;
+    pthread_mutex_unlock(&mutex_lista_global);
     
     log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
     
@@ -452,11 +454,11 @@ void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit mo
 
     char* motivo_str;
     switch (motivo) {
-        case MOTIVO_EXIT:            motivo_str = "EXIT";       break;
-        case MOTIVO_SEG_FAULT:       motivo_str = "SEG_FAULT";  break;
-        case MOTIVO_CORRUP_MEM:      motivo_str = "CORRUP_MEM"; break; //(corrupción de memoria)
+        case MOTIVO_EXIT:                             motivo_str = "EXIT";       break;
+        case MOTIVO_SEG_FAULT:                        motivo_str = "SEG_FAULT";  break;
+        case MOTIVO_CORRUP_MEM:                       motivo_str = "CORRUP_MEM"; break; //(corrupción de memoria)
         case MOTIVO_ERROR_COMUNICACIONES_CON_MEMORIA: motivo_str = "ERROR_COMUNICACION_CON_MEMORIA"; break;
-        default:                     motivo_str = "DESCONOCIDO";break;
+        default:                                      motivo_str = "DESCONOCIDO";break;
     }
 
     log_info(logger, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->pid);

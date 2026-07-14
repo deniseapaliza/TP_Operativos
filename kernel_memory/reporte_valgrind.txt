@@ -1,6 +1,0 @@
-==2763== Memcheck, a memory error detector
-==2763== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
-==2763== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
-==2763== Command: ./bin/kernel_memory config/kernel_memory.config
-==2763== Parent PID: 1859
-==2763== 

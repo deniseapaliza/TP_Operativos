@@ -105,7 +105,7 @@ void ver_de_des_suspender_procesos() {
         }
         pasar_a_ready(pcb);
     }else{ 
-            break; //i++?
+            break;
         }
     }
     
@@ -177,15 +177,6 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
             registrar_socket_procesos(id_cpu, socket);
             log_info(logger, "## CPU %d Conectada (CANAL PARA PROCESOS)", id_cpu);
 
-            //sem_post(&sem_cpu_libre); 
-
-            /*
-            // registramos como disponible a la cpu
-            fd_cpu = socket;
-            agregar_cpu(socket); 
-            
-            log_info(logger, "## CPU %d Conectada", id_cpu);             
-            */
             break;
         }
         

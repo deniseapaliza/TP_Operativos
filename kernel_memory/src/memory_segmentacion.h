@@ -5,10 +5,7 @@
 #include "memory_procesos.h"
 
 
-/* ================================================================
- * NUEVO (check 3): hueco libre en el espacio de usuario
- * Se usa para Best Fit / Worst Fit y para compactación.
- * ================================================================ */
+// Se usa para Best Fit / Worst Fit y para compactación.
 typedef struct {
     int base;
     int tamanio;

@@ -11,6 +11,3 @@ int fd_kernel_memory;
 
 FILE *swap_file;
 
-
-
-

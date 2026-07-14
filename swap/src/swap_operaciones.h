@@ -11,8 +11,3 @@ void leer_swap(int socket, int num_bloque);
 
 
 #endif
-
-
-
-
-

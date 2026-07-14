@@ -32,23 +32,6 @@ void atender_al_memory(int socket) {
     }
 }
 
-/*
-FILE *swap_file;
-swap_file=fopen("swap_file.bin","wb+");
-
-tipo aux;
-
-fwrite(&aux, sizeof(tipo), 1, swap_file);
-
-while(!feof(swap_file)){
-
-}
-
-fclose(swap_file);
-*/
-
-/*escribir_swap: recibe número de bloque y su contenido. devuelve un op_code escritura_exitosa al
-memory.  “## Escritura del bloque: <NUMERO_BLOQUE>”*/
 
 /*
 Para esta operación se recibirá el número de bloque a escribir y su contenido asociado.

@@ -40,26 +40,6 @@ void pedir_sticks_a_memoria(){
         }
     }
 
-    /*
-    log_info(logger, "Recibi %d memory sticks", cant);
-
-    int indice = 1; 
-    int base_acumulada = 0;
-    int base_fisica_de_este_stick;
-
-    for(int i = 0; i < cant; i++) {
-                                                                        
-        char* ip = list_get(lista_de_sticks, indice++);     
-        char* puerto = list_get(lista_de_sticks, indice++);   
-        int tamanio = *(int*) list_get(lista_de_sticks, indice++);
-
-        base_fisica_de_este_stick = base_acumulada; 
-        base_acumulada = base_acumulada + tamanio; 
-
-        conectar_y_guardar_stick(ip, puerto, tamanio, base_fisica_de_este_stick);
-    }
-    */
-
     list_destroy_and_destroy_elements(lista_de_sticks, free);
 }
 
@@ -107,10 +87,6 @@ void conectar_a_kernel_memory() {
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0);
     send(fd_kernel_memory, &id_cpu, sizeof(int), 0);
 	log_info(logger, "CPU %d conectada al Kernel Memory", id_cpu);
-
-	//t_paquete* paquete = crear_paquete(PEDIR_STICKS); 
-	//enviar_paquete(paquete, fd_kernel_memory);
-	//eliminar_paquete(paquete);
     
     pedir_config_a_memory();
     pedir_sticks_a_memoria(); //este es opcional porque tranquilamente cou podria arrancar con la lsita vacia y pedir a medida que necesite
@@ -152,53 +128,6 @@ void conectar_a_scheduler(){
     usleep(100000); //REVISAR
 }
 
-/*
-void conectar_a_memory_stick(int id_cpu, t_config* config){
-	char *ip = config_get_string_value(config, "IP_MEMORY_STICK");
-	char *puerto = config_get_string_value(config, "PUERTO_MEMORY_STICK");
-
-	fd_memory_stick = crear_conexion(ip, puerto);
-	if(fd_memory_stick == -1){
-		log_error(logger, "Error al conectar con Memory Stick");
-		return;
-	}
-	//LE DECIMOS QUE SOMOS EL CIENTE CPU AL SERVIDOR
-	t_modulo mi_identidad = MOD_CPU;
-
-    send(fd_memory_stick, &mi_identidad, sizeof(int), 0);
-    send(fd_memory_stick, &id_cpu, sizeof(int), 0);
-
-    log_info(logger, "CPU %d conectada a Memory Stick", id_cpu);
-
-	//SE QUEDA ESPERANDO ORDENES
-	
-    while(1) {
-        int cod_op = recibir_operacion(fd_memory_stick);
-        if(cod_op == -1) break; // Se desconectó
-    }
-	
-	//close(fd_memory_stick);
-
-*/
-/*
-void finalizar_ejecucion_en_cpu(t_contexto* ctx, t_motivo_desalojo motivo) {
-    t_paquete* paquete = crear_paquete(DEVOLUCION_EXIT);
-    empaquetar_contexto(paquete, ctx);
-    agregar_a_paquete(paquete, &motivo, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler);
-    eliminar_paquete(paquete);
-}
-
-
-void enviar_desalojo(t_contexto* ctx, t_motivo_desalojo motivo) {
-    t_paquete* paquete = crear_paquete(motivo);
-    empaquetar_contexto(paquete, ctx);
-    agregar_a_paquete(paquete, &motivo, sizeof(int));
-    enviar_paquete(paquete, fd_scheduler);
-    eliminar_paquete(paquete);
-}
-*/
-
 void solicitar_syscall_al_kernel(int pid, char** tokens) {
     t_paquete* paquete = crear_paquete(PAUSAR_POR_SYSCALL);
 
@@ -231,8 +160,6 @@ void enviar_contexto_a_memoria(t_contexto* ctx) {
     
 	log_debug(logger, "## PID: %d - Contexto actualizado en Memoria", ctx->pid);
 }
-
-
 
 
 t_contexto pedir_contexto_a_memoria(int pid) {
@@ -288,7 +215,6 @@ t_contexto pedir_contexto_a_memoria(int pid) {
     return contexto_recibido;
 
 }
-   
 
 
 char* pedir_instruccion_a_memoria(int pid, int pc) {
@@ -312,7 +238,7 @@ char* pedir_instruccion_a_memoria(int pid, int pc) {
         return strdup("ERROR");
     }
 
-    log_debug(logger, "DEBUG FETCH cod_op=%d", cod_op);//debug
+    log_debug(logger, "DEBUG FETCH cod_op=%d", cod_op);
 
     t_list* args = recibir_paquete(fd_kernel_memory);
     

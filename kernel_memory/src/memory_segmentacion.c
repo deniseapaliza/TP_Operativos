@@ -60,7 +60,7 @@ int eliminar_segmento(int pid, int id_seg) {
         return -1;
     }
 
-    /* Buscar el segmento por id */
+    // Buscar el segmento por id
     int idx = -1;
     t_segmento* seg = NULL;
     for (int i = 0; i < list_size(p->contexto.tabla_de_segmentos); i++) {
@@ -79,13 +79,13 @@ int eliminar_segmento(int pid, int id_seg) {
     list_remove_and_destroy_element(p->contexto.tabla_de_segmentos, idx, free);
     pthread_mutex_unlock(&mutex_procesos);
 
-    /* Devolver el espacio y fusionar huecos adyacentes */
+    //Devolver el espacio y fusionar huecos adyacentes
     pthread_mutex_lock(&mutex_huecos);
     t_hueco* nuevo_hueco    = malloc(sizeof(t_hueco));
     nuevo_hueco->base       = base_liberada;
     nuevo_hueco->tamanio    = tamanio_liberado;
     list_add(huecos_libres, nuevo_hueco);
-    fusionar_huecos_adyacentes();   /* ordena + fusiona */
+    fusionar_huecos_adyacentes();
     pthread_mutex_unlock(&mutex_huecos);
 
     log_info(logger, "PID %d: segmento %d eliminado (base=%d, limite=%d)", pid, id_seg, base_liberada, tamanio_liberado);
@@ -98,13 +98,13 @@ int crear_segmento(int pid, int id_seg, int tamanio) {
     if(tamanio > max_size){
         log_error(logger,"PID %d intenta crear segmento %d de tamaño %d > SEGMENT_MAX_SIZE (%d)",pid, id_seg, tamanio, max_size);
 
-        return -1; // o el código que ya usen para error
+        return -1;
     }
 
     pthread_mutex_lock(&mutex_procesos);
     pthread_mutex_lock(&mutex_huecos);
 
-    /* 1. Calcular espacio libre total */
+    // 1. Calcular espacio libre total
     int total_libre = 0;
     for (int i = 0; i < list_size(huecos_libres); i++) {
         t_hueco* h = list_get(huecos_libres, i);
@@ -114,13 +114,12 @@ int crear_segmento(int pid, int id_seg, int tamanio) {
     if (total_libre < tamanio) {
         pthread_mutex_unlock(&mutex_huecos);
         pthread_mutex_unlock(&mutex_procesos);
-        log_warning(logger, "PID %d seg %d: sin memoria (%d disponible, %d pedido)",
-                    pid, id_seg, total_libre, tamanio);
+        log_warning(logger, "PID %d seg %d: sin memoria (%d disponible, %d pedido)", pid, id_seg, total_libre, tamanio);
         return -1;
     }
 
-    /* 2. Buscar hueco contiguo */
-    t_hueco* hueco = seleccionar_hueco(tamanio);  /* llama a best o worst */
+    // 2. Buscar hueco contiguo
+    t_hueco* hueco = seleccionar_hueco(tamanio);  // llama a best o worst
 
     if (hueco == NULL) {
         pthread_mutex_unlock(&mutex_huecos);
@@ -129,29 +128,29 @@ int crear_segmento(int pid, int id_seg, int tamanio) {
         return -2;
     }
 
-    /* 3. Reservar el espacio dentro del hueco */
+    // 3. Reservar el espacio dentro del hueco
     int base_asignada = hueco->base;
 
     if (hueco->tamanio == tamanio) {
-        /* hueco exacto: eliminarlo */
+        // hueco exacto: eliminarlo
         int idx = -1;
         for (int i = 0; i < list_size(huecos_libres); i++) {
             if (list_get(huecos_libres, i) == hueco) { idx = i; break; }
         }
         list_remove_and_destroy_element(huecos_libres, idx, free);
     } else {
-        /* hueco más grande: recortarlo desde adelante */
+        // hueco más grande: recortarlo desde adelante
         hueco->base    += tamanio;
         hueco->tamanio -= tamanio;
     }
 
     pthread_mutex_unlock(&mutex_huecos);
 
-    /* 4. Registrar el segmento en la tabla del proceso */
-    t_segmento* seg  = malloc(sizeof(t_segmento));
+    // 4. Registrar el segmento en la tabla del proceso
+    t_segmento* seg = malloc(sizeof(t_segmento));
     seg->id_segmento = id_seg;
-    seg->base        = base_asignada; // donde arranca en la memoria física global
-    seg->limite      = tamanio; // tamaño reservado
+    seg->base = base_asignada; // donde arranca en la memoria física global
+    seg->limite = tamanio; // tamaño reservado
 
     
     t_proceso_memoria* p = buscar_proceso(pid);
@@ -170,19 +169,17 @@ int crear_segmento(int pid, int id_seg, int tamanio) {
 
 void compactar_memoria(void)
 {
-    /*
-     * Precondición: todas las CPUs ya fueron desalojadas.
-     * Tarea de esta función: actualizar las bases en las tablas
-     * de segmentos y reconstruir huecos_libres con un único hueco.
-     * El movimiento físico real de datos (leer del stick viejo,
-     * escribir en el nuevo) se hace en op_compactar() de
-     * memory_operaciones.c porque necesita los sockets.
-     */
+    /*Precondición: todas las CPUs ya fueron desalojadas.
+      Tarea de esta función: actualizar las bases en las tablas
+      de segmentos y reconstruir huecos_libres con un único hueco.
+      El movimiento físico real de datos (leer del stick viejo,
+      escribir en el nuevo) se hace en op_compactar() de
+      memory_operaciones.c porque necesita los sockets.*/
 
     //pthread_mutex_lock(&mutex_procesos);
     //pthread_mutex_lock(&mutex_huecos);
 
-    /* Calcular la memoria total (segmentos + huecos = constante) */
+    // Calcular la memoria total (segmentos + huecos = constante)
     int memoria_total = 0;
     for (int i = 0; i < list_size(huecos_libres); i++)
     {
@@ -199,7 +196,7 @@ void compactar_memoria(void)
         }
     }
 
-    /* Reubicar cada segmento en forma contigua desde la dirección 0 */
+    // Reubicar cada segmento en forma contigua desde la dirección 0
     int cursor = 0;
     for (int i = 0; i < list_size(procesos); i++)
     {
@@ -214,7 +211,7 @@ void compactar_memoria(void)
         }
     }
 
-    /* Reemplazar todos los huecos por uno único al final */
+    // Reemplazar todos los huecos por uno único al final
     list_destroy_and_destroy_elements(huecos_libres, free);
     huecos_libres = list_create();
 
@@ -224,8 +221,7 @@ void compactar_memoria(void)
         unico->base = cursor;
         unico->tamanio = memoria_total - cursor;
         list_add(huecos_libres, unico);
-        log_info(logger, "Compactación: hueco final base=%d tamaño=%d",
-                 unico->base, unico->tamanio);
+        log_info(logger, "Compactación: hueco final base=%d tamaño=%d", unico->base, unico->tamanio);
     }
 
     //pthread_mutex_unlock(&mutex_huecos);
@@ -234,7 +230,7 @@ void compactar_memoria(void)
 
 void agregar_hueco(int base, int tamanio) {
     t_hueco* hueco = malloc(sizeof(t_hueco));
-    hueco->base    = base;
+    hueco->base = base;
     hueco->tamanio = tamanio;
  
     pthread_mutex_lock(&mutex_huecos);
@@ -255,7 +251,7 @@ void agregar_hueco(int base, int tamanio) {
 }
  
 void fusionar_huecos_adyacentes(void) {
-    /* PRECONDICIÓN: mutex_huecos tomado por el caller */
+    // PRECONDICIÓN!: mutex_huecos tomado por el caller
     list_sort(huecos_libres, (void*) comparar_huecos_por_base);
  
     int i = 0;

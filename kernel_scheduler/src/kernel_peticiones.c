@@ -161,7 +161,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
             if(pcb != NULL) {
                 actualizar_contexto_en_pcb(pcb, &ctx);
                 crear_mutex(pcb, nombre_mutex);
-                pasar_a_ready(pcb); // ← antes: enviar_contexto_a_cpu(pcb, socket)
+                pasar_a_ready(pcb);
                 marcar_cpu_libre(socket);
             }
 
@@ -185,7 +185,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 mutex_lock(pcb, nombre_mutex, socket);
 
                 if (pcb->estado == EXEC){
-                    pasar_a_ready(pcb);         // ← antes: enviar_contexto_a_cpu(pcb, socket)
+                    pasar_a_ready(pcb); 
                     marcar_cpu_libre(socket);
                 }
             }
@@ -207,8 +207,8 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
             if(pcb != NULL) {
                 actualizar_contexto_en_pcb(pcb, &ctx);
                 mutex_unlock(pcb, nombre_mutex, socket);
-                if (pcb->estado != EXIT) {          // ← agregar este chequeo
-                    pasar_a_ready(pcb);         // ← antes: enviar_contexto_a_cpu(pcb, socket)
+                if (pcb->estado != EXIT) {  
+                    pasar_a_ready(pcb);         
                     marcar_cpu_libre(socket);
                 }
             }

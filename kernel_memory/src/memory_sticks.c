@@ -22,10 +22,8 @@ t_info_stick* obtener_stick_para_dir(uint32_t dir_fisica, int* base_stick_out) {
     log_error(logger, "Dirección física %d no pertenece a ningún stick", dir_fisica);
     return NULL;
 }
-/*
- * Abre conexión al stick, hace handshake, lee `tamanio` bytes desde `dir_local`.
- * Devuelve buffer con los datos (caller debe liberarlo), o NULL si falla.
- */
+/* Abre conexión al stick, hace handshake, lee `tamanio` bytes desde `dir_local`.
+   Devuelve buffer con los datos (caller debe liberarlo), o NULL si falla.*/
 void* leer_de_stick(t_info_stick* stick, int dir_local, int tamanio) {
     pthread_mutex_lock(&stick->mutex_fd);
     
@@ -65,9 +63,7 @@ void* leer_de_stick(t_info_stick* stick, int dir_local, int tamanio) {
     return buffer_final;
 }
 
-/*
- * Abre conexión al stick, hace handshake, escribe `tamanio` bytes en `dir_local`.
- */
+// Abre conexión al stick, hace handshake, escribe `tamanio` bytes en `dir_local`.
 void escribir_en_stick(t_info_stick* stick, int dir_local, void* datos, int tamanio) {
     pthread_mutex_lock(&stick->mutex_fd);
     
@@ -134,9 +130,7 @@ void* leer_fisico(uint32_t dir_fisica, int tamanio) {
     return buffer;
 }
 
-/*
- * Escribe `tamanio` bytes de `datos` a partir de `dir_fisica` (puede abarcar varios sticks).
- */
+//Escribe `tamanio` bytes de `datos` a partir de `dir_fisica` (puede abarcar varios sticks).
 void escribir_fisico(uint32_t dir_fisica, void* datos, int tamanio) {
     int escrito = 0;
     uint32_t dir_act = dir_fisica;

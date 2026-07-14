@@ -45,10 +45,6 @@ void procesar() {
         
             // Aquí adentro ocurre el FETCH-DECODE-EXECUTE
             ejecutar_ciclo_instruccion(&ctx);
-            // guardamos el contexto actualizado antes de liberar la CPU, cuando termina guardamos los cambios
-            //int cod_guardar = GUARDAR_CONTEXTO;
-            //send(fd_kernel_memory, &cod_guardar, sizeof(int), 0);
-            //send(fd_kernel_memory, &ctx, sizeof(t_contexto), 0);
             if (ctx.tabla_de_segmentos != NULL) {
                 list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
             }
@@ -58,7 +54,6 @@ void procesar() {
         }
     }
     
-
 }
 
 

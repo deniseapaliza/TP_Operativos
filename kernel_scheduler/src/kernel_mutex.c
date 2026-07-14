@@ -35,8 +35,7 @@ void propagar_herencia_prioridad(t_pcb* pcb_bloqueado) {
     t_pcb* duenio_actual = mutex_esperado->duenio;
 
     if (duenio_actual->prioridad_actual < pcb_bloqueado->prioridad_actual) {
-        log_info(logger, "HERENCIA TRANSITIVA: PID %d eleva prioridad a %d por PID %d", 
-                 duenio_actual->pid, pcb_bloqueado->prioridad_actual, pcb_bloqueado->pid);
+        log_info(logger, "HERENCIA TRANSITIVA: PID %d eleva prioridad a %d por PID %d", duenio_actual->pid, pcb_bloqueado->prioridad_actual, pcb_bloqueado->pid);
         
         duenio_actual->prioridad_actual = pcb_bloqueado->prioridad_actual;
 
@@ -83,12 +82,6 @@ void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu){
 
         log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
 
-        /*t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
-        args_susp->pcb = pcb;
-        pthread_t hilo_susp;
-        pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
-        pthread_detach(hilo_susp); */
-        
         aplicar_herencia(duenio);
         // Liberar la CPU para que atienda otro proceso
         marcar_cpu_libre(socket_cpu);
@@ -111,9 +104,6 @@ void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu){
 
     if (mutex->duenio != pcb) {
         log_warning(logger, "## (%d) intentó liberar mutex '%s' que no le pertenece", pcb->pid, nombre);
-        //pasar_a_exit(pcb);
-        //marcar_cpu_libre(socket_cpu);
-        //el proceso continua normalmente?
         return;
     }
 

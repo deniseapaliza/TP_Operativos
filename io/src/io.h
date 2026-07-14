@@ -6,12 +6,9 @@
 #include <commons/log.h>
 #include <commons/config.h>
 
-// utils
 #include "utils/conexiones/conexiones.h"
 #include "utils/protocolos/protocolo.h"
 
-// Función principal del IO
-//void iniciar_io(char* path_config);
 void conectar_a_scheduler();
 
 extern int fd_scheduler;

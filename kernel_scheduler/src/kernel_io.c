@@ -234,7 +234,6 @@ void handle_io_stdin(int socket) {
         despachar_siguiente_en_io(io);
     }
 
-    // DE MAS? marcar_cpu_libre(socket);
     free(nombre_io);
     destruir_contexto(ctx);
 }
@@ -469,21 +468,12 @@ void solicitar_escritura_kernel_memory(int pid, uint32_t dir_fisica, void* datos
 
     op_code op = recibir_operacion(fd_kernel_memory);
 
-
-    //log_info(logger, "Antes de recibir paquete");
-    //t_list* args = recibir_paquete(fd_kernel_memory);
-    //log_info(logger, "Despues de recibir paquete");
-    //list_destroy_and_destroy_elements(args, free);
-
     
     if (op != RESPUESTA_DE_ESCRITURA) {
         log_error(logger, "Error al escribir desde IO. Codigo: %d", op);
         pthread_mutex_unlock(&mutex_fd_km);
         return;
     }
-    /*FIX: recibir ACK con paquete para confirmar sincronización, me marcaron esto pero es lo mismo que corregimos la otra vez
-    t_list* ack = recibir_paquete(fd_kernel_memory);
-    if(ack) list_destroy_and_destroy_elements(ack, free);*/
 
     pthread_mutex_unlock(&mutex_fd_km);
 }

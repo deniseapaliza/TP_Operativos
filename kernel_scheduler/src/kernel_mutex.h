@@ -3,8 +3,6 @@
 
 
 #include "kernel_planificacion.h"
-//#include "utils/protocolos/protocolo.h"
-//#include "utils/conexiones/conexiones.h"
 #include "kernel_pcb.h"
 #include "kernel_utils.h"
 

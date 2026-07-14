@@ -33,8 +33,4 @@ extern pthread_mutex_t mutex_memoria;
 extern int fd_kernel_memory;
 
 
-
-
-
-
 #endif

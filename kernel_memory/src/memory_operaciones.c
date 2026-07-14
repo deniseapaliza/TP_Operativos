@@ -652,8 +652,7 @@ void op_mem_alloc(int socket) {
     int resultado = crear_segmento(pid, id_seg, tamanio);
     send(socket, &resultado, sizeof(int), 0);
 
-    log_info(logger, "## PID: %d - MEM_ALLOC seg=%d tam=%d resultado=%d",
-             pid, id_seg, tamanio, resultado);
+    log_info(logger, "## PID: %d - MEM_ALLOC seg=%d tam=%d resultado=%d", pid, id_seg, tamanio, resultado);
 }
 
 void op_mem_free(int socket) {
@@ -667,33 +666,6 @@ void op_mem_free(int socket) {
 
     log_info(logger, "## PID: %d - MEM_FREE seg=%d resultado=%d", pid, id_seg, resultado);
 }
-
-// ==========================================
-//  FUNCIONES DE SWAP
-// ==========================================
-/*void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limite) {
-    if (fd_swap <= 0) {
-        log_error(logger, "No hay módulo SWAP conectado");
-        return;
-    }
-
-    t_paquete* paquete = crear_paquete(ESCRITURA_SWAP); 
-    
-    agregar_a_paquete(paquete, &pid, sizeof(int));
-    agregar_a_paquete(paquete, &id_segmento, sizeof(int));
-    agregar_a_paquete(paquete, &limite, sizeof(int));
-    agregar_a_paquete(paquete, contenido, limite);
-    
-    enviar_paquete(paquete, fd_swap);
-    eliminar_paquete(paquete);
-    
-    int confirmacion;
-    recv(fd_swap, &confirmacion, sizeof(int), MSG_WAITALL);
-    
-    log_info(logger, "Segmento %d del PID %d respaldado en SWAP", id_segmento, pid);
-
-    //send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0); que codigo???
-}*/
 
 void op_compactar(int socket) {
     // Todas las CPUs ya fueron desalojadas por el Scheduler antes de llegar acá
@@ -747,42 +719,6 @@ void op_compactar(int socket) {
     int ok = 1;
     send(socket, &ok, sizeof(int), 0);
 }
-
-/*
-void op_enviar_tabla_segmentos(int socket) {
-    t_list* args = recibir_paquete(socket);
-    int pid = *(int*) list_get(args, 0);
-    list_destroy_and_destroy_elements(args, free);
-
-    pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria* p = buscar_proceso(pid);
-
-    if (p == NULL) {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger, "op_enviar_tabla_segmentos: PID %d no encontrado", pid);
-        // mandar cantidad 0 para que la CPU sepa que falló
-        op_code cod = RESPUESTA_TABLA_SEGS;
-        send(socket, &cod, sizeof(op_code), 0);
-        int cero = 0;
-        send(socket, &cero, sizeof(int), 0);
-        return;
-    }
-
-    int cantidad = list_size(p->tabla_segmentos);
-    op_code cod = RESPUESTA_TABLA_SEGS;
-    send(socket, &cod,      sizeof(op_code), 0);
-    send(socket, &cantidad, sizeof(int),     0);
-
-   for (int i = 0; i < cantidad; i++) {
-        t_segmento* seg = list_get(p->tabla_segmentos, i);
-        send(socket, seg, sizeof(t_segmento), 0);
-    }
-
-
-    pthread_mutex_unlock(&mutex_procesos);
-    log_info(logger, "## PID: %d - Tabla de segmentos enviada (%d segs)", pid, cantidad);
-}
-*/
 
 void op_mandar_segment_max_size_a_cpu(int socket) {
     //t_list* args = recibir_paquete(socket);

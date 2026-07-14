@@ -1,7 +1,5 @@
 #include "kernel_planificacion.h" 
 
-//t_config* config;
-
 uint32_t generador_pid = 0;
 
 extern sem_t sem_cpu_libre;
@@ -287,7 +285,7 @@ void* hilo_planificador_corto_plazo(void* arg) {
         t_pcb* pcb = pop_proceso_mas_prioritario();
 
         if (pcb != NULL) {
-            pcb->estado = EXEC;          // ← MARCAR EXEC DENTRO DEL LOCK
+            pcb->estado = EXEC;          // MARCAR EXEC DENTRO DEL LOCK
         }
         pthread_mutex_unlock(&mutex_cola_ready);
 
@@ -382,33 +380,6 @@ void* timer_quantum(void* arg) {
     return NULL;
 }
 
-/*void* timer_suspension(void* arg) {
-    t_args_suspension* args = (t_args_suspension*) arg;
-    t_pcb* pcb = args->pcb;
-    free(args); 
-
-    int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
-    usleep(tiempo_suspension * 1000); 
-
-    pthread_mutex_lock(&mutex_lista_global);
-    
-    if (pcb->estado == BLOCK) {
-        pcb->estado = SUSP_BLOCK;
-        pcb->timestamp_suspension=(long)time(NULL);
-        log_info(logger, "## (%d) Pasa del estado BLOCK al estado SUSP_BLOCK", pcb->pid);
-        
-        t_paquete* p = crear_paquete(SUSPENDER_PROCESO);
-        //vemos si mandamos el fd_sccheduler si es qe no se mandó antes
-        agregar_a_paquete(p, &(pcb->pid), sizeof(int));
-
-        enviar_paquete(p, fd_kernel_memory);
-        eliminar_paquete(p);
-        
-    }
-    
-    pthread_mutex_unlock(&mutex_lista_global);
-    return NULL;
-}*/
 void* timer_suspension(void* arg) {
     t_args_suspension* args = (t_args_suspension*) arg;
     t_pcb* pcb = args->pcb;
@@ -521,13 +492,13 @@ t_pcb* buscar_pcb_por_pid(int pid_buscado) {
 
 void marcar_cpu_libre(int socket_cpu){
 
-    pthread_mutex_lock(&mutex_cpus); // FIX: proteger lista
+    pthread_mutex_lock(&mutex_cpus); //proteger lista
 
     for(int i = 0; i < list_size(cpus); i++){
         t_cpu* cpu = list_get(cpus, i);
         if(cpu->socket == socket_cpu){
-            cpu->libre = true;              // FIX: faltaba
-            cpu->proceso_actual = NULL;     // FIX: faltaba
+            cpu->libre = true;              
+            cpu->proceso_actual = NULL;   
             break;
         }
     }

@@ -48,7 +48,6 @@ int main(int argc, char* argv[]) {
         switch(cod_op) {  
             case PETICION_IO_SLEEP: {
                 log_debug(logger, "DEBUG: Llegó PETICION_IO_SLEEP. Tamaño de lista: %d", list_size(datos));
-                // datos[0] = pid, datos[1] = tiempo_ms
 
                 if (list_size(datos) < 2) {
                     log_error(logger, "ERROR: La lista no tiene los elementos suficientes!");
@@ -93,9 +92,6 @@ int main(int argc, char* argv[]) {
                     strncpy(buffer, input, cantidad);
                 }
                 free(input);
-                /*if(len > 0 && input[len-1] == '\n') // input = "hola\n" queda hola osea esto sirve para que termine con el enter
-                    input[len-1] = '\0';*/
-                //strncpy(buffer, input, cantidad);
                 
                 // mandamos lo leido al scheduler para que lo escriba en memoria
                 // incluimos el pid para que el scheduler sepa a qué proceso corresponde

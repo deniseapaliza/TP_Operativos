@@ -38,32 +38,6 @@ void manejar_kernel_notificaciones(int socket) {
     return;
 }
 
-/*
-
-void manejar_swap(int socket) {
-    fd_swap = socket;
-
-    
-    recv(fd_swap, &tamanio_bloque_swap, sizeof(int), MSG_WAITALL);
-    recv(fd_swap, &tamanio_swap_file, sizeof(int), MSG_WAITALL);
-
-    if (tamanio_bloque_swap <= 0) {
-        log_error(logger, "SWAP mandó block_size inválido: %d", tamanio_bloque_swap);
-        return;
-    }
-
-    cant_bloques_swap_file = tamanio_swap_file/tamanio_bloque_swap;
-    
-    pthread_mutex_lock(&mutex_swap);
-    mapa_bloques_swap=calloc(km_swap_total_blocks, sizeof(int));
-    mapa_swap= list_create();
-    pthread_mutex_unlock(&mutex_swap);
-
-
-    log_info(logger, "## Módulo Swap Conectado - FD del socket: %d", socket);
-}
-*/
-
  void manejar_swap (int socket) {
     fd_swap = socket;
     recv(fd_swap, &tamanio_bloque_swap, sizeof(int), MSG_WAITALL);
@@ -97,10 +71,8 @@ void manejar_cpu(int socket){
 
     log_info(logger, "## CPU %d Conectada", id_cpu);
 }
-/*
- * Guarda el fd del Kernel Scheduler en la variable global para poder
- * notificarle la necesidad de compactación desde op_crear_segmento.
-*/
+/* Guarda el fd del Kernel Scheduler en la variable global para poder
+  notificarle la necesidad de compactación desde op_crear_segmento.*/
 void manejar_kernel_scheduler(int socket) {
     fd_kernel_scheduler = socket;
     log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket);
@@ -199,11 +171,7 @@ void loop_peticiones(int socket, int modulo) {
     }
 }
 
-
-
-/* ------------------------------------------------------------------ */
-/* atender_cliente                                                    */
-/* ------------------------------------------------------------------ */
+// atender_cliente                                          
 void* atender_cliente(void* arg) {
     int socket = *(int*)arg;
     free(arg);

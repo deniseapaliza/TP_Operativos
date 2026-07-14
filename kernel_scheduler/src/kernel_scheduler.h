@@ -20,7 +20,6 @@ void ejecutar_servidor_kernel();
 void *atender_cliente_scheduler(void* arg);
 
 void enviar_pid_cpu(int socket_cpu, int pid);
-//void enviar_io_sleep(int socket_io, int pid, int tiempo_bloqueo);
 void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu);
 
 void destruir_interfaz_io(void* elemento);

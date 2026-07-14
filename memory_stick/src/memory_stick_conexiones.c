@@ -32,7 +32,6 @@ void conectar_a_kernel_memory(){
     send(fd_kernel_memory, puerto_escucha, len_puerto, 0);
 
     log_info(logger, "## Conectado a Kernel Memory");
-    //log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_memoria, ip_escucha, puerto_escucha);
     log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_memoria);
 }
 
@@ -98,7 +97,7 @@ void* atender_cliente(void* arg) {
         log_info(logger, "## CPU %d Conectada", id_cpu);
         atender_operaciones(socket);
 
-    } else if (modulo == MOD_MEMORY) {   // ← agregar esto
+    } else if (modulo == MOD_MEMORY) {   // agregar esto
         log_info(logger, "## Kernel Memory Conectada");
         atender_operaciones(socket); 
     }else {

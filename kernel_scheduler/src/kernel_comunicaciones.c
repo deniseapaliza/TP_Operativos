@@ -187,7 +187,8 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
             io_conectada = malloc(sizeof(t_io_interfaz));
             io_conectada->nombre = string_duplicate(nombre_io_recibido); 
             io_conectada->socket_cliente = socket;
-            io_conectada->cola_espera = queue_create(); 
+            io_conectada->cola_espera = queue_create();
+            io_conectada->ocupado = false; 
             pthread_mutex_init(&(io_conectada->mutex_cola), NULL); 
 
             pthread_mutex_lock(&mutex_lista_io);

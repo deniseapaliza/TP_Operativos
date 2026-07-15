@@ -14,10 +14,17 @@ t_io_interfaz* buscar_interfaz_por_nombre(char* nombre_buscado) {
 
 // Despacha la siguiente petición al módulo IO (se llama después de hacer pop en FIN_IO).
 void despachar_siguiente_en_io(t_io_interfaz* io) {
+    
     pthread_mutex_lock(&io->mutex_cola);
-    if (!queue_is_empty(io->cola_espera)) {
-        t_pcb* siguiente = queue_peek(io->cola_espera);
- 
+
+    if (io->ocupado || queue_is_empty(io->cola_espera)) {
+        pthread_mutex_unlock(&io->mutex_cola);
+        return;
+    }
+
+    io->ocupado = true;
+    t_pcb* siguiente = queue_peek(io->cola_espera);
+
         switch (siguiente->io_op_pendiente) { // para que esto funcione l pcb tiene que tener el parametro io_op_pendiente 
                                               // Para que el siguiente proceso tenga la informacion de si se conecta otro IO que tipo de IO es 
             case OP_IO_SLEEP:
@@ -60,7 +67,7 @@ void despachar_siguiente_en_io(t_io_interfaz* io) {
                 log_error(logger, "El PID %d tiene una operación I/O pendiente desconocida (%d)", siguiente->pid, siguiente->io_op_pendiente);
                 break;
         }
-    }
+    
     pthread_mutex_unlock(&io->mutex_cola);
 }
 
@@ -118,12 +125,12 @@ void handle_io_sleep(int socket) {
         destruir_contexto(ctx);
         return;
     }
-    pthread_mutex_lock(&mutex_lista_global);
+    
     pcb->io_op_pendiente = OP_IO_SLEEP;
     pcb->tiempo_bloqueo_pendiente = tiempo_ms;
     pcb->estado = BLOCK;
     pcb->quantum_id++;
-    pthread_mutex_unlock(&mutex_lista_global);
+    
     
     pthread_mutex_lock(&mutex_cola_block);
     list_add(cola_block, pcb);
@@ -337,11 +344,18 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
 
     pthread_mutex_lock(&io_conectada->mutex_cola);
     t_pcb* pcb_despertado = queue_pop(io_conectada->cola_espera);
+    io_conectada->ocupado = false;
     pthread_mutex_unlock(&io_conectada->mutex_cola);
  
     if (pcb_despertado == NULL || (int)pcb_despertado->pid != pid_terminado) {
         log_error(logger, "FIN_IO: PID %d no coincide con el frente de la cola", pid_terminado);
+        if (pcb_despertado != NULL) {
+        pthread_mutex_lock(&io_conectada->mutex_cola);
+        queue_push(io_conectada->cola_espera, pcb_despertado);
+        pthread_mutex_unlock(&io_conectada->mutex_cola);
+        }
         list_destroy_and_destroy_elements(datos, free);
+        despachar_siguiente_en_io(io_conectada);
         return;
     }
     pthread_mutex_lock(&mutex_cola_block);

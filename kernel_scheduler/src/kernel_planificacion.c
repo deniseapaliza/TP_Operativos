@@ -346,9 +346,9 @@ void pasar_a_exec(t_pcb* pcb, t_cpu* cpu) {
     cpu->proceso_actual = pcb;
     pthread_mutex_unlock(&mutex_cpus);
 
-    pthread_mutex_lock(&mutex_lista_global);
+    
     pcb->estado = EXEC;
-    pthread_mutex_unlock(&mutex_lista_global);
+    
     
     log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
     

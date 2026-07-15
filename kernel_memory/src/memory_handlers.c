@@ -37,7 +37,7 @@ void manejar_kernel_notificaciones(int socket) {
     log_info(logger, "## Socket de notificaciones del Kernel conectado");
     return;
 }
-
+/*
  void manejar_swap(int socket) {
     fd_swap = socket;
 
@@ -60,7 +60,29 @@ void manejar_kernel_notificaciones(int socket) {
     pthread_mutex_unlock(&mutex_swap);
 
     log_info(logger, "## SWAP Conectado - Block size: %d, Capacidad: %d bloques", tamanio_bloque_swap, cant_bloques_swap_file);
+}*/
+ void manejar_swap(int socket) {
+    fd_swap = socket;
+
+    recv(fd_swap, &tamanio_bloque_swap, sizeof(int), MSG_WAITALL);
+    recv(fd_swap, &tamanio_swap_file, sizeof(int), MSG_WAITALL);
+
+    log_info(logger, "DEBUG SWAP: block_size=%d file_size=%d", tamanio_bloque_swap, tamanio_swap_file);
+            
+    cant_bloques_swap_file = tamanio_swap_file / tamanio_bloque_swap;
+            
+    int bytes_necesarios = (cant_bloques_swap_file + 7) / 8; 
+
+    void* memoria_cruda = calloc(bytes_necesarios, 1);
+
+    mapa_swap = bitarray_create_with_mode(memoria_cruda, bytes_necesarios, LSB_FIRST);
+            
+    pthread_mutex_init(&mutex_swap, NULL);
+            
+    log_info(logger, "## SWAP Conectado - Block size: %d, Capacidad: %d bloques", tamanio_bloque_swap, cant_bloques_swap_file);
+ 
 }
+
             
 void manejar_cpu(int socket){
 
@@ -123,12 +145,12 @@ void manejar_memory_stick(int socket){
 
     agregar_hueco(base_nueva, tamanio);
 
-    pthread_mutex_lock(&mutex_fd_ks);
+    
     if (fd_kernel_scheduler != -1) {
         op_code codigo = NOTIF_MAS_MEMORIA;
         send(fd_scheduler_notificaciones, &codigo, sizeof(op_code), 0);
     }
-    pthread_mutex_unlock(&mutex_fd_ks);
+    
 }
 
 void manejar_desconexion_stick(int socket) {

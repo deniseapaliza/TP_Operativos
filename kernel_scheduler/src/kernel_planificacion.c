@@ -136,7 +136,7 @@ void pasar_a_ready(t_pcb* pcb){
         log_warning(logger, "## (%d) Ya está en READY, no se re-encola", pcb->pid);
         return;
     }
-    // GUARDA: no encolar procesos que ya terminaron
+
     if (pcb->estado == EXIT) {
         log_warning(logger, "## (%d) Está en EXIT, no se encola a READY", pcb->pid);
         return;
@@ -159,8 +159,12 @@ void pasar_a_ready(t_pcb* pcb){
     } else {
         list_add(colas_ready[0], pcb);
     }
-
+    
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = READY;
+    pthread_mutex_unlock(&mutex_lista_global);
+
+
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_anterior);
     if (strcmp(algoritmo, "CMN") == 0) {
         reordenar_cola_ready();
@@ -235,8 +239,11 @@ void iniciar_quantum(t_pcb* pcb, int socket_cpu) {
     }
     
     if (usar_rr) { //puede ser tanto RR como CMP
-        pcb->quantum_id++;
         
+        
+        pthread_mutex_lock(&mutex_lista_global);
+        pcb->quantum_id++;
+        pthread_mutex_unlock(&mutex_lista_global);
         t_args_quantum* args = malloc(sizeof(t_args_quantum));
         args->pcb = pcb;
         args->socket_cpu = socket_cpu;
@@ -344,16 +351,22 @@ void pasar_a_exec(t_pcb* pcb, t_cpu* cpu) {
     cpu->libre = false;
 
     cpu->proceso_actual = pcb;
+    int socket_cpu = cpu->socket;
+
+    int socket_interrupciones = cpu->socket_interrupciones;
+
     pthread_mutex_unlock(&mutex_cpus);
 
-    
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXEC;
-    
+    pthread_mutex_unlock(&mutex_lista_global);
+
     
     log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
     
-    enviar_pid_cpu(cpu->socket, pcb->pid);
-    iniciar_quantum(pcb, cpu->socket_interrupciones);
+    
+    enviar_pid_cpu(socket_cpu, pcb->pid);
+    iniciar_quantum(pcb, socket_interrupciones);
 }
 
 void enviar_interrupcion_cpu(int socket_cpu_interrupciones, int motivo_interrupcion) {
@@ -366,7 +379,9 @@ void enviar_interrupcion_cpu(int socket_cpu_interrupciones, int motivo_interrupc
 
 void* timer_quantum(void* arg) {
     t_args_quantum* args = (t_args_quantum*) arg;
+    pthread_mutex_lock(&mutex_lista_global);
     int q_id_inicio = args->pcb->quantum_id;
+    pthread_mutex_unlock(&mutex_lista_global);
     int quantum_ms = config_get_int_value(config, "RR_QUANTUM");
     
     usleep(quantum_ms * 1000);
@@ -435,7 +450,9 @@ void* timer_suspension(void* arg) {
 
 void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit motivo) {
     //Cambiar estado
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXIT;
+    pthread_mutex_unlock(&mutex_lista_global);
 
     //Liberar recursos del proceso
     liberar_mutex_por_fin_proceso(pcb); 
@@ -534,7 +551,11 @@ void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx) {
 
 void pasar_a_exit(t_pcb* pcb) {
     log_info(logger, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->pid);
+    
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXIT;
+    pthread_mutex_unlock(&mutex_lista_global);
+
 
     liberar_mutex_por_fin_proceso(pcb);
 
@@ -548,7 +569,12 @@ void planificador_desalojar_proceso(t_pcb* pcb_desalojado, int socket_cpu) {
     
     log_info(logger, "DEBUG desalojar: PID %d estado = %s", pcb_desalojado->pid, estado_a_string(pcb_desalojado->estado));
     
-    if (pcb_desalojado->estado != EXEC) {
+    pthread_mutex_lock(&mutex_lista_global);
+    t_estado estado_actual = pcb_desalojado->estado;
+    pthread_mutex_unlock(&mutex_lista_global);
+
+
+    if (estado_actual != EXEC) {
         log_warning(logger, "## (%d) Desalojo por quantum ignorado: el proceso ya está en estado %s", pcb_desalojado->pid, estado_a_string(pcb_desalojado->estado));
         marcar_cpu_libre(socket_cpu);
         return;
@@ -557,12 +583,14 @@ void planificador_desalojar_proceso(t_pcb* pcb_desalojado, int socket_cpu) {
     log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
     log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
         
+    pthread_mutex_lock(&mutex_lista_global);
     pcb_desalojado->estado = READY;
+    pthread_mutex_unlock(&mutex_lista_global);
 
-    pthread_mutex_lock(&mutex_cola_ready);
+    
     char* alg = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
         
-    // ESTO ESTÁ PERFECTO PARA colas_ready **
+    pthread_mutex_lock(&mutex_cola_ready);
     if (strcmp(alg, "CMN") == 0) {
         int prio = pcb_desalojado->prioridad_actual;
         if (prio >= 0 && prio < cantidad_colas)
@@ -609,7 +637,9 @@ void ejecutar_bsod() {
         t_pcb* pcb = list_get(lista_procesos_global, i);
         
         log_info(logger, "## (%d) finalizó su ejecución con motivo de CORRUP_MEM", pcb->pid);
+
         pcb->estado = EXIT;
+
     }
     
     pthread_mutex_unlock(&mutex_lista_global);

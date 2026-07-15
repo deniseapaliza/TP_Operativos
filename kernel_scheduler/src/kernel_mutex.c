@@ -77,7 +77,10 @@ void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu){
         t_pcb* duenio = m->duenio;
         pthread_mutex_unlock(&m->mutex_interno);
 
+        pthread_mutex_lock(&mutex_lista_global);
         pcb->estado           = BLOCK;
+        pthread_mutex_unlock(&mutex_lista_global);
+
         pcb->recurso_esperando = string_duplicate(nombre);
 
         log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
@@ -150,12 +153,16 @@ void aplicar_restauracion(t_pcb* pcb) {
                  pcb->pid, pcb->prioridad_actual, prio_nueva);
 
         pcb->prioridad_actual = prio_nueva;
+        
+        pthread_mutex_lock(&mutex_lista_global);
 
         if (pcb->estado == READY) {
             pthread_mutex_lock(&mutex_cola_ready);
             reordenar_cola_ready();
             pthread_mutex_unlock(&mutex_cola_ready);
         }
+        pthread_mutex_unlock(&mutex_lista_global);
+
     }
 }
 

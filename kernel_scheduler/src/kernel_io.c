@@ -128,8 +128,11 @@ void handle_io_sleep(int socket) {
     
     pcb->io_op_pendiente = OP_IO_SLEEP;
     pcb->tiempo_bloqueo_pendiente = tiempo_ms;
+
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = BLOCK;
     pcb->quantum_id++;
+    pthread_mutex_unlock(&mutex_lista_global);
     
     
     pthread_mutex_lock(&mutex_cola_block);
@@ -350,6 +353,98 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
     if (pcb_despertado == NULL || (int)pcb_despertado->pid != pid_terminado) {
         log_error(logger, "FIN_IO: PID %d no coincide con el frente de la cola", pid_terminado);
         if (pcb_despertado != NULL) {
+            pthread_mutex_lock(&io_conectada->mutex_cola);
+            queue_push(io_conectada->cola_espera, pcb_despertado);
+            pthread_mutex_unlock(&io_conectada->mutex_cola);
+        }
+        list_destroy_and_destroy_elements(datos, free);
+        despachar_siguiente_en_io(io_conectada);
+        return;
+    }
+
+    pthread_mutex_lock(&mutex_cola_block);
+    for (int i = 0; i < list_size(cola_block); i++) {
+        t_pcb* p = list_get(cola_block, i);
+        if (p->pid == pcb_despertado->pid) {
+            list_remove(cola_block, i);
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_cola_block);
+    
+    // NUEVO: Protegemos la lectura del estado del PCB para evitar Data Races
+    pthread_mutex_lock(&mutex_lista_global);
+    t_estado estado_actual = pcb_despertado->estado;
+    pthread_mutex_unlock(&mutex_lista_global);
+
+    if (pcb_despertado->io_op_pendiente == OP_IO_STDIN) {
+        char* texto_ingresado = (char*) list_get(datos, 1);
+
+        // USAMOS NUESTRA VARIABLE estado_actual
+        if (estado_actual == SUSP_BLOCK) {
+            // Guardar para escribir después de des-suspender
+            pcb_despertado->io_stdin_buffer = malloc(pcb_despertado->io_tamanio);
+            memcpy(pcb_despertado->io_stdin_buffer, texto_ingresado, pcb_despertado->io_tamanio);
+            pcb_despertado->io_stdin_pendiente = true;
+        } else {
+            // Proceso tiene memoria, escribir ahora
+            solicitar_escritura_logica_kernel_memory(
+                pcb_despertado->pid,
+                pcb_despertado->io_dir_logica,
+                texto_ingresado,
+                pcb_despertado->io_tamanio
+            );
+        }
+    }
+
+    list_destroy_and_destroy_elements(datos, free);
+ 
+    // NUEVO: Ya no envolvemos todo este bloque if en mutex_lista_global,
+    // y solo lo bloqueamos el instante que hay que cambiar a SUSP_READY
+    if (estado_actual == SUSP_BLOCK) {
+        log_info(logger, "## (%d) finalizó IO y pasa a SUSP. READY", pcb_despertado->pid);  
+        log_info(logger, "## (%d) Pasa del estado %s al estado SUSP. READY", pcb_despertado->pid, estado_a_string(estado_actual));
+        
+        // Hacemos lock solo para la escritura:
+        pthread_mutex_lock(&mutex_lista_global);
+        pcb_despertado->estado = SUSP_READY;
+        pthread_mutex_unlock(&mutex_lista_global);
+
+        pthread_mutex_lock(&mutex_cola_susp_ready);
+        list_add(cola_susp_ready, pcb_despertado);
+        pthread_mutex_unlock(&mutex_cola_susp_ready);
+
+        ver_de_des_suspender_procesos();
+
+    } else if (estado_actual == EXIT) {
+        // El proceso ya terminó mientras estaba en IO, ignorar
+        log_warning(logger, "## (%d) finalizó IO pero el proceso ya está en EXIT, ignorando", pcb_despertado->pid);
+    } else {
+        log_info(logger, "## (%d) finalizó IO y pasa a READY", pcb_despertado->pid);
+        pasar_a_ready(pcb_despertado);
+    }
+ 
+    despachar_siguiente_en_io(io_conectada);
+}
+
+/*
+void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
+    if (io_conectada == NULL) {
+        log_error(logger, "FIN_IO recibido pero no hay IO asociada al socket");
+        return;
+    }
+ 
+    t_list* datos = recibir_paquete(socket);
+    int pid_terminado = *(int*) list_get(datos, 0);
+
+    pthread_mutex_lock(&io_conectada->mutex_cola);
+    t_pcb* pcb_despertado = queue_pop(io_conectada->cola_espera);
+    io_conectada->ocupado = false;
+    pthread_mutex_unlock(&io_conectada->mutex_cola);
+ 
+    if (pcb_despertado == NULL || (int)pcb_despertado->pid != pid_terminado) {
+        log_error(logger, "FIN_IO: PID %d no coincide con el frente de la cola", pid_terminado);
+        if (pcb_despertado != NULL) {
         pthread_mutex_lock(&io_conectada->mutex_cola);
         queue_push(io_conectada->cola_espera, pcb_despertado);
         pthread_mutex_unlock(&io_conectada->mutex_cola);
@@ -412,6 +507,7 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
  
     despachar_siguiente_en_io(io_conectada);
 }
+    */
 
 // Envío de peticiones a los módulos IO
 void enviar_io_sleep(int socket_io, int pid, int tiempo_ms) {

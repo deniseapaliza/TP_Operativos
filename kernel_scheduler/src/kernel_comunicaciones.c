@@ -138,7 +138,10 @@ void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu) {
     }
     pthread_mutex_unlock(&mutex_cpus);
 
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXEC;
+    pthread_mutex_unlock(&mutex_lista_global);
+
 
     enviar_pid_cpu(socket_cpu, pcb->pid);              
     iniciar_quantum(pcb, socket_interrupciones);        

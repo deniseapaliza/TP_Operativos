@@ -20,6 +20,7 @@ extern sem_t sem_cpu_libre;
 typedef struct {
     t_pcb* pcb;
     int socket_cpu;
+    int quantum_id;
 } t_args_quantum;
 
 typedef struct {

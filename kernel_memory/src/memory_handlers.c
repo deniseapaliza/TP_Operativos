@@ -37,7 +37,7 @@ void manejar_kernel_notificaciones(int socket) {
     log_info(logger, "## Socket de notificaciones del Kernel conectado");
     return;
 }
-/*
+
  void manejar_swap(int socket) {
     fd_swap = socket;
 
@@ -60,8 +60,10 @@ void manejar_kernel_notificaciones(int socket) {
     pthread_mutex_unlock(&mutex_swap);
 
     log_info(logger, "## SWAP Conectado - Block size: %d, Capacidad: %d bloques", tamanio_bloque_swap, cant_bloques_swap_file);
-}*/
- void manejar_swap(int socket) {
+}
+
+/*
+void manejar_swap(int socket) {
     fd_swap = socket;
 
     recv(fd_swap, &tamanio_bloque_swap, sizeof(int), MSG_WAITALL);
@@ -81,8 +83,7 @@ void manejar_kernel_notificaciones(int socket) {
             
     log_info(logger, "## SWAP Conectado - Block size: %d, Capacidad: %d bloques", tamanio_bloque_swap, cant_bloques_swap_file);
  
-}
-
+}*/
             
 void manejar_cpu(int socket){
 
@@ -97,7 +98,10 @@ void manejar_cpu(int socket){
 /* Guarda el fd del Kernel Scheduler en la variable global para poder
   notificarle la necesidad de compactación desde op_crear_segmento.*/
 void manejar_kernel_scheduler(int socket) {
+    pthread_mutex_lock(&mutex_fd_ks);
     fd_kernel_scheduler = socket;
+    pthread_mutex_unlock(&mutex_fd_ks);
+    
     log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket);
 }
 
@@ -145,11 +149,12 @@ void manejar_memory_stick(int socket){
 
     agregar_hueco(base_nueva, tamanio);
 
-    
+    pthread_mutex_lock(&mutex_fd_ks);
     if (fd_kernel_scheduler != -1) {
         op_code codigo = NOTIF_MAS_MEMORIA;
         send(fd_scheduler_notificaciones, &codigo, sizeof(op_code), 0);
     }
+    pthread_mutex_unlock(&mutex_fd_ks);
     
 }
 

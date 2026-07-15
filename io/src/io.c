@@ -6,6 +6,8 @@ int fd_scheduler;
 char* tipo_io; // variable global para acceder al tipo desde conectar_a_scheduler
 
 int main(int argc, char* argv[]) {
+
+    signal(SIGPIPE, SIG_IGN);
     // Validación argumentos (TP obligatorio)
     if (argc < 3 ) {
         printf("Uso: %s [CONFIG] [TIPO_IO]\n", argv[0]); 

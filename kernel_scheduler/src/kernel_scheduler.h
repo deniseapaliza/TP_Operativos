@@ -1,6 +1,7 @@
 #ifndef KERNEL_SCHEDULER_H
 #define KERNEL_SCHEDULER_H
 
+#include <signal.h>
 
 #include "kernel_planificacion.h"
 #include "kernel_pcb.h"

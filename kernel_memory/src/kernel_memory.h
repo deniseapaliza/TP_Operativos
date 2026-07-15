@@ -1,6 +1,7 @@
 #ifndef KERNEL_MEMORY_H
 #define KERNEL_MEMORY_H
 
+#include <signal.h> 
 
 #include "memory_inicializador.h"
 #include "memory_handlers.h"

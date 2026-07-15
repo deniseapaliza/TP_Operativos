@@ -2,12 +2,15 @@
 
 
 int main(int argc, char* argv[]) {
+    
+    signal(SIGPIPE, SIG_IGN);
+    
     // 1. Validaciones iniciales
     if (argc < 3) {
         printf("Uso: %s [CONFIG] [PATH_PROCESO]\n", argv[0]);
         return EXIT_FAILURE;
     }
-
+    
     // 2. Inicialización de módulos internos
     iniciar_configuracion(argv[1]);
     iniciar_logger();

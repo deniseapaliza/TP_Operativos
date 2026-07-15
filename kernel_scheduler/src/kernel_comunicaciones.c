@@ -64,52 +64,45 @@ void* hilo_escuchar_memoria(void* arg) {
 }
 
 void ver_de_des_suspender_procesos() {
-    pthread_mutex_lock(&mutex_cola_susp_ready);
-    
-    if (list_is_empty(cola_susp_ready)) {
+    while (1) {
+        // Sacar el candidato bajo el lock
+        pthread_mutex_lock(&mutex_cola_susp_ready);
+        if (list_is_empty(cola_susp_ready)) {
+            pthread_mutex_unlock(&mutex_cola_susp_ready);
+            return;
+        }
+        list_sort(cola_susp_ready, comparar_susp_ready);
+        t_pcb* pcb = list_get(cola_susp_ready, 0);
         pthread_mutex_unlock(&mutex_cola_susp_ready);
-        return; 
-    }
 
-    list_sort(cola_susp_ready, comparar_susp_ready);
-
-    int i = 0;
-    while (i < list_size(cola_susp_ready)) {
-        t_pcb* pcb = list_get(cola_susp_ready, i);
-        
-        t_paquete* p = crear_paquete(DES_SUSPENDER_PROCESO); // Agregalo en conexiones.h
+        // I/O al KM sin locks de cola
+        t_paquete* p = crear_paquete(DES_SUSPENDER_PROCESO);
         agregar_a_paquete(p, &(pcb->pid), sizeof(int));
 
         int respuesta;
         pthread_mutex_lock(&mutex_fd_km);
         enviar_paquete(p, fd_kernel_memory);
         eliminar_paquete(p);
-        // Esperamos la respuesta de la Memoria (1 = OK entró, 0 = No hay espacio)
         recv(fd_kernel_memory, &respuesta, sizeof(int), MSG_WAITALL);
         pthread_mutex_unlock(&mutex_fd_km);
-        
-    if (respuesta == 1) {
-        list_remove(cola_susp_ready, i);
-    
-        // Si tiene STDIN pendiente, ahora sí tiene memoria para escribirlo
+
+        if (respuesta != 1) return;
+
+        pthread_mutex_lock(&mutex_cola_susp_ready);
+        list_remove_element(cola_susp_ready, pcb);
+        pthread_mutex_unlock(&mutex_cola_susp_ready);
+
         if (pcb->io_stdin_pendiente) {
             solicitar_escritura_logica_kernel_memory(
-            pcb->pid,
-            pcb->io_dir_logica,
-            pcb->io_stdin_buffer,
-            pcb->io_tamanio);
-
+                pcb->pid, pcb->io_dir_logica,
+                pcb->io_stdin_buffer, pcb->io_tamanio);
             free(pcb->io_stdin_buffer);
             pcb->io_stdin_buffer    = NULL;
             pcb->io_stdin_pendiente = false;
         }
-        pasar_a_ready(pcb);
-    }else{ 
-            break;
-        }
+
+        pasar_a_ready(pcb);   // sin locks de cola tomados
     }
-    
-    pthread_mutex_unlock(&mutex_cola_susp_ready);
 }
 
 void enviar_pid_cpu(int socket_cpu, int pid) {

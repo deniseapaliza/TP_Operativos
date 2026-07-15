@@ -124,7 +124,7 @@ void handle_io_sleep(int socket) {
     pcb->estado = BLOCK;
     pcb->quantum_id++;
     pthread_mutex_unlock(&mutex_lista_global);
-    
+
     pthread_mutex_lock(&mutex_cola_block);
     list_add(cola_block, pcb);
     pthread_mutex_unlock(&mutex_cola_block);
@@ -383,6 +383,7 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
         pthread_mutex_lock(&mutex_cola_susp_ready);
         list_add(cola_susp_ready, pcb_despertado);
         pthread_mutex_unlock(&mutex_cola_susp_ready);
+        pthread_mutex_unlock(&mutex_lista_global);
 
         ver_de_des_suspender_procesos();
 
@@ -390,12 +391,12 @@ void handle_io_fin(int socket, t_io_interfaz* io_conectada) {
     } else if (pcb_despertado->estado == EXIT) {
         // El proceso ya terminó mientras estaba en IO, ignorar
         log_warning(logger, "## (%d) finalizó IO pero el proceso ya está en EXIT, ignorando", pcb_despertado->pid);
+        pthread_mutex_unlock(&mutex_lista_global);
     } else {
         log_info(logger, "## (%d) finalizó IO y pasa a READY", pcb_despertado->pid);
+        pthread_mutex_unlock(&mutex_lista_global);
         pasar_a_ready(pcb_despertado);
     }
-    pthread_mutex_unlock(&mutex_lista_global);
- 
     despachar_siguiente_en_io(io_conectada);
 }
 

@@ -75,7 +75,9 @@ void manejar_cpu(int socket){
 /* Guarda el fd del Kernel Scheduler en la variable global para poder
   notificarle la necesidad de compactación desde op_crear_segmento.*/
 void manejar_kernel_scheduler(int socket) {
+    pthread_mutex_lock(&mutex_fd_ks);
     fd_kernel_scheduler = socket;
+    pthread_mutex_unlock(&mutex_fd_ks);
     log_info(logger, "## Kernel Scheduler Conectado - FD del socket: %d", socket);
 }
 

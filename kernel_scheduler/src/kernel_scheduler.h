@@ -1,11 +1,12 @@
 #ifndef KERNEL_SCHEDULER_H
 #define KERNEL_SCHEDULER_H
 
-
+#include <signal.h> 
 #include "kernel_planificacion.h"
 #include "kernel_pcb.h"
 #include "kernel_io.h"
 #include "kernel_utils.h"
+         
 
 #include "kernel_inicializador.h"
 #include "kernel_comunicaciones.h"

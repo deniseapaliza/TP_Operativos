@@ -1,7 +1,8 @@
 #include "cpu.h"
 
 int main(int argc, char* argv[]) {
-
+    signal(SIGPIPE, SIG_IGN); 
+    
     if (argc < 3 ) {
         printf("Uso: %s [CONFIG] [ID_CPU]\n", argv[0]);
         return EXIT_FAILURE;

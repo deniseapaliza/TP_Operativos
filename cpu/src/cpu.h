@@ -1,6 +1,8 @@
 #ifndef CPU_H
 #define CPU_H
 
+#include <signal.h> 
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <unistd.h>

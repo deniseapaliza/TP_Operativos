@@ -1,6 +1,8 @@
 #ifndef IO_H
 #define IO_H
 
+#include <signal.h>  
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <commons/log.h>

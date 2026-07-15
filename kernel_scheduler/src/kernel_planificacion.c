@@ -131,7 +131,7 @@ void pasar_a_ready(t_pcb* pcb){
         log_error(logger, "ERROR CRITICO: colas_ready no inicializado");
         return;
     }
-    
+    pthread_mutex_lock(&mutex_lista_global);
     if (pcb->estado == READY) {
         log_warning(logger, "## (%d) Ya está en READY, no se re-encola", pcb->pid);
         return;
@@ -167,7 +167,8 @@ void pasar_a_ready(t_pcb* pcb){
     }
    
     pthread_mutex_unlock(&mutex_cola_ready);
-
+    pthread_mutex_unlock(&mutex_lista_global);
+    
     loguear_cola_ready();
 
     char* preemption = config_get_string_value(config, "QUEUE_PREEMPTION");
@@ -235,11 +236,15 @@ void iniciar_quantum(t_pcb* pcb, int socket_cpu) {
     }
     
     if (usar_rr) { //puede ser tanto RR como CMP
+        pthread_mutex_lock(&mutex_lista_global);
         pcb->quantum_id++;
+        int q_id = pcb->quantum_id;
+        pthread_mutex_unlock(&mutex_lista_global);
         
         t_args_quantum* args = malloc(sizeof(t_args_quantum));
         args->pcb = pcb;
         args->socket_cpu = socket_cpu;
+        args->quantum_id = q_id;
         
         pthread_t hilo_timer;
         pthread_create(&hilo_timer, NULL, timer_quantum, args);
@@ -285,7 +290,9 @@ void* hilo_planificador_corto_plazo(void* arg) {
         t_pcb* pcb = pop_proceso_mas_prioritario();
 
         if (pcb != NULL) {
-            pcb->estado = EXEC;          // MARCAR EXEC DENTRO DEL LOCK
+            pthread_mutex_lock(&mutex_lista_global);
+            pcb->estado = EXEC;
+            pthread_mutex_unlock(&mutex_lista_global); 
         }
         pthread_mutex_unlock(&mutex_cola_ready);
 
@@ -342,18 +349,17 @@ void planificador_desalojar_por_compactacion(t_pcb* pcb_desalojado, int socket_c
 void pasar_a_exec(t_pcb* pcb, t_cpu* cpu) {
     pthread_mutex_lock(&mutex_cpus);
     cpu->libre = false;
-
     cpu->proceso_actual = pcb;
+    int socket_interrupciones = cpu->socket_interrupciones; // leer acá dentro
     pthread_mutex_unlock(&mutex_cpus);
 
     pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXEC;
     pthread_mutex_unlock(&mutex_lista_global);
-    
+
     log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
-    
     enviar_pid_cpu(cpu->socket, pcb->pid);
-    iniciar_quantum(pcb, cpu->socket_interrupciones);
+    iniciar_quantum(pcb, socket_interrupciones);
 }
 
 void enviar_interrupcion_cpu(int socket_cpu_interrupciones, int motivo_interrupcion) {
@@ -366,7 +372,7 @@ void enviar_interrupcion_cpu(int socket_cpu_interrupciones, int motivo_interrupc
 
 void* timer_quantum(void* arg) {
     t_args_quantum* args = (t_args_quantum*) arg;
-    int q_id_inicio = args->pcb->quantum_id;
+    int q_id_inicio = args->quantum_id;
     int quantum_ms = config_get_int_value(config, "RR_QUANTUM");
     
     usleep(quantum_ms * 1000);
@@ -435,7 +441,9 @@ void* timer_suspension(void* arg) {
 
 void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit motivo) {
     //Cambiar estado
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXIT;
+    pthread_mutex_unlock(&mutex_lista_global);
 
     //Liberar recursos del proceso
     liberar_mutex_por_fin_proceso(pcb); 
@@ -447,7 +455,10 @@ void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit mo
     eliminar_paquete(p);
 
     int confirmacion;
-    recv(fd_kernel_memory, &confirmacion, sizeof(int), MSG_WAITALL);
+    int recibido = recv(fd_kernel_memory, &confirmacion, sizeof(int), MSG_WAITALL);
+    if (recibido <= 0) {
+    log_error(logger, "## (%d) KM no respondió al finalizar (conexión caída)", pcb->pid);
+    }
     pthread_mutex_unlock(&mutex_fd_km);
 
     ver_de_des_suspender_procesos();

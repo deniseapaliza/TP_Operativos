@@ -5,7 +5,7 @@ echo "Inicio prueba MEMORIA con Helgrind :"
 mkdir -p ../reportes_de_valgrind
 
 # Kernel Memory
-xterm -title "MEMORIA" -bg black -fg yellow -hold -e "bash -c 'cd ./kernel_memory && valgrind  --tool=helgrind --log-file=../reportes_de_valgrind/reporte_memory.txt ./bin/kernel_memory config/kernel_memory_MEM.config; exec bash'" &
+xterm -title "MEMORIA" -bg black -fg blue -hold -e "bash -c 'cd ./kernel_memory && valgrind  --tool=helgrind --log-file=../reportes_de_valgrind/reporte_memory.txt ./bin/kernel_memory config/kernel_memory_MEM_WORST.config; exec bash'" &
 sleep 2
 
 # Swap

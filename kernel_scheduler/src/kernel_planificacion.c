@@ -125,30 +125,45 @@ void chequear_desalojo_por_prioridad(t_pcb* pcb_nuevo) {
 }
 
 void pasar_a_ready(t_pcb* pcb){
+    pthread_mutex_lock(&mutex_lista_global);
     log_info(logger, "DEBUG pasar_a_ready: PID %d estado actual = %s", pcb->pid, estado_a_string(pcb->estado));
-    
+    pthread_mutex_unlock(&mutex_lista_global);
+
+
     if (colas_ready == NULL) {
         log_error(logger, "ERROR CRITICO: colas_ready no inicializado");
         return;
     }
     
+    pthread_mutex_lock(&mutex_lista_global);
     if (pcb->estado == READY) {
         log_warning(logger, "## (%d) Ya está en READY, no se re-encola", pcb->pid);
+        pthread_mutex_unlock(&mutex_lista_global);
         return;
     }
+    pthread_mutex_unlock(&mutex_lista_global);
 
+    pthread_mutex_lock(&mutex_lista_global);
     if (pcb->estado == EXIT) {
         log_warning(logger, "## (%d) Está en EXIT, no se encola a READY", pcb->pid);
+        pthread_mutex_unlock(&mutex_lista_global);
         return;
     }
+    pthread_mutex_unlock(&mutex_lista_global);
     
+
+    pthread_mutex_lock(&mutex_lista_global);
     char* estado_anterior = estado_a_string(pcb->estado);
+    pthread_mutex_unlock(&mutex_lista_global);
+
     char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
 
     //lo metemos en ready
     pthread_mutex_lock(&mutex_cola_ready);
     if (strcmp(algoritmo, "CMN") == 0) {
+        pthread_mutex_lock(&mutex_lista_global);
         int prio = pcb->prioridad_actual;
+        pthread_mutex_unlock(&mutex_lista_global);
 
         // Validar contra la constante fija
         if (prio < 0) prio = 0;

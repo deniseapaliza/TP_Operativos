@@ -158,7 +158,7 @@ void manejar_memory_stick(int socket){
     
 }
 
-void manejar_desconexion_stick(int socket) {
+/*void manejar_desconexion_stick(int socket) {
     pthread_mutex_lock(&mutex_sticks);
 
     for (int i = 0; i < list_size(lista_sticks_disponibles); i++) {
@@ -182,6 +182,38 @@ void manejar_desconexion_stick(int socket) {
         pthread_mutex_unlock(&mutex_fd_ks);
         log_error(logger, "## BSOD notificado al Kernel Scheduler");
     }
+}*/
+void manejar_desconexion_stick(int socket) {
+    pthread_mutex_lock(&mutex_sticks);
+
+    for (int i = 0; i < list_size(lista_sticks_disponibles); i++) {
+        t_info_stick* s = list_get(lista_sticks_disponibles, i);
+        if (s->socket == socket) {
+            log_error(logger, "Memory Stick desconectado (%s:%s) - Memoria corrupta", s->ip, s->puerto);
+            list_remove(lista_sticks_disponibles, i);
+            free(s->ip);
+            free(s->puerto);
+            free(s);
+            break;
+        }
+    }
+
+    pthread_mutex_unlock(&mutex_sticks);
+
+    // Se cambió fd_kernel_scheduler por fd_scheduler_notificaciones
+    if (fd_scheduler_notificaciones != -1) {
+        pthread_mutex_lock(&mutex_fd_ks);  // Proteger send concurrente
+        op_code bsod = NOTIF_CORRUPCION_MEMORIA;
+        send(fd_scheduler_notificaciones, &bsod, sizeof(op_code), 0);
+        pthread_mutex_unlock(&mutex_fd_ks);
+        log_error(logger, "## BSOD notificado al Kernel Scheduler");
+    }
+
+    // Esperamos un instante para asegurar la transmisión y cerramos el módulo por corrupción (BSOD)
+    usleep(100000); // 100ms
+    log_error(logger, "## Finalizando Kernel Memory por desconexión de Memory Stick (BSOD)");
+    terminar_memory();
+    exit(EXIT_FAILURE);
 }
 
 

@@ -2,9 +2,6 @@
 
 pthread_mutex_t mutex_memoria;
  
-/* ------------------------------------------------------------------ */
-/* manejar_operacion                                                  */
-/* ------------------------------------------------------------------ */
 void manejar_operacion(int socket, op_code op) {
 
     log_info(logger, "Memoria recibió código de operación: %d", op);
@@ -669,7 +666,7 @@ void op_mem_free(int socket) {
 
 void op_compactar(int socket) {
     // Todas las CPUs ya fueron desalojadas por el Scheduler antes de llegar acá
-    // ── Fase 1: registrar qué segmentos se mueven y leer sus datos ───────────
+    //1) registrar qué segmentos se mueven y leer sus datos 
     t_list* movs = list_create();
 
     pthread_mutex_lock(&mutex_procesos);
@@ -696,10 +693,10 @@ void op_compactar(int socket) {
         m->data = leer_fisico((uint32_t)m->old_base, m->size);
     }
 
-    // ── Fase 2: actualizar tablas de segmentos y huecos ──────────────────────
+    // 2) actualizar tablas de segmentos y huecos 
     compactar_memoria();   // la función existente que ya actualiza bases y huecos
 
-    // ── Fase 3: escribir datos en las nuevas posiciones ──────────────────────
+    // 3) escribir datos en las nuevas posiciones
     for (int i = 0; i < list_size(movs); i++) {
         t_mov* m = list_get(movs, i);
         if (m->data) {
@@ -721,7 +718,6 @@ void op_compactar(int socket) {
 }
 
 void op_mandar_segment_max_size_a_cpu(int socket) {
-    //t_list* args = recibir_paquete(socket);
     int max_segment_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
     send(socket, &max_segment_size, sizeof(int), 0); 
 }

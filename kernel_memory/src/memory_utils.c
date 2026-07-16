@@ -19,15 +19,11 @@ pthread_mutex_t mutex_fd_ks;
 pthread_mutex_t mutex_swap;
 pthread_mutex_t mutex_fd_swap;
 
-//void* espacio_usuario;
 
 int fd_kernel_scheduler = -1;
 int fd_swap = -1;
 int fd_scheduler_notificaciones =-1;
 
-
-//int cantidad_bloques_swap = 0;
-//int* mapa_bloques_swap = NULL;
 
 t_list* procesos_swapeados;
 t_bitarray* mapa_swap = NULL;

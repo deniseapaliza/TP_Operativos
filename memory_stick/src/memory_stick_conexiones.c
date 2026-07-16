@@ -15,7 +15,7 @@ void conectar_a_kernel_memory(){
 	//LE DECIMOS QUE SOMOS EL CIENTE MEMORY STICK AL SERVIDOR
 	t_modulo mi_identidad = MOD_MEMORY_STICK;
 
-	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
+	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0);
     send(fd_kernel_memory, &tamanio_memoria, sizeof(int), 0);
     
     //para crear varios memory_stick

@@ -2,10 +2,8 @@
 
 #define MIN(a, b) ((a) < (b) ? (a) : (b))
 
-/*
- * Dado una dirección física global, devuelve el stick que la contiene
- * y setea base_stick_out con la base global de ese stick.
- */
+/*Dado una dirección física global, devuelve el stick que la contiene
+y setea base_stick_out con la base global de ese stick.*/
 t_info_stick* obtener_stick_para_dir(uint32_t dir_fisica, int* base_stick_out) {
     pthread_mutex_lock(&mutex_sticks);
     int base_acum = 0;

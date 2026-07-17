@@ -1,94 +1,75 @@
-==25864== Memcheck, a memory error detector
-==25864== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
-==25864== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
-==25864== Command: ./bin/kernel_scheduler config/kernel_scheduler_MP.config PMP.prc
-==25864== Parent PID: 25863
-==25864== 
-==25864== 
-==25864== Process terminating with default action of signal 2 (SIGINT)
-==25864==    at 0x499C4DF: accept (accept.c:26)
-==25864==    by 0x111CF5: esperar_cliente (conexiones.c:204)
-==25864==    by 0x10B4AE: ejecutar_servidor_kernel (kernel_comunicaciones.c:239)
-==25864==    by 0x10EDE6: main (kernel_scheduler.c:27)
-==25864== 
-==25864== HEAP SUMMARY:
-==25864==     in use at exit: 13,392 bytes in 137 blocks
-==25864==   total heap usage: 11,260 allocs, 11,123 frees, 334,042 bytes allocated
-==25864== 
-==25864== 272 bytes in 1 blocks are possibly lost in loss record 44 of 54
-==25864==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==25864==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==25864==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==25864==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==25864==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==25864==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==25864==    by 0x10B900: iniciar_planificador (kernel_planificacion.c:44)
-==25864==    by 0x10EDB5: main (kernel_scheduler.c:15)
-==25864== 
-==25864== 272 bytes in 1 blocks are possibly lost in loss record 45 of 54
-==25864==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==25864==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==25864==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==25864==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==25864==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==25864==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==25864==    by 0x10B929: iniciar_planificador (kernel_planificacion.c:48)
-==25864==    by 0x10EDB5: main (kernel_scheduler.c:15)
-==25864== 
-==25864== 272 bytes in 1 blocks are possibly lost in loss record 46 of 54
-==25864==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==25864==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==25864==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==25864==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==25864==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==25864==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==25864==    by 0x10AC62: conectar_a_kernel_memory (kernel_comunicaciones.c:32)
-==25864==    by 0x10EDC4: main (kernel_scheduler.c:20)
-==25864== 
-==25864== 272 bytes in 1 blocks are possibly lost in loss record 47 of 54
-==25864==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==25864==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==25864==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==25864==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==25864==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==25864==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==25864==    by 0x1103EE: handle_io_stdin (kernel_io.c:232)
-==25864==    by 0x10E7EA: atender_peticiones (kernel_peticiones.c:140)
-==25864==    by 0x10B17E: atender_cliente_scheduler (kernel_comunicaciones.c:164)
-==25864==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==25864==    by 0x499AA83: clone (clone.S:100)
-==25864== 
-==25864== 816 bytes in 3 blocks are possibly lost in loss record 51 of 54
-==25864==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==25864==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==25864==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==25864==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==25864==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==25864==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==25864==    by 0x10FF49: handle_io_sleep (kernel_io.c:145)
-==25864==    by 0x10E7D8: atender_peticiones (kernel_peticiones.c:137)
-==25864==    by 0x10B17E: atender_cliente_scheduler (kernel_comunicaciones.c:164)
-==25864==    by 0x4909AC2: start_thread (pthread_create.c:442)
-==25864==    by 0x499AA83: clone (clone.S:100)
-==25864== 
-==25864== 2,992 bytes in 11 blocks are possibly lost in loss record 53 of 54
-==25864==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==25864==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==25864==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==25864==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==25864==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==25864==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==25864==    by 0x10B50B: ejecutar_servidor_kernel (kernel_comunicaciones.c:247)
-==25864==    by 0x10EDE6: main (kernel_scheduler.c:27)
-==25864== 
-==25864== LEAK SUMMARY:
-==25864==    definitely lost: 0 bytes in 0 blocks
-==25864==    indirectly lost: 0 bytes in 0 blocks
-==25864==      possibly lost: 4,896 bytes in 18 blocks
-==25864==    still reachable: 8,496 bytes in 119 blocks
-==25864==         suppressed: 0 bytes in 0 blocks
-==25864== Reachable blocks (those to which a pointer was found) are not shown.
-==25864== To see them, rerun with: --leak-check=full --show-leak-kinds=all
-==25864== 
-==25864== For lists of detected and suppressed errors, rerun with: -s
-==25864== ERROR SUMMARY: 6 errors from 6 contexts (suppressed: 0 from 0)
+==27062== Memcheck, a memory error detector
+==27062== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==27062== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==27062== Command: ./bin/kernel_scheduler config/kernel_scheduler_HP.config PHP.prc
+==27062== Parent PID: 27061
+==27062== 
+==27062== 
+==27062== HEAP SUMMARY:
+==27062==     in use at exit: 22,656 bytes in 110 blocks
+==27062==   total heap usage: 46,072 allocs, 45,962 frees, 1,331,087 bytes allocated
+==27062== 
+==27062== 272 bytes in 1 blocks are possibly lost in loss record 12 of 16
+==27062==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==27062==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==27062==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==27062==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==27062==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==27062==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==27062==    by 0x10B900: iniciar_planificador (kernel_planificacion.c:44)
+==27062==    by 0x10EDB5: main (kernel_scheduler.c:15)
+==27062== 
+==27062== 272 bytes in 1 blocks are possibly lost in loss record 13 of 16
+==27062==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==27062==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==27062==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==27062==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==27062==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==27062==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==27062==    by 0x10B929: iniciar_planificador (kernel_planificacion.c:48)
+==27062==    by 0x10EDB5: main (kernel_scheduler.c:15)
+==27062== 
+==27062== 272 bytes in 1 blocks are possibly lost in loss record 14 of 16
+==27062==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==27062==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==27062==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==27062==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==27062==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==27062==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==27062==    by 0x10AC62: conectar_a_kernel_memory (kernel_comunicaciones.c:32)
+==27062==    by 0x10EDC4: main (kernel_scheduler.c:20)
+==27062== 
+==27062== 3,536 bytes in 13 blocks are possibly lost in loss record 15 of 16
+==27062==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==27062==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==27062==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==27062==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==27062==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==27062==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==27062==    by 0x10B50B: ejecutar_servidor_kernel (kernel_comunicaciones.c:247)
+==27062==    by 0x10EDE6: main (kernel_scheduler.c:27)
+==27062== 
+==27062== 17,680 bytes in 65 blocks are possibly lost in loss record 16 of 16
+==27062==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==27062==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==27062==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==27062==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==27062==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==27062==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==27062==    by 0x10FF49: handle_io_sleep (kernel_io.c:145)
+==27062==    by 0x10E7D8: atender_peticiones (kernel_peticiones.c:137)
+==27062==    by 0x10B17E: atender_cliente_scheduler (kernel_comunicaciones.c:164)
+==27062==    by 0x4909AC2: start_thread (pthread_create.c:442)
+==27062==    by 0x499AA83: clone (clone.S:100)
+==27062== 
+==27062== LEAK SUMMARY:
+==27062==    definitely lost: 0 bytes in 0 blocks
+==27062==    indirectly lost: 0 bytes in 0 blocks
+==27062==      possibly lost: 22,032 bytes in 81 blocks
+==27062==    still reachable: 624 bytes in 29 blocks
+==27062==         suppressed: 0 bytes in 0 blocks
+==27062== Reachable blocks (those to which a pointer was found) are not shown.
+==27062== To see them, rerun with: --leak-check=full --show-leak-kinds=all
+==27062== 
+==27062== For lists of detected and suppressed errors, rerun with: -s
+==27062== ERROR SUMMARY: 5 errors from 5 contexts (suppressed: 0 from 0)

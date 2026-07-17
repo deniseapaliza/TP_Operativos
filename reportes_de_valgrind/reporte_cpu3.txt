@@ -1,22 +1,22 @@
-==25901== Memcheck, a memory error detector
-==25901== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
-==25901== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
-==25901== Command: ./bin/cpu config/cpu.config 4
-==25901== Parent PID: 25900
-==25901== 
-==25901== 
-==25901== HEAP SUMMARY:
-==25901==     in use at exit: 128 bytes in 9 blocks
-==25901==   total heap usage: 318 allocs, 309 frees, 24,153 bytes allocated
-==25901== 
-==25901== LEAK SUMMARY:
-==25901==    definitely lost: 0 bytes in 0 blocks
-==25901==    indirectly lost: 0 bytes in 0 blocks
-==25901==      possibly lost: 0 bytes in 0 blocks
-==25901==    still reachable: 128 bytes in 9 blocks
-==25901==         suppressed: 0 bytes in 0 blocks
-==25901== Reachable blocks (those to which a pointer was found) are not shown.
-==25901== To see them, rerun with: --leak-check=full --show-leak-kinds=all
-==25901== 
-==25901== For lists of detected and suppressed errors, rerun with: -s
-==25901== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+==27130== Memcheck, a memory error detector
+==27130== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==27130== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==27130== Command: ./bin/cpu config/cpu.config 3
+==27130== Parent PID: 27127
+==27130== 
+==27130== 
+==27130== HEAP SUMMARY:
+==27130==     in use at exit: 72 bytes in 5 blocks
+==27130==   total heap usage: 8,837 allocs, 8,832 frees, 264,748 bytes allocated
+==27130== 
+==27130== LEAK SUMMARY:
+==27130==    definitely lost: 0 bytes in 0 blocks
+==27130==    indirectly lost: 0 bytes in 0 blocks
+==27130==      possibly lost: 0 bytes in 0 blocks
+==27130==    still reachable: 72 bytes in 5 blocks
+==27130==         suppressed: 0 bytes in 0 blocks
+==27130== Reachable blocks (those to which a pointer was found) are not shown.
+==27130== To see them, rerun with: --leak-check=full --show-leak-kinds=all
+==27130== 
+==27130== For lists of detected and suppressed errors, rerun with: -s
+==27130== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

@@ -16,10 +16,20 @@
 #include "utils/protocolos/protocolo.h"
 
 typedef struct {
+    int pid;
+    int id_segmento;
+    int limite;
+    t_list* bloques_asignados;
+} t_segmento_suspendido;
+
+
+typedef struct {
     char* ip;
     char* puerto;
     int tamanio; 
     int socket; //para poder llevar un registro
+    int fd_conexion;  //conexión persistente a Memory Stick
+    pthread_mutex_t mutex_fd;  //proteger acceso concurrente
 } t_info_stick;
 
 typedef struct {
@@ -46,5 +56,17 @@ extern pthread_mutex_t mutex_fd_ks;
 
 extern int fd_kernel_scheduler;
 extern int fd_swap;
+extern int fd_scheduler_notificaciones;
+
+
+extern t_bitarray* mapa_swap; 
+
+extern int tamanio_bloque_swap;
+extern int tamanio_swap_file;
+extern int cant_bloques_swap_file;
+
+extern t_list* procesos_swapeados;
+extern pthread_mutex_t mutex_swap;
+extern pthread_mutex_t mutex_fd_swap;
 
 #endif 

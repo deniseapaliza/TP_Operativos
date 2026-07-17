@@ -1,7 +1,5 @@
 #include "cpu_ciclo_de_instruccion.h"
 
-
-
 void ejecutar_ciclo_instruccion(t_contexto* ctx) {
         bool proceso_terminado = false;
 
@@ -36,11 +34,14 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
 
 
             //EXECUTE: se ejecuta la instruccion
+            uint32_t pc_antes = ctx->PC;  // FIX: guardar antes
             tipo_de_accion accion = ejecutar_instruccion(ctx, tokens);
 
             switch(accion) {
                 case CONTINUAR_EJECUCION:
-                    ctx->PC++;
+                    if (ctx->PC == pc_antes) {  // FIX: solo incrementar si SET no modificó PC
+                        ctx->PC++;
+                    }
                     break;
 
                 case LLEGADA_DE_SYSCALL:
@@ -60,17 +61,15 @@ void ejecutar_ciclo_instruccion(t_contexto* ctx) {
                     break;
 
                 case FINALIZAR_EJECUCION_CPU:
-                    log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid);
-                    enviar_contexto_a_memoria(ctx);
+                    log_info(logger, "## PID: %d - Finalizado por EXIT", ctx->pid); 
                     pedir_desalojo_al_scheduler(ctx, MOTIVO_EXIT_SUCCESS);
-                    proceso_terminado = true;
+                    proceso_terminado = true; 
                     break;
 
                 case ERROR_SEGMENTACION:
-                    log_error(logger, "## PID: %d - Error de Segmentación", ctx->pid);
-                    enviar_contexto_a_memoria(ctx);
-                    pedir_desalojo_al_scheduler(ctx, MOTIVO_SEGMENTATION_FAULT);
-                    proceso_terminado = true;
+                    log_error(logger, "## PID: %d - Error de Segmentación", ctx->pid); 
+                    pedir_desalojo_al_scheduler(ctx, MOTIVO_SEGMENTATION_FAULT); 
+                    proceso_terminado = true; 
                     break;
             }
 
@@ -96,7 +95,7 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     
     switch (codigo) {
         case INS_NOOP:
-            accion = ejecutar_noop();
+            accion = ejecutar_noop(ctx);
             return accion;
 
         case INS_MOV_IN:
@@ -173,7 +172,6 @@ tipo_de_accion ejecutar_instruccion(t_contexto* ctx, char** tokens) {
     return ERROR_SEGMENTACION;
 }
 
-
 int check_interrupt() {
     int motivo_interrupcion;
     
@@ -184,33 +182,3 @@ int check_interrupt() {
     }
     return -1;
 }
-
-
-/*
-if(esInstruccionDeMemoria(tokens[0])) {
-    uint32_t direccion_fisica = traducir_de_logica_a_fisica(ctx->tabla_de_segmentos, tokens[1]);
-if(direccion_fisica=-1) {  
-    devolver_contexto_a_memory(ctx);
-    DEVOLVER SEG_FAULT a scheduler
-}
-*/
-
-/*
-bool esInstruccionDeMemoria(char* instruccion){
-    if((strcpm(instruccion, "MOV IN")==0) || strcpm(instruccion, "COPY MEM")==0 || strcpm(instruccion, "MOV OUT")==0) {
-        return true;
-    } else {
-        return false;
-    }
-}
-*/
-
-
-            /*
-            SI (Source Index o Índice de Origen): Es un registro que guarda una "dirección de memoria de donde vamos a LEER".
-            DI (Destination Index o Índice de Destino): Es un registro que guarda una "dirección de memoria a donde vamos a ESCRIBIR".
-            Ambos guardan Direcciones Lógicas. Tu CPU tendrá que traducir esa dirección lógica a una dirección física
-            (pidiéndole ayuda a sus tablas/memoria) antes de hacer la operación real.
-            */
-                    
-

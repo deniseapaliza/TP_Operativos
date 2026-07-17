@@ -6,6 +6,8 @@ int fd_scheduler;
 char* tipo_io; // variable global para acceder al tipo desde conectar_a_scheduler
 
 int main(int argc, char* argv[]) {
+
+    signal(SIGPIPE, SIG_IGN);
     // Validación argumentos (TP obligatorio)
     if (argc < 3 ) {
         printf("Uso: %s [CONFIG] [TIPO_IO]\n", argv[0]); 
@@ -24,7 +26,10 @@ int main(int argc, char* argv[]) {
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
     t_log_level log_level = log_level_from_string(log_level_str);
 
-	logger = log_create("io.log", "IO", 1, log_level);
+	char nombre_log[64];
+    snprintf(nombre_log, sizeof(nombre_log), "io_%s.log", tipo_io);
+
+    logger = log_create(nombre_log, tipo_io, true, log_level);
 
 	//primero conectamos con el kernel scheduler
 	conectar_a_scheduler();
@@ -44,8 +49,7 @@ int main(int argc, char* argv[]) {
 
         switch(cod_op) {  
             case PETICION_IO_SLEEP: {
-                log_info(logger, "DEBUG: Llegó PETICION_IO_SLEEP. Tamaño de lista: %d", list_size(datos));
-                // datos[0] = pid, datos[1] = tiempo_ms
+                log_debug(logger, "DEBUG: Llegó PETICION_IO_SLEEP. Tamaño de lista: %d", list_size(datos));
 
                 if (list_size(datos) < 2) {
                     log_error(logger, "ERROR: La lista no tiene los elementos suficientes!");
@@ -72,9 +76,9 @@ int main(int argc, char* argv[]) {
             
             case PETICION_IO_STDIN: {
                 // datos[0] = pid, datos[1] = cantidad de bytes a leer
-                int pid      = *(int*) list_get(datos, 0);
+                int pid = *(int*) list_get(datos, 0);
                 int cantidad = *(int*) list_get(datos, 1);
-
+    
                 log_info(logger, "## PID: %d - Inicio de IO", pid);
                 log_info(logger, "## PID: %d - Ingrese %d caracteres:", pid, cantidad);
                 
@@ -90,9 +94,6 @@ int main(int argc, char* argv[]) {
                     strncpy(buffer, input, cantidad);
                 }
                 free(input);
-                /*if(len > 0 && input[len-1] == '\n') // input = "hola\n" queda hola osea esto sirve para que termine con el enter
-                    input[len-1] = '\0';*/
-                //strncpy(buffer, input, cantidad);
                 
                 // mandamos lo leido al scheduler para que lo escriba en memoria
                 // incluimos el pid para que el scheduler sepa a qué proceso corresponde
@@ -109,8 +110,8 @@ int main(int argc, char* argv[]) {
 
             case PETICION_IO_STDOUT: {
                 // datos[0] = pid, datos[1] = tamanio, datos[2] = contenido a imprimir
-                int pid      = *(int*) list_get(datos, 0);
-                int tamanio  = *(int*) list_get(datos, 1);
+                int pid = *(int*) list_get(datos, 0);
+                int tamanio = *(int*) list_get(datos, 1);
                 char* contenido = (char*) list_get(datos, 2);
 
                 log_info(logger, "## PID: %d - Inicio de IO", pid);

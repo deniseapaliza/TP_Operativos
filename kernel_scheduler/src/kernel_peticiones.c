@@ -13,24 +13,12 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
             break;
         }
         switch (cod_op){
-        case INIT_PROC:{
-            int pid_padre = recibir_entero(socket);
-            char *path = recibir_string(socket);
-            uint32_t prioridad = (uint32_t)recibir_entero(socket);
-
-            log_info(logger, "## (%d) - Solicitó syscall: INIT_PROC", pid_padre);
-
-            iniciar_nuevo_proceso(path, prioridad);
-
-            free(path);
-            break;
-        }
-
         case DESALOJO_PROCESO: {
             t_list *datos = recibir_paquete(socket);
 
             if (datos == NULL || list_size(datos) < 2) {
                 log_error(logger, "DESALOJO_PROCESO: paquete incompleto");
+                list_destroy_and_destroy_elements(datos, free);
                 break;
             }
 
@@ -56,7 +44,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 if (hay_contexto) {
                     list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
                 }
-                    list_destroy(datos);
+                list_destroy_and_destroy_elements(datos, free);
                     break;
             }
             if (hay_contexto) {
@@ -93,7 +81,7 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 if (hay_contexto) {
                     list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
                 }
-                list_destroy(datos);
+                list_destroy_and_destroy_elements(datos, free);
             break;
             }
 
@@ -112,7 +100,8 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 char *path = (char *)list_get(datos, 2);
                 int prioridad = atoi((char *)list_get(datos, 3));
                 iniciar_nuevo_proceso(path, prioridad);
-                enviar_contexto_a_cpu(pcb, socket); // padre sigue ejecutando
+                pasar_a_ready(pcb);
+                marcar_cpu_libre(socket);
             }
             else if (strcmp(nombre_ins, "MEM_ALLOC") == 0){
                 int id_seg = atoi((char *)list_get(datos, 2));
@@ -172,7 +161,8 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
             if(pcb != NULL) {
                 actualizar_contexto_en_pcb(pcb, &ctx);
                 crear_mutex(pcb, nombre_mutex);
-                enviar_contexto_a_cpu(pcb, socket);
+                pasar_a_ready(pcb);
+                marcar_cpu_libre(socket);
             }
 
             list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
@@ -195,7 +185,8 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
                 mutex_lock(pcb, nombre_mutex, socket);
 
                 if (pcb->estado == EXEC){
-                    enviar_contexto_a_cpu(pcb, socket);
+                    pasar_a_ready(pcb); 
+                    marcar_cpu_libre(socket);
                 }
             }
             list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
@@ -216,12 +207,16 @@ void atender_peticiones(int socket, int modulo, t_io_interfaz *io_conectada){
             if(pcb != NULL) {
                 actualizar_contexto_en_pcb(pcb, &ctx);
                 mutex_unlock(pcb, nombre_mutex, socket);
-                enviar_contexto_a_cpu(pcb, socket);
+                if (pcb->estado != EXIT) {  
+                    pasar_a_ready(pcb);         
+                    marcar_cpu_libre(socket);
+                }
             }
             
             list_destroy_and_destroy_elements(ctx.tabla_de_segmentos, free);
             list_destroy_and_destroy_elements(datos, free);
             break;
+        
         }
         case MENSAJE:{
             recibir_mensaje(socket);
@@ -260,4 +255,7 @@ void rellenar_contexto_desde_paquete(t_contexto* ctx, t_list* datos, int* indice
         list_add(ctx->tabla_de_segmentos, seg);
     }
 }
+
+
+
 

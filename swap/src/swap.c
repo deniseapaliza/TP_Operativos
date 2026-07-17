@@ -1,11 +1,9 @@
 #include "swap.h"
 
-t_log* logger; 
-t_config* config;
-int fd_kernel_memory; 
-
 
 int main(int argc, char* argv[]) {
+
+    signal(SIGPIPE, SIG_IGN);
 
 	  if (argc < 2) {
         printf("Uso: %s [CONFIG]\n", argv[0]);
@@ -16,47 +14,33 @@ int main(int argc, char* argv[]) {
     //Creacion del config
     config = config_create(argv[1]);
     if(config == NULL){
-        printf("Error al cargar config\n");
+        log_error(logger, "Error al cargar config");
         return EXIT_FAILURE;
     }
     // Logger desde config
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
+    
     t_log_level log_level = log_level_from_string(log_level_str);
+    
+    SWAP_FILE_SIZE = config_get_int_value(config, "SWAP_FILE_SIZE");
+    BLOCK_SIZE = config_get_int_value(config, "BLOCK_SIZE");
+    SWAP_FILE_PATH = config_get_string_value(config, "SWAP_FILE_PATH");
 
     logger = log_create("swap.log", "SWAP", 1, log_level);
-
-	//CLIENTE -> MEMORY
+    
 	conectar_a_kernel_memory();
 
-    // Crear proceso inicial (PID 0)
+    inicializar_swap_file();
+   
     log_info(logger, "SWAP lista para recibir procesos");
 
-    while(1) {
-       sleep(1);
-    }
+    atender_al_memory(fd_kernel_memory);
 
-	close(fd_kernel_memory);
-    // CLEANUP
-    config_destroy(config);
-    log_destroy(logger);
+    cleanup();
 
     return 0;
 }
 
-void conectar_a_kernel_memory(){
 
-	char *ip = config_get_string_value(config, "IP_KERNEL_MEMORY");
-	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
 
-	fd_kernel_memory = crear_conexion(ip, puerto);
-	if(fd_kernel_memory == -1){
-		log_error(logger, "Error al conectar con Kernel Memory");
-		exit(EXIT_FAILURE);
-	}
-	//LE DECIMOS QUE SOMOS EL CIENTE SWAP AL SERVIDOR
-	t_modulo mi_identidad = MOD_SWAP;
 
-	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_handshake
-    log_info(logger, "Conectado a Kernel memory");
-
-}

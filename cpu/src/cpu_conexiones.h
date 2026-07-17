@@ -7,7 +7,6 @@
 
 void conectar_a_scheduler();
 void conectar_a_kernel_memory();
-//void conectar_a_memory_stick(int id_cpu, t_config* config);
 
 
 /**********************

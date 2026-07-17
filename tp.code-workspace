@@ -33,6 +33,9 @@
     },
     {
       "path": "scripts_de_bash"
+    },
+    {
+      "path": "reportes_de_valgrind"
     }
   ],
   "settings": {

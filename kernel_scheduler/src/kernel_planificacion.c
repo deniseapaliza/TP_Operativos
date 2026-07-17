@@ -1,7 +1,5 @@
 #include "kernel_planificacion.h" 
 
-//t_config* config;
-
 uint32_t generador_pid = 0;
 
 extern sem_t sem_cpu_libre;
@@ -79,7 +77,11 @@ void solicitar_creacion_en_memoria(uint32_t pid, char* path_instrucciones) {
 
     int tamanio_path = strlen(path_instrucciones) + 1;
     agregar_a_paquete(paquete, path_instrucciones, tamanio_path);
+
+    pthread_mutex_lock(&mutex_fd_km);
     enviar_paquete(paquete, fd_kernel_memory);
+    pthread_mutex_unlock(&mutex_fd_km);
+
     eliminar_paquete(paquete);
 }
 
@@ -112,7 +114,7 @@ void chequear_desalojo_por_prioridad(t_pcb* pcb_nuevo) {
                     en_ejecucion->pid, en_ejecucion->prioridad_actual,
                     pcb_nuevo->pid, pcb_nuevo->prioridad_actual);
 
-                enviar_interrupcion_cpu(cpu->socket, DESALOJO_PRIORIDAD);
+                enviar_interrupcion_cpu(cpu->socket_interrupciones, DESALOJO_PRIORIDAD);
                 // El proceso desalojado volverá por DEVOLUCION_EXIT o DESALOJO_RR
                 // y será reencolado por planificador_desalojar_proceso()
             }
@@ -123,18 +125,45 @@ void chequear_desalojo_por_prioridad(t_pcb* pcb_nuevo) {
 }
 
 void pasar_a_ready(t_pcb* pcb){
+    pthread_mutex_lock(&mutex_lista_global);
+    log_info(logger, "DEBUG pasar_a_ready: PID %d estado actual = %s", pcb->pid, estado_a_string(pcb->estado));
+    pthread_mutex_unlock(&mutex_lista_global);
+
+
     if (colas_ready == NULL) {
         log_error(logger, "ERROR CRITICO: colas_ready no inicializado");
         return;
     }
+    
+    pthread_mutex_lock(&mutex_lista_global);
+    if (pcb->estado == READY) {
+        log_warning(logger, "## (%d) Ya está en READY, no se re-encola", pcb->pid);
+        pthread_mutex_unlock(&mutex_lista_global);
+        return;
+    }
+    pthread_mutex_unlock(&mutex_lista_global);
 
+    pthread_mutex_lock(&mutex_lista_global);
+    if (pcb->estado == EXIT) {
+        log_warning(logger, "## (%d) Está en EXIT, no se encola a READY", pcb->pid);
+        pthread_mutex_unlock(&mutex_lista_global);
+        return;
+    }
+    pthread_mutex_unlock(&mutex_lista_global);
+    
+
+    pthread_mutex_lock(&mutex_lista_global);
     char* estado_anterior = estado_a_string(pcb->estado);
+    pthread_mutex_unlock(&mutex_lista_global);
+
     char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
 
     //lo metemos en ready
     pthread_mutex_lock(&mutex_cola_ready);
     if (strcmp(algoritmo, "CMN") == 0) {
+        pthread_mutex_lock(&mutex_lista_global);
         int prio = pcb->prioridad_actual;
+        pthread_mutex_unlock(&mutex_lista_global);
 
         // Validar contra la constante fija
         if (prio < 0) prio = 0;
@@ -145,8 +174,12 @@ void pasar_a_ready(t_pcb* pcb){
     } else {
         list_add(colas_ready[0], pcb);
     }
-
+    
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = READY;
+    pthread_mutex_unlock(&mutex_lista_global);
+
+
     log_info(logger, "## (%d) Pasa del estado %s al estado READY", pcb->pid, estado_anterior);
     if (strcmp(algoritmo, "CMN") == 0) {
         reordenar_cola_ready();
@@ -208,9 +241,24 @@ void loguear_cola_ready() {
 void iniciar_quantum(t_pcb* pcb, int socket_cpu) {
     char* algoritmo = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
     
-    if (strcmp(algoritmo, "RR") == 0) {
-        pcb->quantum_id++;
+    bool usar_rr = false; //puede ser la planificacion RR O alguna de las colas multinivel contener RR
+
+    if (strcmp(algoritmo, "RR") == 0) { //Si usa RR 
+        usar_rr = true;
+    }
+    else if(strcmp(algoritmo, "CMN") == 0 && algoritmos_por_cola != NULL) { // si usa CMN, verificamos si ademas una de sus colas usa RR
+        int prioridad = pcb->prioridad_actual;
+        if(prioridad >= 0 && prioridad < cantidad_colas){
+            usar_rr = (strcmp(algoritmos_por_cola[prioridad], "RR") == 0);
+        }
+    }
+    
+    if (usar_rr) { //puede ser tanto RR como CMP
         
+        
+        pthread_mutex_lock(&mutex_lista_global);
+        pcb->quantum_id++;
+        pthread_mutex_unlock(&mutex_lista_global);
         t_args_quantum* args = malloc(sizeof(t_args_quantum));
         args->pcb = pcb;
         args->socket_cpu = socket_cpu;
@@ -241,13 +289,13 @@ static t_pcb* pop_proceso_mas_prioritario() {
 
 void* hilo_planificador_corto_plazo(void* arg) {
     while(1) {
-        log_info(logger, "DEBUG: Esperando procesos ready...");
+        log_debug(logger, "DEBUG: Esperando procesos ready...");
         sem_wait(&sem_procesos_ready);
         
-        log_info(logger, "DEBUG: Esperando CPU libre...");
+        log_debug(logger, "DEBUG: Esperando CPU libre...");
         sem_wait(&sem_cpu_libre);
 
-        log_info(logger, "DEBUG: Tengo proceso y CPU, planificando...");
+        log_debug(logger, "DEBUG: Tengo proceso y CPU, planificando...");
 
         t_cpu* cpu = obtener_cpu_libre();
 
@@ -257,18 +305,20 @@ void* hilo_planificador_corto_plazo(void* arg) {
 
         pthread_mutex_lock(&mutex_cola_ready);
         t_pcb* pcb = pop_proceso_mas_prioritario();
-        pthread_mutex_unlock(&mutex_cola_ready);
 
+        if (pcb != NULL) {
+            pcb->estado = EXEC;          // MARCAR EXEC DENTRO DEL LOCK
+        }
+        pthread_mutex_unlock(&mutex_cola_ready);
 
         if (pcb != NULL && cpu != NULL) {
             pasar_a_exec(pcb, cpu); 
         } else {
-            // Esto no debería ocurrir si la lógica de semáforos es correcta.
-            // Si ocurre, devolvemos los recursos para no perderlos:
-            sem_post(&sem_cpu_libre);
-            sem_post(&sem_procesos_ready);
+            if (cpu != NULL) marcar_cpu_libre(cpu->socket);
+            if (pcb != NULL) sem_post(&sem_procesos_ready);
         }
     }
+    
     return NULL;
 }
 
@@ -316,14 +366,22 @@ void pasar_a_exec(t_pcb* pcb, t_cpu* cpu) {
     cpu->libre = false;
 
     cpu->proceso_actual = pcb;
+    int socket_cpu = cpu->socket;
+
+    int socket_interrupciones = cpu->socket_interrupciones;
+
     pthread_mutex_unlock(&mutex_cpus);
 
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXEC;
+    pthread_mutex_unlock(&mutex_lista_global);
+
     
     log_info(logger, "## (%d) Pasa del estado READY al estado EXEC", pcb->pid);
     
-    enviar_pid_cpu(cpu->socket, pcb->pid);
-    iniciar_quantum(pcb, cpu->socket_interrupciones);
+    
+    enviar_pid_cpu(socket_cpu, pcb->pid);
+    iniciar_quantum(pcb, socket_interrupciones);
 }
 
 void enviar_interrupcion_cpu(int socket_cpu_interrupciones, int motivo_interrupcion) {
@@ -336,7 +394,9 @@ void enviar_interrupcion_cpu(int socket_cpu_interrupciones, int motivo_interrupc
 
 void* timer_quantum(void* arg) {
     t_args_quantum* args = (t_args_quantum*) arg;
+    pthread_mutex_lock(&mutex_lista_global);
     int q_id_inicio = args->pcb->quantum_id;
+    pthread_mutex_unlock(&mutex_lista_global);
     int quantum_ms = config_get_int_value(config, "RR_QUANTUM");
     
     usleep(quantum_ms * 1000);
@@ -355,59 +415,82 @@ void* timer_quantum(void* arg) {
 void* timer_suspension(void* arg) {
     t_args_suspension* args = (t_args_suspension*) arg;
     t_pcb* pcb = args->pcb;
-    free(args); 
+    free(args);
 
     int tiempo_suspension = config_get_int_value(config, "SUSPENSION_TIMEOUT");
-    
-    usleep(tiempo_suspension * 1000); 
+    usleep(tiempo_suspension * 1000);
 
+    // Fase 1: cambiar estado atómicamente, liberar mutex antes del recv
     pthread_mutex_lock(&mutex_lista_global);
-    
-    if (pcb->estado == BLOCK) {
+    bool debe_suspender = (pcb->estado == BLOCK);
+    if (debe_suspender) {
         pcb->estado = SUSP_BLOCK;
-        pcb->timestamp_suspension=(long)time(NULL);
+        pcb->timestamp_suspension = (long)time(NULL);
         log_info(logger, "## (%d) Pasa del estado BLOCK al estado SUSP_BLOCK", pcb->pid);
-        
+
+        // Sacarlo de cola_block
+        pthread_mutex_lock(&mutex_cola_block);
+        for (int i = 0; i < list_size(cola_block); i++) {
+            t_pcb* p = list_get(cola_block, i);
+            if (p->pid == pcb->pid) {
+                list_remove(cola_block, i);
+                break;
+            }
+        }
+        pthread_mutex_unlock(&mutex_cola_block);
+    }
+    pthread_mutex_unlock(&mutex_lista_global); // ← liberar ANTES del recv
+
+    // Fase 2: comunicar con KM sin mutex_lista_global tomado
+    if (debe_suspender) {
         t_paquete* p = crear_paquete(SUSPENDER_PROCESO);
         agregar_a_paquete(p, &(pcb->pid), sizeof(int));
+
+        pthread_mutex_lock(&mutex_fd_km);
         enviar_paquete(p, fd_kernel_memory);
         eliminar_paquete(p);
-        
+        int ok;
+        recv(fd_kernel_memory, &ok, sizeof(int), MSG_WAITALL);
+        pthread_mutex_unlock(&mutex_fd_km);
+
+        if (!ok) {
+            log_error(logger, "## (%d) KM rechazó la suspensión, volviendo a BLOCK", pcb->pid);
+            pthread_mutex_lock(&mutex_lista_global);
+            pcb->estado = BLOCK;
+            pthread_mutex_unlock(&mutex_lista_global);
+        }
     }
-    
-    pthread_mutex_unlock(&mutex_lista_global);
     return NULL;
 }
 
 void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit motivo) {
     //Cambiar estado
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXIT;
+    pthread_mutex_unlock(&mutex_lista_global);
 
     //Liberar recursos del proceso
     liberar_mutex_por_fin_proceso(pcb); 
-    
-    //Liberar CPU
-    if (socket_cpu != -1) {
-        marcar_cpu_libre(socket_cpu);
-    }
 
+    pthread_mutex_lock(&mutex_fd_km);
     t_paquete* p = crear_paquete(FINALIZAR_PROCESO_MEMORIA);
     agregar_a_paquete(p, &(pcb->pid), sizeof(int));
     enviar_paquete(p, fd_kernel_memory);
     eliminar_paquete(p);
 
-    //int confirmacion;
-    //recv(fd_kernel_memory, &confirmacion, sizeof(int), MSG_WAITALL);
+    int confirmacion;
+    recv(fd_kernel_memory, &confirmacion, sizeof(int), MSG_WAITALL);
+    pthread_mutex_unlock(&mutex_fd_km);
 
     ver_de_des_suspender_procesos();
 
     char* motivo_str;
     switch (motivo) {
-        case MOTIVO_EXIT:            motivo_str = "EXIT";       break;
-        case MOTIVO_SEG_FAULT:       motivo_str = "SEG_FAULT";  break;
-        case MOTIVO_CORRUP_MEM:      motivo_str = "CORRUP_MEM"; break; //(corrupción de memoria)
+        case MOTIVO_EXIT:                             motivo_str = "EXIT";       break;
+        case MOTIVO_SEG_FAULT:                        motivo_str = "SEG_FAULT";  break;
+        case MOTIVO_CORRUP_MEM:                       motivo_str = "CORRUP_MEM"; break; //(corrupción de memoria)
         case MOTIVO_ERROR_COMUNICACIONES_CON_MEMORIA: motivo_str = "ERROR_COMUNICACION_CON_MEMORIA"; break;
-        default:                     motivo_str = "DESCONOCIDO";break;
+        default:                                      motivo_str = "DESCONOCIDO";break;
     }
 
     log_info(logger, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->pid);
@@ -417,6 +500,11 @@ void planificador_finalizar_proceso(t_pcb* pcb, int socket_cpu, t_motivo_exit mo
     pthread_mutex_lock(&mutex_cola_exit);
     list_add(cola_exit, pcb);
     pthread_mutex_unlock(&mutex_cola_exit);
+
+    //Liberar CPU
+    if (socket_cpu != -1) {
+        marcar_cpu_libre(socket_cpu);
+    }
 
     //log_info(logger, "PID: %d - Estado Anterior: EXEC - Estado Actual: EXIT", pcb->pid);
 }
@@ -438,13 +526,13 @@ t_pcb* buscar_pcb_por_pid(int pid_buscado) {
 
 void marcar_cpu_libre(int socket_cpu){
 
-    pthread_mutex_lock(&mutex_cpus); // FIX: proteger lista
+    pthread_mutex_lock(&mutex_cpus); //proteger lista
 
     for(int i = 0; i < list_size(cpus); i++){
         t_cpu* cpu = list_get(cpus, i);
         if(cpu->socket == socket_cpu){
-            cpu->libre = true;              // FIX: faltaba
-            cpu->proceso_actual = NULL;     // FIX: faltaba
+            cpu->libre = true;              
+            cpu->proceso_actual = NULL;   
             break;
         }
     }
@@ -457,26 +545,34 @@ void marcar_cpu_libre(int socket_cpu){
 void actualizar_contexto_en_pcb(t_pcb* pcb, t_contexto* ctx) {
     pcb->program_counter = ctx->PC; 
 
-    if (pcb->contexto == NULL) { // FIX: inicializar si no existe
+    if (pcb->contexto == NULL) { 
         pcb->contexto = malloc(sizeof(t_contexto));
+        pcb->contexto->tabla_de_segmentos = list_create();
     }
 
     pcb->contexto->PC = ctx->PC;
-    pcb->contexto->registros.AX = ctx->registros.AX;
-    pcb->contexto->registros.BX = ctx->registros.BX;
-    pcb->contexto->registros.CX = ctx->registros.CX;
-    pcb->contexto->registros.DX = ctx->registros.DX;
-    pcb->contexto->registros.EAX = ctx->registros.EAX;
-    pcb->contexto->registros.EBX = ctx->registros.EBX;
-    pcb->contexto->registros.ECX = ctx->registros.ECX;
-    pcb->contexto->registros.EDX = ctx->registros.EDX;
-    pcb->contexto->registros.SI = ctx->registros.SI;
-    pcb->contexto->registros.DI = ctx->registros.DI;
+    pcb->contexto->registros = ctx->registros;
+
+    list_destroy_and_destroy_elements(pcb->contexto->tabla_de_segmentos, free);
+    
+    pcb->contexto->tabla_de_segmentos = list_create();
+    for(int i = 0; i < list_size(ctx->tabla_de_segmentos); i++) {
+        t_segmento* seg_orig = list_get(ctx->tabla_de_segmentos, i);
+        t_segmento* seg_nuevo = malloc(sizeof(t_segmento));
+        memcpy(seg_nuevo, seg_orig, sizeof(t_segmento));
+        list_add(pcb->contexto->tabla_de_segmentos, seg_nuevo);
+    }
 }
 
 void pasar_a_exit(t_pcb* pcb) {
     log_info(logger, "## (%d) Pasa del estado EXEC al estado EXIT", pcb->pid);
+    
+    pthread_mutex_lock(&mutex_lista_global);
     pcb->estado = EXIT;
+    pthread_mutex_unlock(&mutex_lista_global);
+
+
+    liberar_mutex_por_fin_proceso(pcb);
 
     pthread_mutex_lock(&mutex_cola_exit);
     list_add(cola_exit, pcb);
@@ -485,15 +581,31 @@ void pasar_a_exit(t_pcb* pcb) {
 }
 
 void planificador_desalojar_proceso(t_pcb* pcb_desalojado, int socket_cpu) {
+    
+    log_info(logger, "DEBUG desalojar: PID %d estado = %s", pcb_desalojado->pid, estado_a_string(pcb_desalojado->estado));
+    
+    pthread_mutex_lock(&mutex_lista_global);
+    t_estado estado_actual = pcb_desalojado->estado;
+    pthread_mutex_unlock(&mutex_lista_global);
+
+
+    if (estado_actual != EXEC) {
+        log_warning(logger, "## (%d) Desalojo por quantum ignorado: el proceso ya está en estado %s", pcb_desalojado->pid, estado_a_string(pcb_desalojado->estado));
+        marcar_cpu_libre(socket_cpu);
+        return;
+    }
+    
     log_info(logger, "## (%d) - Desalojado por fin de quantum", pcb_desalojado->pid);
     log_info(logger, "## (%d) Pasa del estado EXEC al estado READY", pcb_desalojado->pid);
         
+    pthread_mutex_lock(&mutex_lista_global);
     pcb_desalojado->estado = READY;
+    pthread_mutex_unlock(&mutex_lista_global);
 
-    pthread_mutex_lock(&mutex_cola_ready);
+    
     char* alg = config_get_string_value(config, "PLANIFICATION_ALGORITHM");
         
-    // ESTO ESTÁ PERFECTO PARA colas_ready **
+    pthread_mutex_lock(&mutex_cola_ready);
     if (strcmp(alg, "CMN") == 0) {
         int prio = pcb_desalojado->prioridad_actual;
         if (prio >= 0 && prio < cantidad_colas)
@@ -540,7 +652,9 @@ void ejecutar_bsod() {
         t_pcb* pcb = list_get(lista_procesos_global, i);
         
         log_info(logger, "## (%d) finalizó su ejecución con motivo de CORRUP_MEM", pcb->pid);
+
         pcb->estado = EXIT;
+
     }
     
     pthread_mutex_unlock(&mutex_lista_global);

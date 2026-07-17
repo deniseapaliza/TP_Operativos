@@ -19,11 +19,14 @@ int main(int argc, char* argv[]) {
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
     t_log_level log_level = log_level_from_string(log_level_str);
 
-    logger = log_create("memory_stick.log", "MEMORY_STICK", 1, log_level);
-
     tamanio_memoria = atoi(argv[2]);
 
-    memoria = malloc(tamanio_memoria);
+    int stick_id = config_get_int_value(config, "STICK_ID");
+    char log_filename[64];
+    snprintf(log_filename, sizeof(log_filename), "memory_stick_%d_%d.log", stick_id, tamanio_memoria);
+    logger = log_create(log_filename, "MEMORY_STICK", 1, log_level);
+
+    memoria = calloc(tamanio_memoria, 1);//inicializa todo a 0
     if(memoria == NULL){
         log_error(logger, "Error reservando memoria");
         return EXIT_FAILURE;

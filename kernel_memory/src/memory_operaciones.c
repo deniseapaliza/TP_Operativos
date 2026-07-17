@@ -2,9 +2,6 @@
 
 pthread_mutex_t mutex_memoria;
  
-/* ------------------------------------------------------------------ */
-/* manejar_operacion                                                  */
-/* ------------------------------------------------------------------ */
 void manejar_operacion(int socket, op_code op) {
 
     log_info(logger, "Memoria recibió código de operación: %d", op);
@@ -61,13 +58,18 @@ void manejar_operacion(int socket, op_code op) {
         case OBTENER_SEGMENT_MAX_SIZE:
             op_mandar_segment_max_size_a_cpu(socket);
             break;
+        case OP_LEER_MEMORIA_LOGICA:
+            op_lectura_logica(socket);
+            break;
+        case OP_ESCRIBIR_MEMORIA_LOGICA:
+            op_escritura_logica(socket);
+            break;
 
         default:
             log_warning(logger, "Operacion desconocida: %d", op);
             break;
     }
 }
-
 
 void op_init(int socket){
     
@@ -86,7 +88,6 @@ void op_init(int socket){
     
     list_destroy_and_destroy_elements(valores, free);
 }
-
 
 void op_fetch(int socket) {
     // 1. Recibir los parámetros del pedido (PID y PC)
@@ -133,8 +134,6 @@ void op_fetch(int socket) {
     free(instr);
 }
 
-
-
 void op_enviar_contexto(int socket) {
     int pid = recibir_pid(socket);
 
@@ -172,7 +171,6 @@ void op_enviar_contexto(int socket) {
     log_info(logger, "## PID: %d - Contexto enviado a CPU", pid);
 }
 
-
 void op_guardar_contexto(int socket) {
     t_list* args = recibir_paquete(socket);
     
@@ -207,7 +205,7 @@ void op_guardar_contexto(int socket) {
     
         log_info(logger, "## PID: %d - Contexto guardado correctamente", ctx.pid);
     } else {
-        log_error(logger, "Error: intentando guardar contexto de PID inexistente: %d", ctx.pid);
+        log_warning(logger, "Error: intentando guardar contexto de PID inexistente: %d", ctx.pid);
     }
     pthread_mutex_unlock(&mutex_procesos);
 
@@ -215,21 +213,14 @@ void op_guardar_contexto(int socket) {
     list_destroy_and_destroy_elements(args, free);
 }
 
-
-
 void op_espacio(int socket) {
     int espacio = obtener_memoria_libre();
 
     send(socket, &espacio, sizeof(int), 0);
 }
 
-// ==========================================
-//  FUNCIONES DE Proceso
-// ==========================================
-
 void op_suspender_proceso(int socket) {
     int pid = recibir_pid(socket);
-
     log_info(logger, "## Memoria: Solicitud de suspensión recibida para PID %d", pid);
 
     pthread_mutex_lock(&mutex_procesos);
@@ -238,266 +229,314 @@ void op_suspender_proceso(int socket) {
     if (p == NULL) {
         pthread_mutex_unlock(&mutex_procesos);
         log_error(logger, "No se encontró el PID %d para suspender", pid);
+        int rechazo = 0;
+        send(socket, &rechazo, sizeof(int), 0);
         return;
     }
 
     t_list* segmentos_a_migrar = list_create();
-    
     for (int i = 0; i < list_size(p->contexto.tabla_de_segmentos); i++) {
-        t_segmento* seg_original = list_get(p->contexto.tabla_de_segmentos, i);
-        t_segmento* seg_clon = malloc(sizeof(t_segmento));
-        seg_clon->id_segmento = seg_original->id_segmento;
-        seg_clon->base = seg_original->base;
-        seg_clon->limite = seg_original->limite;
-        list_add(segmentos_a_migrar, seg_clon);
+        t_segmento* orig = list_get(p->contexto.tabla_de_segmentos, i);
+        t_segmento* clon = malloc(sizeof(t_segmento));
+        clon->id_segmento = orig->id_segmento;
+        clon->base        = orig->base;
+        clon->limite      = orig->limite;
+        list_add(segmentos_a_migrar, clon);
     }
     pthread_mutex_unlock(&mutex_procesos);
 
-    // Iteramos sobre los segmentos clonados
+    int bloques_necesarios_total = 0;
+    for (int i = 0; i < list_size(segmentos_a_migrar); i++) {
+        t_segmento* seg = list_get(segmentos_a_migrar, i);
+        bloques_necesarios_total += calcular_bloques_necesarios(seg->limite);
+    }
+
+    pthread_mutex_lock(&mutex_swap);
+    int libres = contar_bloques_libres();
+    pthread_mutex_unlock(&mutex_swap);
+
+    if (libres < bloques_necesarios_total) {
+        log_error(logger, "No hay bloques suficientes en SWAP para PID %d", pid);
+        list_destroy_and_destroy_elements(segmentos_a_migrar, free);
+        int rechazo = 0;
+        send(socket, &rechazo, sizeof(int), 0);
+        return;
+    }
+
     for (int i = 0; i < list_size(segmentos_a_migrar); i++) {
         t_segmento* seg = list_get(segmentos_a_migrar, i);
 
-        log_info(logger, "Procesando segmento %d del PID %d para enviar a SWAP", seg->id_segmento, pid);
-    
         void* contenido = leer_fisico((uint32_t)seg->base, seg->limite);
-        if (contenido != NULL) {
-            enviar_segmento_a_swap(pid, seg->id_segmento, contenido, seg->limite);
-            //free(contenido); // Ya viajó por la red, limpiamos la RAM de KM
-            //no hace falta siempre se libera al final, entre o no al if
+
+        t_segmento_suspendido* info = malloc(sizeof(t_segmento_suspendido));
+        info->pid               = pid;  // ← FALTABA ESTO
+        info->id_segmento       = seg->id_segmento;
+        info->limite            = seg->limite;
+        info->bloques_asignados = list_create();
+
+        int offset = 0;
+        while (offset < seg->limite) {
+
+            pthread_mutex_lock(&mutex_swap);
+            int num_bloque = buscar_bloque_libre();
+            bitarray_set_bit(mapa_swap, num_bloque);
+            pthread_mutex_unlock(&mutex_swap);
+
+            int* ptr_bloque = malloc(sizeof(int));
+            *ptr_bloque = num_bloque;
+            list_add(info->bloques_asignados, ptr_bloque);
+
+            int bytes_restantes = seg->limite - offset;
+            int bytes_a_copiar;
+            if (bytes_restantes < tamanio_bloque_swap) {
+                bytes_a_copiar = bytes_restantes;
+            } else {
+                bytes_a_copiar = tamanio_bloque_swap;
+            }
+
+            void* buffer_bloque = calloc(1, tamanio_bloque_swap);
+            memcpy(buffer_bloque, contenido + offset, bytes_a_copiar);
+
+            op_code op = ESCRITURA_SWAP;
+            send(fd_swap, &op, sizeof(op_code), 0);
+            send(fd_swap, &num_bloque, sizeof(int), 0);
+            send(fd_swap, buffer_bloque, tamanio_bloque_swap, 0);
+            free(buffer_bloque);
+
+            op_code rta;
+            recv(fd_swap, &rta, sizeof(op_code), MSG_WAITALL);
+            if (rta != ESCRITURA_EXITOSA) {
+                log_error(logger, "SWAP falló al escribir bloque %d del PID %d", num_bloque, pid);
+            }
+
+            offset += bytes_a_copiar;
         }
-        
+
+        free(contenido);
+
+        list_add(procesos_swapeados, info);
+
         eliminar_segmento(pid, seg->id_segmento);
-        
-        free(contenido); 
     }
 
     list_destroy_and_destroy_elements(segmentos_a_migrar, free);
-
     log_info(logger, "## PID: %d - Suspendido y Memoria Principal Liberada", pid);
+
+    int ok = 1;
+    send(socket, &ok, sizeof(int), 0);
 }
 
-/*void op_des_suspender_proceso(int socket_scheduler) {
-    int pid = recibir_pid(socket_scheduler);
-
-    if(fd_swap <= 0){
-        log_error(logger,"No se puede des-suspender PID %d: SWAP no conectado",pid);
-
-        int rechazo = 0;
-        send(socket_scheduler, &rechazo, sizeof(int), 0);
-        return;
-    }
-
-    log_info(logger, "## Evaluando des-suspensión para PID %d", pid);
-
-    // --- Pedido a SWAP usando paquete tipado ---
-    t_paquete* p = crear_paquete(TRAER_DE_SWAP);
-    agregar_a_paquete(p, &pid, sizeof(int));
-    enviar_paquete(p, fd_swap);
-    eliminar_paquete(p);
-
-    t_list* datos_swap = recibir_paquete(fd_swap);
-    if (datos_swap == NULL) {
-        log_error(logger, "## Se perdió la conexión con SWAP al des-suspender PID %d", pid);
-        int rechazo = 0;
-        send(socket_scheduler, &rechazo, sizeof(int), 0);
-        return;
-    }
-    
-    int indice = 0;
-    int cant_segmentos = *(int*) list_get(datos_swap, indice++);
-
-    if(cant_segmentos <= 0) {
-        int rechazo = 0;
-        send(socket_scheduler, &rechazo, sizeof(int), 0);
-        list_destroy_and_destroy_elements(datos_swap, free);
-        return;
-    }
-
-    t_list* segmentos_recuperados = list_create();
-    int tamanio_total_necesitado = 0;
-
-    for(int i = 0; i < cant_segmentos; i++) {
-        t_segmento_swap* seg = malloc(sizeof(t_segmento_swap));
-        recv(fd_swap, &(seg->id_segmento), sizeof(int), MSG_WAITALL);
-        recv(fd_swap, &(seg->tamanio), sizeof(int), MSG_WAITALL);
-        
-        seg->contenido = malloc(seg->tamanio);
-        recv(fd_swap, seg->contenido, seg->tamanio, MSG_WAITALL); // Los bytes crudos
-
-        tamanio_total_necesitado += seg->tamanio;
-        list_add(segmentos_recuperados, seg);
-    }
-
-    int total_libre = obtener_memoria_libre();
-
-    if (total_libre < tamanio_total_necesitado) {
-        log_info(logger, "No hay espacio suficiente para des-suspender PID %d (Faltan bytes)", pid);
-        int rechazo = 0;
-        send(socket_scheduler, &rechazo, sizeof(int), 0);
-        
-        for(int i=0; i<list_size(segmentos_recuperados); i++){
-            t_segmento_swap* s = list_get(segmentos_recuperados, i);
-            free(s->contenido);
+int contar_bloques_libres() {
+    int bloques_libres = 0;
+    for (int i = 0; i < cant_bloques_swap_file; i++) {
+        if (!bitarray_test_bit(mapa_swap, i)) {
+            bloques_libres++;
         }
-        list_destroy_and_destroy_elements(segmentos_recuperados, free);
-        return;
     }
+    return bloques_libres;
+}
 
-    log_info(logger, "Espacio suficiente. Restaurando PID %d desde SWAP...", pid);
-    
-    for(int i = 0; i < list_size(segmentos_recuperados); i++) {
-        t_segmento_swap* seg = list_get(segmentos_recuperados, i);
-        
-        int resultado = crear_segmento(pid, seg->id_segmento, seg->tamanio);
-        
-        if (resultado == -2) {
-            log_warning(logger,"Falló restauración del PID %d. Revirtiendo segmentos ya creados.",pid);
-            // rollback de segmentos creados anteriormente
-            for(int k = 0; k < i; k++) {
-                t_segmento_swap* creado = list_get(segmentos_recuperados, k);
-                eliminar_segmento(pid, creado->id_segmento);
-            }
-            // liberar buffers pendientes
-            for (int j = i; j < list_size(segmentos_recuperados); j++) {
-                t_segmento_swap* s = list_get(segmentos_recuperados, j);
-                free(s->contenido);
-
-            }
-            list_destroy_and_destroy_elements(segmentos_recuperados, free);
-            int rechazo = 0;
-            send(socket_scheduler, &rechazo, sizeof(int), 0);
-            return;
+int buscar_bloque_libre() {
+    for (int i = 0; i < cant_bloques_swap_file; i++) {
+        if (!bitarray_test_bit(mapa_swap, i)) {
+            return i;
         }
-
-        pthread_mutex_lock(&mutex_procesos);
-        t_proceso_memoria* p = buscar_proceso(pid);
-        t_segmento* seg_real = buscar_segmento(p, seg->id_segmento);
-        int base_fisica = seg_real->base;
-        pthread_mutex_unlock(&mutex_procesos);
-
-        escribir_fisico((uint32_t)base_fisica, seg->contenido, seg->tamanio);
-        free(seg->contenido);
     }
+    return -1;
+}
 
-    list_destroy_and_destroy_elements(segmentos_recuperados, free);
+int calcular_bloques_necesarios(int tamanio_segmento) {
+    return (tamanio_segmento + tamanio_bloque_swap - 1) / tamanio_bloque_swap;
+}
 
-    log_info(logger, "## PID: %d - Restaurado exitosamente. Segmentos re-creados.", pid);
-    int aceptado = 1;
-    send(socket_scheduler, &aceptado, sizeof(int), 0);
-}*/
+/*
+void enviar_bloque_a_swap(int pid, int num_bloque, void* contenido, int bytes_a_escribir) {
+    t_paquete* paquete = crear_paquete(ESCRITURA_SWAP); 
+    
+    // Le mandamos el PID (opcional pero bueno para logs de SWAP), nro de bloque, el tamaño y los datos
+    agregar_a_paquete(paquete, &pid, sizeof(int)); 
+    agregar_a_paquete(paquete, &num_bloque, sizeof(int));
+    agregar_a_paquete(paquete, &bytes_a_escribir, sizeof(int));
+    agregar_a_paquete(paquete, contenido, bytes_a_escribir);
+    
+    enviar_paquete(paquete, fd_swap);
+    eliminar_paquete(paquete);
+    
+    // Esperamos la confirmación del SWAP ("OK" = 1) para sincronizar
+    recv(fd_swap, &rta, sizeof(int), MSG_WAITALL);
+}
+*/
+
 void op_des_suspender_proceso(int socket_scheduler) {
     int pid = recibir_pid(socket_scheduler);
-
-    if (fd_swap <= 0) {
-        log_error(logger, "No se puede des-suspender PID %d: SWAP no conectado", pid);
-        int rechazo = 0;
-        send(socket_scheduler, &rechazo, sizeof(int), 0);
-        return;
-    }
-
     log_info(logger, "## Evaluando des-suspensión para PID %d", pid);
 
-    // --- Pedido a SWAP usando paquete tipado ---
-    t_paquete* p = crear_paquete(TRAER_DE_SWAP);
-    agregar_a_paquete(p, &pid, sizeof(int));
-    enviar_paquete(p, fd_swap);
-    eliminar_paquete(p);
-
-    t_list* datos_swap = recibir_paquete(fd_swap);
-    if (datos_swap == NULL) {
-        log_error(logger, "## Se perdió la conexión con SWAP al des-suspender PID %d", pid);
-        int rechazo = 0;
-        send(socket_scheduler, &rechazo, sizeof(int), 0);
-        return;
-    }
-
-    // Convención de armado del paquete (debe coincidir con lo que mande SWAP):
-    // [0] cant_segmentos
-    // luego, por cada segmento: [id_segmento][tamanio][contenido]
-    int indice = 0;
-    int cant_segmentos = *(int*) list_get(datos_swap, indice++);
-
-    if (cant_segmentos <= 0) {
-        int rechazo = 0;
-        send(socket_scheduler, &rechazo, sizeof(int), 0);
-        list_destroy_and_destroy_elements(datos_swap, free);
-        return;
-    }
-
-    t_list* segmentos_recuperados = list_create();
+    // ---- 1. Buscamos todos los segmentos suspendidos de este PID ----
+    // Juntamos primero cuánto necesitamos en total para ver si hay espacio en RAM
     int tamanio_total_necesitado = 0;
+    t_list* infos_del_pid = list_create(); // lista de t_segmento_suspendido* de este PID
+    
+    pthread_mutex_lock(&mutex_swap);
+    for (int i = 0; i < list_size(procesos_swapeados); i++) {
+        t_segmento_suspendido* info = list_get(procesos_swapeados, i);
+        if (info->pid == pid) {
+            tamanio_total_necesitado += info->limite;
+            list_add(infos_del_pid, info); // Solo agregamos el puntero, no clonamos
+        }
+    }
+    pthread_mutex_unlock(&mutex_swap);
 
-    for (int i = 0; i < cant_segmentos; i++) {
-        t_segmento_swap* seg = malloc(sizeof(t_segmento_swap));
-
-        seg->id_segmento = *(int*)   list_get(datos_swap, indice++);
-        seg->tamanio     = *(int*)   list_get(datos_swap, indice++);
-
-        void* contenido_origen = list_get(datos_swap, indice++);
-        seg->contenido = malloc(seg->tamanio);
-        memcpy(seg->contenido, contenido_origen, seg->tamanio);
-
-        tamanio_total_necesitado += seg->tamanio;
-        list_add(segmentos_recuperados, seg);
+    if (list_is_empty(infos_del_pid)) {
+        log_warning(logger, " No tiene segmentos en SWAP, des-suspensión directa para PID %d", pid);
+        list_destroy(infos_del_pid);
+        int rechazo = 1;
+        send(socket_scheduler, &rechazo, sizeof(int), 0);
+        return;
     }
 
-    list_destroy_and_destroy_elements(datos_swap, free);
-
+    // ---- 2. Verificamos si hay espacio en RAM sin necesidad de compactar ----
+    // La consigna dice: si no hay hueco contiguo suficiente, NO se puede des-suspender
     int total_libre = obtener_memoria_libre();
     if (total_libre < tamanio_total_necesitado) {
-        log_info(logger, "No hay espacio suficiente para des-suspender PID %d (Faltan bytes)", pid);
+        log_info(logger, "No hay espacio suficiente en RAM para des-suspender PID %d", pid);
+        list_destroy(infos_del_pid);
         int rechazo = 0;
         send(socket_scheduler, &rechazo, sizeof(int), 0);
-        for (int i = 0; i < list_size(segmentos_recuperados); i++) {
-            t_segmento_swap* s = list_get(segmentos_recuperados, i);
-            free(s->contenido);
-        }
-        list_destroy_and_destroy_elements(segmentos_recuperados, free);
         return;
     }
 
-    log_info(logger, "Espacio suficiente. Restaurando PID %d desde SWAP...", pid);
+    // ---- 3. Intentamos alocar TODOS los segmentos en la RAM ----
+    // Si alguno no entra sin compactar, hacemos rollback de todos
+    t_list* ids_creados = list_create(); // Para poder hacer rollback si algo falla
 
-    for (int i = 0; i < list_size(segmentos_recuperados); i++) {
-        t_segmento_swap* seg = list_get(segmentos_recuperados, i);
-        int resultado = crear_segmento(pid, seg->id_segmento, seg->tamanio);
+    for (int i = 0; i < list_size(infos_del_pid); i++) {
+        t_segmento_suspendido* info = list_get(infos_del_pid, i);
 
-        if (resultado == -2) {
-            log_warning(logger, "Falló restauración del PID %d. Revirtiendo segmentos ya creados.", pid);
+        int resultado = crear_segmento(pid, info->id_segmento, info->limite);
 
-            // rollback de segmentos creados anteriormente
-            for (int k = 0; k < i; k++) {
-                t_segmento_swap* creado = list_get(segmentos_recuperados, k);
-                eliminar_segmento(pid, creado->id_segmento);
+        if (resultado < 0) {
+            // No entró sin compactar → rollback de lo que creamos hasta ahora
+            log_warning(logger, "No se pudo crear segmento sin compactar para PID %d. Rollback.", pid);
+
+            for (int k = 0; k < list_size(ids_creados); k++) {
+                int id_a_borrar = *(int*)list_get(ids_creados, k);
+                eliminar_segmento(pid, id_a_borrar);
             }
 
-            // liberar buffers pendientes
-            for (int j = i; j < list_size(segmentos_recuperados); j++) {
-                t_segmento_swap* s = list_get(segmentos_recuperados, j);
-                free(s->contenido);
-            }
-
-            list_destroy_and_destroy_elements(segmentos_recuperados, free);
+            list_destroy_and_destroy_elements(ids_creados, free);
+            list_destroy(infos_del_pid);
             int rechazo = 0;
             send(socket_scheduler, &rechazo, sizeof(int), 0);
             return;
         }
 
-        pthread_mutex_lock(&mutex_procesos);
-        t_proceso_memoria* proceso = buscar_proceso(pid);
-        t_segmento* seg_real = buscar_segmento(proceso, seg->id_segmento);
-        int base_fisica = seg_real->base;
-        pthread_mutex_unlock(&mutex_procesos);
-
-        escribir_fisico((uint32_t) base_fisica, seg->contenido, seg->tamanio);
-        free(seg->contenido);
+        // Guardamos el id creado por si hay que hacer rollback más adelante
+        int* id_guardado = malloc(sizeof(int));
+        *id_guardado = info->id_segmento;
+        list_add(ids_creados, id_guardado);
     }
 
-    list_destroy_and_destroy_elements(segmentos_recuperados, free);
+    list_destroy_and_destroy_elements(ids_creados, free);
 
-    log_info(logger, "## PID: %d - Restaurado exitosamente. Segmentos re-creados.", pid);
+    // ---- 4. Ya tenemos lugar en la RAM. Ahora traemos los datos del SWAP ----
+    for (int i = 0; i < list_size(infos_del_pid); i++) {
+        t_segmento_suspendido* info = list_get(infos_del_pid, i);
+
+        // Reconstruimos el contenido del segmento pegando bloque por bloque
+        void* contenido_total = malloc(info->limite);
+        int offset = 0;
+
+        for (int j = 0; j < list_size(info->bloques_asignados); j++) {
+            int num_bloque = *(int*)list_get(info->bloques_asignados, j);
+
+            // Pedimos el bloque al SWAP
+            void* chunk = leer_bloque_de_swap(num_bloque);
+
+            // Liberamos ese bloque en el Bitmap (ya no está ocupado)
+            pthread_mutex_lock(&mutex_swap);
+            bitarray_clean_bit(mapa_swap, num_bloque);
+            pthread_mutex_unlock(&mutex_swap);
+
+            // Calculamos cuántos bytes útiles tiene este bloque
+            int bytes_restantes = info->limite - offset;
+            int bytes_a_copiar;
+            if (bytes_restantes < tamanio_bloque_swap) {
+                bytes_a_copiar = bytes_restantes; // Último bloque, puede ser más chico
+            } else {
+                bytes_a_copiar = tamanio_bloque_swap; // Bloque lleno
+            }
+
+            memcpy(contenido_total + offset, chunk, bytes_a_copiar);
+            free(chunk);
+            offset += bytes_a_copiar;
+        }
+
+        // Buscamos en la tabla de segmentos del proceso dónde quedó alojado en RAM
+        pthread_mutex_lock(&mutex_procesos);
+        t_proceso_memoria* proc  = buscar_proceso(pid);
+        t_segmento* seg_en_ram   = buscar_segmento(proc, info->id_segmento);
+        int base_fisica          = seg_en_ram->base;
+        pthread_mutex_unlock(&mutex_procesos);
+
+        // Escribimos el contenido reconstruido en la RAM
+        escribir_fisico((uint32_t)base_fisica, contenido_total, info->limite);
+        free(contenido_total);
+    }
+
+    // ---- 5. Limpiamos la info de SWAP de este PID de la lista global ----
+    limpiar_info_swap_del_pid(pid);
+    list_destroy(infos_del_pid);
+
+    log_info(logger, "## PID: %d - Restaurado exitosamente desde SWAP.", pid);
+
+    // Le avisamos al Scheduler que puede pasar el proceso a SUSP. READY
     int aceptado = 1;
     send(socket_scheduler, &aceptado, sizeof(int), 0);
+}
+
+// Busca en la lista global 'procesos_swapeados' la info de un segmento específico de un PID
+// Devuelve NULL si no lo encuentra
+t_segmento_suspendido* buscar_segmento_suspendido(int pid, int id_segmento) {
+    for (int i = 0; i < list_size(procesos_swapeados); i++) {
+        t_segmento_suspendido* info = list_get(procesos_swapeados, i);
+        if (info->pid == pid && info->id_segmento == id_segmento) {
+            return info;
+        }
+    }
+    return NULL;
+}
+
+// Elimina y libera TODA la info de swap de un PID de la lista global
+void limpiar_info_swap_del_pid(int pid) {
+    for (int i = list_size(procesos_swapeados) - 1; i >= 0; i--) {
+        t_segmento_suspendido* info = list_get(procesos_swapeados, i);
+        if (info->pid == pid) {
+            list_remove(procesos_swapeados, i);
+            list_destroy_and_destroy_elements(info->bloques_asignados, free);
+            free(info);
+        }
+    }
+}
+
+// Le pide a SWAP el contenido de un bloque y lo devuelve como void*
+// El que llame es responsable de hacer free() de lo que devuelve
+void* leer_bloque_de_swap(int num_bloque) {
+    op_code op = LECTURA_SWAP;
+    send(fd_swap, &op, sizeof(op_code), 0);
+    send(fd_swap, &num_bloque, sizeof(int), 0);
+
+    // Esperamos la confirmación (LECTURA_EXITOSA)
+    op_code rta;
+    recv(fd_swap, &rta, sizeof(op_code), MSG_WAITALL);
+    if (rta != LECTURA_EXITOSA) {
+    log_error(logger, "SWAP falló al leer bloque %d", num_bloque);
+}
+
+    // Recibimos el bloque crudo del tamaño de un bloque
+    void* buffer = malloc(tamanio_bloque_swap);
+    recv(fd_swap, buffer, tamanio_bloque_swap, MSG_WAITALL);
+
+    return buffer;
 }
 
 void op_finalizar_proceso(int socket) {
@@ -514,7 +553,7 @@ void op_finalizar_proceso(int socket) {
 // ==========================================
 
 void op_leer_memoria(int socket) {
-    log_warning(logger, "ENTRE A OP_LEER_MEMORIA");//DEBUG
+    log_debug(logger, "ENTRE A OP_LEER_MEMORIA");//DEBUG
 
     t_list* args   = recibir_paquete(socket);
     int pid             = *(int*) list_get(args, 0);
@@ -561,7 +600,6 @@ void op_escribir_memoria(int socket) {
     //eliminar_paquete(respuesta);
 }
 
-
 void op_enviar_sticks(int socket) {
 
     t_paquete* paquete = crear_paquete(RESPUESTA_STICKS);
@@ -597,7 +635,6 @@ void op_enviar_sticks(int socket) {
     log_info(logger, "Lista de memory sticks enviada");
 }
 
-
 // ==========================================
 //  FUNCIONES DE PARA MEMORIA
 // ==========================================
@@ -612,8 +649,7 @@ void op_mem_alloc(int socket) {
     int resultado = crear_segmento(pid, id_seg, tamanio);
     send(socket, &resultado, sizeof(int), 0);
 
-    log_info(logger, "## PID: %d - MEM_ALLOC seg=%d tam=%d resultado=%d",
-             pid, id_seg, tamanio, resultado);
+    log_info(logger, "## PID: %d - MEM_ALLOC seg=%d tam=%d resultado=%d", pid, id_seg, tamanio, resultado);
 }
 
 void op_mem_free(int socket) {
@@ -628,38 +664,9 @@ void op_mem_free(int socket) {
     log_info(logger, "## PID: %d - MEM_FREE seg=%d resultado=%d", pid, id_seg, resultado);
 }
 
-
-// ==========================================
-//  FUNCIONES DE SWAP
-// ==========================================
-void enviar_segmento_a_swap(int pid, int id_segmento, void* contenido, int limite) {
-    if (fd_swap <= 0) {
-        log_error(logger, "No hay módulo SWAP conectado");
-        return;
-    }
-
-    t_paquete* paquete = crear_paquete(GUARDAR_EN_SWAP); 
-    
-    agregar_a_paquete(paquete, &pid, sizeof(int));
-    agregar_a_paquete(paquete, &id_segmento, sizeof(int));
-    agregar_a_paquete(paquete, &limite, sizeof(int));
-    agregar_a_paquete(paquete, contenido, limite);
-    
-    enviar_paquete(paquete, fd_swap);
-    eliminar_paquete(paquete);
-    
-    int confirmacion;
-    recv(fd_swap, &confirmacion, sizeof(int), MSG_WAITALL);
-    
-    log_info(logger, "Segmento %d del PID %d respaldado en SWAP", id_segmento, pid);
-
-    //send(fd_kernel_scheduler, &codigo, sizeof(op_code), 0); que codigo???
-}
-
 void op_compactar(int socket) {
     // Todas las CPUs ya fueron desalojadas por el Scheduler antes de llegar acá
-
-    // ── Fase 1: registrar qué segmentos se mueven y leer sus datos ───────────
+    //1) registrar qué segmentos se mueven y leer sus datos 
     t_list* movs = list_create();
 
     pthread_mutex_lock(&mutex_procesos);
@@ -686,13 +693,10 @@ void op_compactar(int socket) {
         m->data = leer_fisico((uint32_t)m->old_base, m->size);
     }
 
-    pthread_mutex_unlock(&mutex_huecos);
-    pthread_mutex_unlock(&mutex_procesos);
-
-    // ── Fase 2: actualizar tablas de segmentos y huecos ──────────────────────
+    // 2) actualizar tablas de segmentos y huecos 
     compactar_memoria();   // la función existente que ya actualiza bases y huecos
 
-    // ── Fase 3: escribir datos en las nuevas posiciones ──────────────────────
+    // 3) escribir datos en las nuevas posiciones
     for (int i = 0; i < list_size(movs); i++) {
         t_mov* m = list_get(movs, i);
         if (m->data) {
@@ -706,48 +710,14 @@ void op_compactar(int socket) {
     int delay = config_get_int_value(config, "COMPACTION_DELAY");
     usleep(delay * 1000);
 
+    pthread_mutex_unlock(&mutex_huecos);
+    pthread_mutex_unlock(&mutex_procesos);
+
     int ok = 1;
     send(socket, &ok, sizeof(int), 0);
 }
 
-/*
-void op_enviar_tabla_segmentos(int socket) {
-    t_list* args = recibir_paquete(socket);
-    int pid = *(int*) list_get(args, 0);
-    list_destroy_and_destroy_elements(args, free);
-
-    pthread_mutex_lock(&mutex_procesos);
-    t_proceso_memoria* p = buscar_proceso(pid);
-
-    if (p == NULL) {
-        pthread_mutex_unlock(&mutex_procesos);
-        log_error(logger, "op_enviar_tabla_segmentos: PID %d no encontrado", pid);
-        // mandar cantidad 0 para que la CPU sepa que falló
-        op_code cod = RESPUESTA_TABLA_SEGS;
-        send(socket, &cod, sizeof(op_code), 0);
-        int cero = 0;
-        send(socket, &cero, sizeof(int), 0);
-        return;
-    }
-
-    int cantidad = list_size(p->tabla_segmentos);
-    op_code cod = RESPUESTA_TABLA_SEGS;
-    send(socket, &cod,      sizeof(op_code), 0);
-    send(socket, &cantidad, sizeof(int),     0);
-
-   for (int i = 0; i < cantidad; i++) {
-        t_segmento* seg = list_get(p->tabla_segmentos, i);
-        send(socket, seg, sizeof(t_segmento), 0);
-    }
-
-
-    pthread_mutex_unlock(&mutex_procesos);
-    log_info(logger, "## PID: %d - Tabla de segmentos enviada (%d segs)", pid, cantidad);
-}
-*/
-
 void op_mandar_segment_max_size_a_cpu(int socket) {
-    //t_list* args = recibir_paquete(socket);
     int max_segment_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
     send(socket, &max_segment_size, sizeof(int), 0); 
 }
@@ -773,3 +743,114 @@ int obtener_memoria_libre(){
     return libre;
 }
 
+uint32_t traducir_logica_a_fisica_km(t_list* tabla, uint32_t dir_logica) {
+    int max_size = config_get_int_value(config, "SEGMENT_MAX_SIZE");
+    int num_segmento  = dir_logica / max_size;
+    int desplazamiento = dir_logica % max_size;
+
+    for (int i = 0; i < list_size(tabla); i++) {
+        t_segmento* seg = list_get(tabla, i);
+        if (seg->id_segmento == num_segmento) {
+            if (desplazamiento < seg->limite)
+                return seg->base + desplazamiento;
+            else
+                return UINT32_MAX;
+        }
+    }
+    return UINT32_MAX;
+}
+
+void op_lectura_logica(int socket) {
+    t_list* datos = recibir_paquete(socket);
+    int pid = *(int*)list_get(datos, 0);
+    uint32_t dir_logica = *(uint32_t*) list_get(datos, 1);
+    int tamanio = *(int*)list_get(datos, 2);
+    list_destroy_and_destroy_elements(datos, free);
+
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* p = buscar_proceso(pid);
+    if (p == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "manejar_lectura_logica: PID %d no encontrado", pid);
+        t_paquete* resp = crear_paquete(RESPUESTA_LECTURA_LOGICA);
+        int error = -1;
+        agregar_a_paquete(resp, &error, sizeof(int));
+        enviar_paquete(resp, socket);
+        eliminar_paquete(resp);
+        return;
+    }
+
+    uint32_t dir_fisica = traducir_logica_a_fisica_km(p->contexto.tabla_de_segmentos, dir_logica);
+    pthread_mutex_unlock(&mutex_procesos);
+
+    if (dir_fisica == UINT32_MAX) {
+        log_error(logger, "manejar_lectura_logica: PID %d segfault en dir_logica %d", pid, dir_logica);
+        t_paquete* resp = crear_paquete(RESPUESTA_LECTURA_LOGICA);
+        int error = -1;
+        agregar_a_paquete(resp, &error, sizeof(int));
+        enviar_paquete(resp, socket);
+        eliminar_paquete(resp);
+        return;
+    }
+
+    log_info(logger, "## PID: %d - Lectura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica, tamanio);
+
+    void* buffer = leer_fisico(dir_fisica, tamanio);
+
+    t_paquete* resp = crear_paquete(RESPUESTA_LECTURA_LOGICA);
+    int ok = 0;
+    agregar_a_paquete(resp, &ok, sizeof(int));
+    agregar_a_paquete(resp, buffer, tamanio);
+    enviar_paquete(resp, socket);
+    eliminar_paquete(resp);
+    free(buffer);
+}
+
+void op_escritura_logica(int socket) {
+    t_list* datos = recibir_paquete(socket);
+    int pid = *(int*)list_get(datos, 0);
+    uint32_t dir_logica  = *(uint32_t*) list_get(datos, 1);
+    int tamanio = *(int*) list_get(datos, 2);
+    void* datos_a_escribir = malloc(tamanio);
+    memcpy(datos_a_escribir, list_get(datos, 3), tamanio);
+    list_destroy_and_destroy_elements(datos, free);
+
+    pthread_mutex_lock(&mutex_procesos);
+    t_proceso_memoria* p = buscar_proceso(pid);
+    if (p == NULL) {
+        pthread_mutex_unlock(&mutex_procesos);
+        log_error(logger, "manejar_escritura_logica: PID %d no encontrado", pid);
+        t_paquete* resp = crear_paquete(RESPUESTA_ESCRITURA_LOGICA);
+        int error = -1;
+        agregar_a_paquete(resp, &error, sizeof(int));
+        enviar_paquete(resp, socket);
+        eliminar_paquete(resp);
+        free(datos_a_escribir);
+        return;
+    }
+
+    uint32_t dir_fisica = traducir_logica_a_fisica_km(p->contexto.tabla_de_segmentos, dir_logica);
+    pthread_mutex_unlock(&mutex_procesos);
+
+    if (dir_fisica == UINT32_MAX) {
+        log_error(logger, "manejar_escritura_logica: PID %d segfault en dir_logica %d", pid, dir_logica);
+        t_paquete* resp = crear_paquete(RESPUESTA_ESCRITURA_LOGICA);
+        int error = -1;
+        agregar_a_paquete(resp, &error, sizeof(int));
+        enviar_paquete(resp, socket);
+        eliminar_paquete(resp);
+        free(datos_a_escribir);
+        return;
+    }
+
+    log_info(logger, "## PID: %d - Escritura - Dir. Física: %d - Tamaño: %d", pid, dir_fisica, tamanio);
+
+    escribir_fisico(dir_fisica, datos_a_escribir, tamanio);
+    free(datos_a_escribir);
+
+    t_paquete* resp = crear_paquete(RESPUESTA_ESCRITURA_LOGICA);
+    int ok = 0;
+    agregar_a_paquete(resp, &ok, sizeof(int));
+    enviar_paquete(resp, socket);
+    eliminar_paquete(resp);
+}

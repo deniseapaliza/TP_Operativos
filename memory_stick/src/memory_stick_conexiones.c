@@ -15,7 +15,7 @@ void conectar_a_kernel_memory(){
 	//LE DECIMOS QUE SOMOS EL CIENTE MEMORY STICK AL SERVIDOR
 	t_modulo mi_identidad = MOD_MEMORY_STICK;
 
-	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
+	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0);
     send(fd_kernel_memory, &tamanio_memoria, sizeof(int), 0);
     
     //para crear varios memory_stick
@@ -32,7 +32,6 @@ void conectar_a_kernel_memory(){
     send(fd_kernel_memory, puerto_escucha, len_puerto, 0);
 
     log_info(logger, "## Conectado a Kernel Memory");
-    //log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_memoria, ip_escucha, puerto_escucha);
     log_info(logger, "## Memory Stick de %d bytes Conectada", tamanio_memoria);
 }
 
@@ -98,7 +97,7 @@ void* atender_cliente(void* arg) {
         log_info(logger, "## CPU %d Conectada", id_cpu);
         atender_operaciones(socket);
 
-    } else if (modulo == MOD_MEMORY) {   // ← agregar esto
+    } else if (modulo == MOD_MEMORY) {   // agregar esto
         log_info(logger, "## Kernel Memory Conectada");
         atender_operaciones(socket); 
     }else {

@@ -5,6 +5,8 @@ t_config* config;
 
 int fd_kernel_memory;
 int fd_cpu;
+int fd_notificaciones_memoria;
+
 
 char** algoritmos_por_cola;
 

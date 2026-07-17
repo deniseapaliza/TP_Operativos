@@ -1,7 +1,5 @@
 #include "memory_inicializador.h"
 
-
-
 void iniciar_logger_memory() {
     char* log_level_str = config_get_string_value(config, "LOG_LEVEL");
     t_log_level log_level = log_level_from_string(log_level_str);
@@ -24,6 +22,11 @@ void iniciar_configuracion_memory(char* path) {
 void ejecutar_servidor_memory() {
     char* puerto = config_get_string_value(config, "PUERTO_ESCUCHA");
     int server_fd = iniciar_servidor(NULL, puerto); // NULL para escuchar en cualquier IP
+
+    if (server_fd == -1) {
+        log_error(logger, "Fallo al iniciar servidor en puerto %s.", puerto);
+        exit(EXIT_FAILURE);
+    }
 
     log_info(logger, "Kernel Memory escuchando en puerto %s", puerto);
 
@@ -49,13 +52,16 @@ void iniciar_estructuras_memoria() {
     //memset(espacio_usuario, 0, tamanio_memoria);
 
     procesos = list_create();
-    lista_sticks_disponibles = list_create();  // faltaba esto
+    lista_sticks_disponibles = list_create();
     huecos_libres = list_create(); 
+    procesos_swapeados = list_create();
 
     pthread_mutex_init(&mutex_procesos, NULL);
     pthread_mutex_init(&mutex_sticks, NULL);
     pthread_mutex_init(&mutex_huecos, NULL);
     pthread_mutex_init(&mutex_fd_ks, NULL);
+    pthread_mutex_init(&mutex_swap, NULL);
+    pthread_mutex_init(&mutex_fd_swap, NULL);
 
     log_info(logger, "Memoria principal inicializada");
 }
@@ -66,6 +72,8 @@ void terminar_memory() {
     pthread_mutex_destroy(&mutex_sticks);
     pthread_mutex_destroy(&mutex_huecos);
     pthread_mutex_destroy(&mutex_fd_ks);
+    pthread_mutex_destroy(&mutex_swap);
+    pthread_mutex_destroy(&mutex_fd_swap);
     log_destroy(logger);
     config_destroy(config);
     list_destroy(procesos);

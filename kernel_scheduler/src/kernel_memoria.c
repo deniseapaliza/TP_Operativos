@@ -35,24 +35,23 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
     pthread_mutex_unlock(&mutex_fd_km);
  
     if (resultado == 0) {
-        // oK: el proceso sigue ejecutando
-        pcb->estado = EXEC;
-        enviar_contexto_a_cpu(pcb, socket_cpu);
-        pcb->socket_cpu_asignada = -1;
+        // FIX: no enviar_contexto_a_cpu; volver a ready y dejar al planificador
+        pasar_a_ready(pcb);
+        marcar_cpu_libre(socket_cpu);
         return;
 
     } else if (resultado == -2) {
-        log_info(logger, "## Compactación: Se solicitó compactación");
+        log_info(logger, "## Inicio de compactación");
 
-        // FRENAR EL MUNDO: Bloqueamos la barrera para que el corto plazo no envíe más procesos
+        //Bloqueamos la barrera para que el corto plazo no envíe más procesos
         pthread_mutex_lock(&mutex_compactacion);
 
-        //Desalojar cpus
+        // FIX: desalojar TODAS las CPUs incluyendo la actual
         pthread_mutex_lock(&mutex_cpus);
         for (int i = 0; i < list_size(cpus); i++) {
             t_cpu* cpu = list_get(cpus, i);
-            if (!cpu->libre && cpu->socket != socket_cpu) {
-                enviar_interrupcion_cpu(cpu->socket, MOTIVO_DESALOJO_COMPACTACION);
+            if (!cpu->libre) {
+                enviar_interrupcion_cpu(cpu->socket_interrupciones, MOTIVO_DESALOJO_COMPACTACION);
             }
         }
         pthread_mutex_unlock(&mutex_cpus);
@@ -90,15 +89,12 @@ void handle_mem_alloc(t_pcb* pcb, int id_seg, int tamanio, int socket_cpu) {
  
     } else {
         // -1: no hay memoria suficiente → finalizar proceso
-        log_info(logger, "## (%d) finalizó su ejecución con motivo de SEG_FAULT", pcb->pid);
-        pasar_a_exit(pcb);
-        marcar_cpu_libre(socket_cpu);
+        planificador_finalizar_proceso(pcb, socket_cpu, MOTIVO_SEG_FAULT);
         return;
     }
-}
- log_error(logger, "## (%d) MEM_ALLOC: sin espacio aún después de compactar, finalizando", pcb->pid);
-    pasar_a_exit(pcb);
-    marcar_cpu_libre(socket_cpu);
+    }
+    log_error(logger, "## (%d) MEM_ALLOC: sin espacio aún después de compactar, finalizando", pcb->pid);
+    planificador_finalizar_proceso(pcb, socket_cpu, MOTIVO_SEG_FAULT);
 }
  
 void handle_mem_free(t_pcb* pcb, int id_seg, int socket_cpu) {
@@ -119,16 +115,8 @@ void handle_mem_free(t_pcb* pcb, int id_seg, int socket_cpu) {
     ver_de_des_suspender_procesos();
     
     // El proceso sigue ejecutando
-    pcb->estado = EXEC;
-    enviar_contexto_a_cpu(pcb, socket_cpu);
-    pcb->socket_cpu_asignada = -1;
-    iniciar_quantum(pcb, socket_cpu);
+    
+    pasar_a_ready(pcb);
+    marcar_cpu_libre(socket_cpu);
+    
 }
-
-
-
-
-
-
-
-

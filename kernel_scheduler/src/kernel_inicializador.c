@@ -43,11 +43,3 @@ void terminar_kernel() {
     config_destroy(config);
     log_destroy(logger);
 }
-
-
-
-
-
-
-
-

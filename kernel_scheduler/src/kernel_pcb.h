@@ -25,10 +25,13 @@ typedef struct {
     t_estado estado;
     t_contexto* contexto;
     uint32_t io_dir_fisica;
+    uint32_t io_dir_logica;
     int socket_cpu_asignada;
     int io_tamanio;
     int io_op_pendiente;
     long timestamp_suspension;
+    int io_num_segmento;
+    int io_offset;
 
     // para RR
     int tiempo_ejecutado;
@@ -41,6 +44,10 @@ typedef struct {
     int prioridad_actual; // la que cambia al heredar
     int prioridad_base;   //la original que nunca cambia
     t_list* mutex_poseidos;
+
+    // para guardar resultado de STDIN cuando el proceso se suspende
+    void* io_stdin_buffer;     // contenido leído por STDIN pendiente de escribir
+    bool io_stdin_pendiente;  // flag: hay datos esperando ser escritos
 } t_pcb;
 
 t_pcb* crear_pcb(int pid, uint32_t prioridad);

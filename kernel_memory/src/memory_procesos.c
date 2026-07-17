@@ -74,7 +74,7 @@ void finalizar_proceso(int pid) {
     for (int i = 0; i < list_size(p->contexto.tabla_de_segmentos); i++) {
         t_segmento* seg = list_get(p->contexto.tabla_de_segmentos, i);
         t_hueco* h = malloc(sizeof(t_hueco));
-        h->base    = seg->base;
+        h->base = seg->base;
         h->tamanio = seg->limite;
         list_add(huecos_libres, h);
     }

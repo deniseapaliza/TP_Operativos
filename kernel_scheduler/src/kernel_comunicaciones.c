@@ -6,31 +6,38 @@ void conectar_a_kernel_memory(){
 	char *puerto = config_get_string_value(config, "PUERTO_KERNEL_MEMORY");
 
 	fd_kernel_memory = crear_conexion(ip, puerto);
-
-
 	if(fd_kernel_memory == -1){
 		log_error(logger, "Error al conectar con Kernel Memory");
 		exit(EXIT_FAILURE);
 	}
 
 
-	//LE DECIMOS QUE SOMOS EL CIENTE SCHEDULER AL SERVIDOR
 	t_modulo mi_identidad = MOD_KERNEL;
-
 	send(fd_kernel_memory, &mi_identidad, sizeof(t_modulo), 0); //Para el siguiente checkpoint quizas haya que hacer un enviar_hndshake
     log_info(logger, "## Conectado a Kernel Memory");
 
 
-    //hilo para que se quede escuchando para siempre al memory a ver si llegan sticks
-    //pthread_t hilo_escucha_memory;
-    //pthread_create(&hilo_escucha_memory, NULL, hilo_escuchar_memoria, NULL);
-    //pthread_detach(hilo_escucha_memory);
+    //conexion nueva para las notis del memory
+    fd_notificaciones_memoria = crear_conexion(ip, puerto);
+	if(fd_notificaciones_memoria == -1){
+		log_error(logger, "Error al conectar socket de notificaciones");
+		exit(EXIT_FAILURE);
+	}
+	t_modulo identidad_notif = MOD_KERNEL_NOTIFICACIONES;
+	send(fd_notificaciones_memoria, &identidad_notif, sizeof(t_modulo), 0); 
+    log_info(logger, "## Socket de notificaciones conectado");
+
+
+    pthread_t hilo_escucha_memory;
+    pthread_create(&hilo_escucha_memory, NULL, hilo_escuchar_memoria, NULL);
+    pthread_detach(hilo_escucha_memory);
+
 
 }
 
-void* hilo_escuchar_memoria(void* arg) { //RACE CONDITION
+void* hilo_escuchar_memoria(void* arg) {
     while(1) {
-        int cod_op = recibir_operacion(fd_kernel_memory);
+        int cod_op = recibir_operacion(fd_notificaciones_memoria);
         
         switch(cod_op) {
             case NOTIF_MAS_MEMORIA:
@@ -81,46 +88,29 @@ void ver_de_des_suspender_procesos() {
         recv(fd_kernel_memory, &respuesta, sizeof(int), MSG_WAITALL);
         pthread_mutex_unlock(&mutex_fd_km);
         
-        if (respuesta == 1) { 
-            // Entró, Lo sacamos de SUSP_READY
-            list_remove(cola_susp_ready, i); 
-            
-            log_info(logger, "## (%d) Pasa del estado SUSP_READY al estado READY", pcb->pid);
+    if (respuesta == 1) {
+        list_remove(cola_susp_ready, i);
+    
+        // Si tiene STDIN pendiente, ahora sí tiene memoria para escribirlo
+        if (pcb->io_stdin_pendiente) {
+            solicitar_escritura_logica_kernel_memory(
+            pcb->pid,
+            pcb->io_dir_logica,
+            pcb->io_stdin_buffer,
+            pcb->io_tamanio);
 
-            pasar_a_ready(pcb); 
-            
-            // No incrementamos 'i' porque al remover, el próximo elemento toma este índice
-        } else {
-            break; //i++?
+            free(pcb->io_stdin_buffer);
+            pcb->io_stdin_buffer    = NULL;
+            pcb->io_stdin_pendiente = false;
+        }
+        pasar_a_ready(pcb);
+    }else{ 
+            break;
         }
     }
     
     pthread_mutex_unlock(&mutex_cola_susp_ready);
 }
-/*
-void* escuchar_kernel_memory(void* arg) {
-   while (1) {
-       op_code op = recibir_operacion(fd_kernel_memory);
-       if (op == -1) break;
-       switch (op) {
-           case NOTIF_MAS_MEMORIA:
-               log_info(logger, "## Hay más memoria disponible");
-               // despertar procesos bloqueados si aplica
-               break;
-           default:
-               log_warning(logger, "Mensaje desconocido de KM: %d", op);
-               break;
-       }
-   }
-   return NULL;
-}
-*/
-
-/*void enviar_proceso_a_cpu(int socket_cpu, t_contexto* ctx) {
-    t_paquete* paquete = crear_paquete(PEDIR_CONTEXTO);
-    enviar_paquete(paquete, socket_cpu);
-    eliminar_paquete(paquete);
-}*/
 
 void enviar_pid_cpu(int socket_cpu, int pid) {
     op_code codigo = EJECUTAR_PROCESO;
@@ -133,9 +123,28 @@ void enviar_pid_cpu(int socket_cpu, int pid) {
 }
 
 void enviar_contexto_a_cpu(t_pcb* pcb, int socket_cpu) {
-    // el proceso sigue ejecutando, lo devolvemos a la CPU
-    enviar_pid_cpu(socket_cpu, pcb->pid);
-    iniciar_quantum(pcb, socket_cpu);
+    int socket_interrupciones = -1;
+
+    // Marcar la CPU como ocupada y obtener su socket de interrupciones
+    pthread_mutex_lock(&mutex_cpus);
+    for (int i = 0; i < list_size(cpus); i++) {
+        t_cpu* cpu = list_get(cpus, i);
+        if (cpu->socket == socket_cpu) {
+            cpu->libre = false;
+            cpu->proceso_actual = pcb;
+            socket_interrupciones = cpu->socket_interrupciones;
+            break;
+        }
+    }
+    pthread_mutex_unlock(&mutex_cpus);
+
+    pthread_mutex_lock(&mutex_lista_global);
+    pcb->estado = EXEC;
+    pthread_mutex_unlock(&mutex_lista_global);
+
+
+    enviar_pid_cpu(socket_cpu, pcb->pid);              
+    iniciar_quantum(pcb, socket_interrupciones);        
 }
 
 void* atender_cliente_scheduler(void* arg){
@@ -171,15 +180,6 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
             registrar_socket_procesos(id_cpu, socket);
             log_info(logger, "## CPU %d Conectada (CANAL PARA PROCESOS)", id_cpu);
 
-            sem_post(&sem_cpu_libre); 
-
-            /*
-            // registramos como disponible a la cpu
-            fd_cpu = socket;
-            agregar_cpu(socket); 
-            
-            log_info(logger, "## CPU %d Conectada", id_cpu);             
-            */
             break;
         }
         
@@ -190,7 +190,8 @@ t_io_interfaz* registrar_cliente_scheduler(int socket, int modulo) {
             io_conectada = malloc(sizeof(t_io_interfaz));
             io_conectada->nombre = string_duplicate(nombre_io_recibido); 
             io_conectada->socket_cliente = socket;
-            io_conectada->cola_espera = queue_create(); 
+            io_conectada->cola_espera = queue_create();
+            io_conectada->ocupado = false; 
             pthread_mutex_init(&(io_conectada->mutex_cola), NULL); 
 
             pthread_mutex_lock(&mutex_lista_io);
@@ -277,6 +278,7 @@ void registrar_socket_procesos(int id_cpu, int socket) {
     }
     
     pthread_mutex_unlock(&mutex_cpus);
+    sem_post(&sem_cpu_libre);
 }
 void registrar_socket_interrupciones(int id_cpu, int socket) {
     pthread_mutex_lock(&mutex_cpus);

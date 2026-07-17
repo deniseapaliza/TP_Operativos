@@ -5,22 +5,17 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
-
 #include <errno.h>
 #include <netdb.h>
 #include <sys/types.h>
 #include <sys/socket.h>
 #include <arpa/inet.h>
-
 #include<commons/config.h>
 #include<commons/log.h>
 #include<commons/collections/list.h>
 #include<assert.h>
 #include<pthread.h>
-
 #include "utils/protocolos/protocolo.h"
-
-
 
 typedef enum 
 {
@@ -96,19 +91,24 @@ typedef enum
     RESPUESTA_DE_LECTURA,
     RESPUESTA_DE_ESCRITURA,
 
-
     // ── Notificaciones Kernel Memory → Kernel Scheduler ──────
     NOTIF_MAS_MEMORIA,      // se conectó un stick nuevo
     NOTIF_FIN_COMPACTACION, // compactación lista
     NOTIF_BSOD, //Se desconecto un stick
     
     // ── Swap ─────────────────────────────────────────
-    GUARDAR_EN_SWAP,
-    TRAER_DE_SWAP
+    ESCRITURA_SWAP,
+    LECTURA_SWAP,
+    ESCRITURA_EXITOSA,
+    LECTURA_EXITOSA,
+
+    // ── IO con dirección lógica (Scheduler → Kernel Memory) ──
+    OP_LEER_MEMORIA_LOGICA,
+    OP_ESCRIBIR_MEMORIA_LOGICA,
+    RESPUESTA_LECTURA_LOGICA,
+    RESPUESTA_ESCRITURA_LOGICA,
 
 } op_code;
-
-
 
 
 //OP_IO_SLEEP/STDIN/STDOUT son los códigos que la CPU manda al KS cuando ejecuta una syscall de IO. Son los que el switch de atender_cliente_scheduler recibe.
@@ -125,14 +125,12 @@ typedef struct
 	t_buffer* buffer;
 } t_paquete;
 
-
 char* recibir_string(int socket_cliente);
 int recibir_entero(int socket_cliente);
 t_contexto* recibir_contexto(int socket_cliente);
 void destruir_contexto(t_contexto* ctx);
 
 //FUNCIONES SERVIDOR
-
 
 void* recibir_buffer(int*, int);
 
@@ -154,9 +152,4 @@ void liberar_conexion(int socket_cliente);
 void eliminar_paquete(t_paquete* paquete);
 void* serializar_paquete(t_paquete* paquete, int bytes);
 
-
-
 #endif
-
-
-

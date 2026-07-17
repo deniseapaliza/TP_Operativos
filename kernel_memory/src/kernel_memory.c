@@ -2,6 +2,7 @@
 
 
 int main(int argc, char* argv[]) {
+    signal(SIGPIPE, SIG_IGN);
     // 1. Validaciones iniciales
     if (argc < 2) {
         printf("Uso: %s [CONFIG]\n", argv[0]);

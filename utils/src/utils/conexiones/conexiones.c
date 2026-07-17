@@ -51,7 +51,10 @@ t_contexto* recibir_contexto(int socket) {
 }
 
 void destruir_contexto(t_contexto* ctx) {
-    if (ctx != NULL) {
+     if (ctx != NULL) {
+        if (ctx->tabla_de_segmentos != NULL) {
+            list_destroy_and_destroy_elements(ctx->tabla_de_segmentos, free);
+        }
         free(ctx);
     }
 }
@@ -181,7 +184,7 @@ void eliminar_paquete(t_paquete* paquete)
 
 void* serializar_paquete(t_paquete* paquete, int bytes)
 {
-	void * magic = malloc(bytes);
+	void * magic = calloc(1, bytes);
 	int desplazamiento = 0;
 
 	memcpy(magic + desplazamiento, &(paquete->codigo_operacion), sizeof(int));

@@ -35,8 +35,7 @@ void propagar_herencia_prioridad(t_pcb* pcb_bloqueado) {
     t_pcb* duenio_actual = mutex_esperado->duenio;
 
     if (duenio_actual->prioridad_actual < pcb_bloqueado->prioridad_actual) {
-        log_info(logger, "HERENCIA TRANSITIVA: PID %d eleva prioridad a %d por PID %d", 
-                 duenio_actual->pid, pcb_bloqueado->prioridad_actual, pcb_bloqueado->pid);
+        log_info(logger, "HERENCIA TRANSITIVA: PID %d eleva prioridad a %d por PID %d", duenio_actual->pid, pcb_bloqueado->prioridad_actual, pcb_bloqueado->pid);
         
         duenio_actual->prioridad_actual = pcb_bloqueado->prioridad_actual;
 
@@ -57,6 +56,8 @@ void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu){
     t_mutex* m = buscar_mutex(nombre);
     if (m == NULL) {
         log_error(logger, "## (%d) MUTEX_LOCK: mutex '%s' no existe", pcb->pid, nombre);
+        pasar_a_exit(pcb);
+        marcar_cpu_libre(socket_cpu);
         return;
     }
 
@@ -76,17 +77,14 @@ void mutex_lock(t_pcb* pcb, char* nombre, int socket_cpu){
         t_pcb* duenio = m->duenio;
         pthread_mutex_unlock(&m->mutex_interno);
 
+        pthread_mutex_lock(&mutex_lista_global);
         pcb->estado           = BLOCK;
+        pthread_mutex_unlock(&mutex_lista_global);
+
         pcb->recurso_esperando = string_duplicate(nombre);
 
         log_info(logger, "## (%d) Pasa del estado EXEC al estado BLOCK", pcb->pid);
 
-        /*t_args_suspension* args_susp = malloc(sizeof(t_args_suspension));
-        args_susp->pcb = pcb;
-        pthread_t hilo_susp;
-        pthread_create(&hilo_susp, NULL, timer_suspension, args_susp);
-        pthread_detach(hilo_susp); */
-        
         aplicar_herencia(duenio);
         // Liberar la CPU para que atienda otro proceso
         marcar_cpu_libre(socket_cpu);
@@ -103,12 +101,12 @@ void mutex_unlock(t_pcb* pcb, char* nombre, int socket_cpu){
     
     if(mutex == NULL) {
         pasar_a_exit(pcb);
-        sem_post(&sem_cpu_libre);
+        marcar_cpu_libre(socket_cpu);
         return;
     }
 
     if (mutex->duenio != pcb) {
-        log_error(logger, "## (%d) intentó liberar mutex '%s' que no le pertenece", pcb->pid, nombre);
+        log_warning(logger, "## (%d) intentó liberar mutex '%s' que no le pertenece", pcb->pid, nombre);
         return;
     }
 
@@ -155,12 +153,16 @@ void aplicar_restauracion(t_pcb* pcb) {
                  pcb->pid, pcb->prioridad_actual, prio_nueva);
 
         pcb->prioridad_actual = prio_nueva;
+        
+        pthread_mutex_lock(&mutex_lista_global);
 
         if (pcb->estado == READY) {
             pthread_mutex_lock(&mutex_cola_ready);
             reordenar_cola_ready();
             pthread_mutex_unlock(&mutex_cola_ready);
         }
+        pthread_mutex_unlock(&mutex_lista_global);
+
     }
 }
 

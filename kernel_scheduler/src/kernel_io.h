@@ -20,25 +20,28 @@ extern pthread_mutex_t mutex_cola_ready;
 extern sem_t sem_procesos_ready;
 extern sem_t sem_cpu_libre;
 
-// ─── Handlers de syscall (llamados desde el switch en atender_cliente_scheduler) ───
+// Handlers de syscall (llamados desde el switch en atender_cliente_scheduler) 
  
 void handle_io_sleep (int socket_io);
 void handle_io_stdin (int socket_io);
 void handle_io_stdout(int socket_io);
 void handle_io_fin   (int socket, t_io_interfaz* io_conectada);
  
-// ─── Envío de peticiones a los módulos IO ───────────────────────────────────────
+// Envío de peticiones a los módulos IO 
  
 void enviar_io_sleep (int socket_io, int pid, int tiempo_ms);
 void enviar_io_stdin (int socket_io, int pid, int tamanio);
 void enviar_io_stdout(int socket_io, int pid, void* buffer, int tamanio);
  
-// ─── Comunicación con Kernel Memory (intermediario) ─────────────────────────────
+// Comunicación con Kernel Memory (intermediario) 
  
 void* solicitar_lectura_kernel_memory (int pid, uint32_t dir_logica, int tamanio);
 void  solicitar_escritura_kernel_memory(int pid, uint32_t dir_logica, void* datos, int tamanio);
+
+void* solicitar_lectura_logica_kernel_memory(int pid, uint32_t dir_logica, int tamanio);
+void solicitar_escritura_logica_kernel_memory(int pid, uint32_t dir_logica, void* datos, int tamanio);
  
-// ─── Helpers internos ────────────────────────────────────────────────────────────
+// Helpers internos 
  
 t_io_interfaz* buscar_interfaz_por_nombre(char* nombre);
 void despachar_siguiente_en_io (t_io_interfaz* io);

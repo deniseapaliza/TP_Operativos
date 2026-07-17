@@ -23,7 +23,11 @@ void terminar_kernel() {
         list_destroy(colas_ready[i]);
     }
     free(colas_ready);
-    free(algoritmos_por_cola);
+
+    if (algoritmos_por_cola != NULL) {
+        string_array_destroy(algoritmos_por_cola);
+    }
+
     list_destroy(cola_exit);
     list_destroy(cola_susp_ready);
     list_destroy_and_destroy_elements(lista_procesos_global, destruir_pcb);

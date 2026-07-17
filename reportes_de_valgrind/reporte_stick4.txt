@@ -1,38 +1,38 @@
-==17173== Memcheck, a memory error detector
-==17173== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
-==17173== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
-==17173== Command: ./bin/memory_stick config/memory_stick4.config 64
-==17173== Parent PID: 17172
-==17173== 
-==17173== 
-==17173== Process terminating with default action of signal 1 (SIGHUP)
-==17173==    at 0x499C4DF: accept (accept.c:26)
-==17173==    by 0x10BAB5: esperar_cliente (conexiones.c:204)
-==17173==    by 0x10A9EE: iniciar_servidor_memory_stick (memory_stick_conexiones.c:54)
-==17173==    by 0x10AE15: main (memory_stick.c:45)
-==17173== 
-==17173== HEAP SUMMARY:
-==17173==     in use at exit: 7,431 bytes in 38 blocks
-==17173==   total heap usage: 641 allocs, 603 frees, 32,308 bytes allocated
-==17173== 
-==17173== 1,088 bytes in 4 blocks are possibly lost in loss record 16 of 17
-==17173==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
-==17173==    by 0x40147D9: calloc (rtld-malloc.h:44)
-==17173==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
-==17173==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
-==17173==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
-==17173==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
-==17173==    by 0x10AA7E: iniciar_servidor_memory_stick (memory_stick_conexiones.c:71)
-==17173==    by 0x10AE15: main (memory_stick.c:45)
-==17173== 
-==17173== LEAK SUMMARY:
-==17173==    definitely lost: 0 bytes in 0 blocks
-==17173==    indirectly lost: 0 bytes in 0 blocks
-==17173==      possibly lost: 1,088 bytes in 4 blocks
-==17173==    still reachable: 6,343 bytes in 34 blocks
-==17173==         suppressed: 0 bytes in 0 blocks
-==17173== Reachable blocks (those to which a pointer was found) are not shown.
-==17173== To see them, rerun with: --leak-check=full --show-leak-kinds=all
-==17173== 
-==17173== For lists of detected and suppressed errors, rerun with: -s
-==17173== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)
+==25866== Memcheck, a memory error detector
+==25866== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==25866== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==25866== Command: ./bin/memory_stick config/memory_stick4.config 64
+==25866== Parent PID: 25865
+==25866== 
+==25866== 
+==25866== Process terminating with default action of signal 1 (SIGHUP)
+==25866==    at 0x499C4DF: accept (accept.c:26)
+==25866==    by 0x10BAB5: esperar_cliente (conexiones.c:204)
+==25866==    by 0x10A9EE: iniciar_servidor_memory_stick (memory_stick_conexiones.c:54)
+==25866==    by 0x10AE15: main (memory_stick.c:45)
+==25866== 
+==25866== HEAP SUMMARY:
+==25866==     in use at exit: 7,431 bytes in 38 blocks
+==25866==   total heap usage: 662 allocs, 624 frees, 32,843 bytes allocated
+==25866== 
+==25866== 1,088 bytes in 4 blocks are possibly lost in loss record 16 of 17
+==25866==    at 0x484DA83: calloc (in /usr/libexec/valgrind/vgpreload_memcheck-amd64-linux.so)
+==25866==    by 0x40147D9: calloc (rtld-malloc.h:44)
+==25866==    by 0x40147D9: allocate_dtv (dl-tls.c:375)
+==25866==    by 0x40147D9: _dl_allocate_tls (dl-tls.c:634)
+==25866==    by 0x490A7B4: allocate_stack (allocatestack.c:430)
+==25866==    by 0x490A7B4: pthread_create@@GLIBC_2.34 (pthread_create.c:647)
+==25866==    by 0x10AA7E: iniciar_servidor_memory_stick (memory_stick_conexiones.c:71)
+==25866==    by 0x10AE15: main (memory_stick.c:45)
+==25866== 
+==25866== LEAK SUMMARY:
+==25866==    definitely lost: 0 bytes in 0 blocks
+==25866==    indirectly lost: 0 bytes in 0 blocks
+==25866==      possibly lost: 1,088 bytes in 4 blocks
+==25866==    still reachable: 6,343 bytes in 34 blocks
+==25866==         suppressed: 0 bytes in 0 blocks
+==25866== Reachable blocks (those to which a pointer was found) are not shown.
+==25866== To see them, rerun with: --leak-check=full --show-leak-kinds=all
+==25866== 
+==25866== For lists of detected and suppressed errors, rerun with: -s
+==25866== ERROR SUMMARY: 1 errors from 1 contexts (suppressed: 0 from 0)

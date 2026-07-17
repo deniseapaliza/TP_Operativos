@@ -48,7 +48,10 @@ void destruir_pcb(void* elemento) {
     t_pcb* pcb = (t_pcb*) elemento;
 
     if (pcb->contexto != NULL) {
-        free(pcb->contexto);   // el contexto del pcb no carga tabla, solo PC+registros
+        if (pcb->contexto->tabla_de_segmentos != NULL) {
+            list_destroy_and_destroy_elements(pcb->contexto->tabla_de_segmentos, free);
+        }
+        free(pcb->contexto);
     }
     if (pcb->recurso_esperando != NULL) {
         free(pcb->recurso_esperando);

@@ -76,11 +76,35 @@ void terminar_memory() {
     pthread_mutex_destroy(&mutex_fd_swap);
     log_destroy(logger);
     config_destroy(config);
-    list_destroy(procesos);
-    list_destroy_and_destroy_elements(lista_sticks_disponibles, free);
+
+    list_destroy_and_destroy_elements(procesos, destruir_proceso_memoria);
+    list_destroy_and_destroy_elements(lista_sticks_disponibles, destruir_info_stick);
+    
     list_destroy_and_destroy_elements(huecos_libres, free);
     //free(espacio_usuario);
 }
 
+
+void destruir_info_stick(void* elemento) {
+    t_info_stick* info = (t_info_stick*) elemento;
+    if (info->ip) free(info->ip);
+    if (info->puerto) free(info->puerto);
+    free(info);
+}
+
+
+void destruir_proceso_memoria(void* elemento) {
+    t_proceso_memoria* p = (t_proceso_memoria*) elemento;
+    if (p->instrucciones) {
+        for (int i = 0; i < p->cantidad_instrucciones; i++) {
+            free(p->instrucciones[i]);
+        }
+        free(p->instrucciones);
+    }
+    if (p->contexto.tabla_de_segmentos) {
+        list_destroy_and_destroy_elements(p->contexto.tabla_de_segmentos, free);
+    }
+    free(p);
+}
 
 

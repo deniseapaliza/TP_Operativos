@@ -1,22 +1,22 @@
-==17224== Memcheck, a memory error detector
-==17224== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
-==17224== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
-==17224== Command: ./bin/cpu config/cpu.config 4
-==17224== Parent PID: 17222
-==17224== 
-==17224== 
-==17224== HEAP SUMMARY:
-==17224==     in use at exit: 128 bytes in 9 blocks
-==17224==   total heap usage: 608 allocs, 599 frees, 32,246 bytes allocated
-==17224== 
-==17224== LEAK SUMMARY:
-==17224==    definitely lost: 0 bytes in 0 blocks
-==17224==    indirectly lost: 0 bytes in 0 blocks
-==17224==      possibly lost: 0 bytes in 0 blocks
-==17224==    still reachable: 128 bytes in 9 blocks
-==17224==         suppressed: 0 bytes in 0 blocks
-==17224== Reachable blocks (those to which a pointer was found) are not shown.
-==17224== To see them, rerun with: --leak-check=full --show-leak-kinds=all
-==17224== 
-==17224== For lists of detected and suppressed errors, rerun with: -s
-==17224== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
+==25901== Memcheck, a memory error detector
+==25901== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==25901== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==25901== Command: ./bin/cpu config/cpu.config 4
+==25901== Parent PID: 25900
+==25901== 
+==25901== 
+==25901== HEAP SUMMARY:
+==25901==     in use at exit: 128 bytes in 9 blocks
+==25901==   total heap usage: 318 allocs, 309 frees, 24,153 bytes allocated
+==25901== 
+==25901== LEAK SUMMARY:
+==25901==    definitely lost: 0 bytes in 0 blocks
+==25901==    indirectly lost: 0 bytes in 0 blocks
+==25901==      possibly lost: 0 bytes in 0 blocks
+==25901==    still reachable: 128 bytes in 9 blocks
+==25901==         suppressed: 0 bytes in 0 blocks
+==25901== Reachable blocks (those to which a pointer was found) are not shown.
+==25901== To see them, rerun with: --leak-check=full --show-leak-kinds=all
+==25901== 
+==25901== For lists of detected and suppressed errors, rerun with: -s
+==25901== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)

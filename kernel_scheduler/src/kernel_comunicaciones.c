@@ -223,7 +223,7 @@ void destruir_interfaz_io(void* elemento) {
     t_io_interfaz* io = (t_io_interfaz*) elemento;
     
     free(io->nombre); 
-    queue_destroy_and_destroy_elements(io->cola_espera, free); 
+    queue_destroy(io->cola_espera); 
     pthread_mutex_destroy(&(io->mutex_cola)); 
     free(io); 
 }

@@ -1,0 +1,15 @@
+==17119== Memcheck, a memory error detector
+==17119== Copyright (C) 2002-2017, and GNU GPL'd, by Julian Seward et al.
+==17119== Using Valgrind-3.18.1 and LibVEX; rerun with -h for copyright info
+==17119== Command: ./bin/swap config/swap.config
+==17119== Parent PID: 17115
+==17119== 
+==17119== 
+==17119== HEAP SUMMARY:
+==17119==     in use at exit: 0 bytes in 0 blocks
+==17119==   total heap usage: 604 allocs, 604 frees, 37,026 bytes allocated
+==17119== 
+==17119== All heap blocks were freed -- no leaks are possible
+==17119== 
+==17119== For lists of detected and suppressed errors, rerun with: -s
+==17119== ERROR SUMMARY: 0 errors from 0 contexts (suppressed: 0 from 0)
